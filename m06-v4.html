@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>IS 311 · Module 06 · Video 4 — Renting SaaS: the Iceberg and the Signature</title>
+<meta name="description" content="Interactive companion to UW Oshkosh IS 311 Module 6, Video 4: pick the license with guarantees, split configuration from customization, sink the TCO iceberg, and drive the factory's full decision path from four-reason gate to signed RFQ." />
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="_system/theme.css" />
+<link rel="stylesheet" href="_system/components.css" />
+
+<style>
+/* ---- M05 blueprint/workshop accents (page-scoped) ---- */
+.m05-hero { padding: clamp(96px, 14vh, 150px) 0 clamp(50px, 7vh, 80px); }
+.m05-hero h1 { font-size: var(--fs-4xl); line-height: .98; max-width: 17ch; margin: .6rem 0 1rem; }
+.m05-hero .lede { font-size: var(--fs-lg); color: var(--muted-foreground); max-width: 50ch; margin-bottom: var(--sp-6); }
+.m05-q { border-left: 3px solid var(--primary-deep); padding: var(--sp-5) var(--sp-6); background: var(--surface-1); border-radius: 0 var(--radius-lg) var(--radius-lg) 0; }
+.m05-q p { font-size: var(--fs-xl); font-weight: 500; line-height: 1.5; letter-spacing: -.01em; }
+.m05-q em { font-style: normal; color: var(--primary-deep); font-weight: 700; }
+.m05-q .cite { display: block; margin-top: var(--sp-3); font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .1em; text-transform: uppercase; color: var(--muted-foreground); }
+.ep-strip { display: flex; gap: var(--sp-2); margin-top: var(--sp-6); flex-wrap: wrap; }
+.ep { font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .08em; text-transform: uppercase; padding: 4px 10px; border: 1px solid var(--border); border-radius: var(--radius-full); color: var(--subtle-foreground); background: var(--surface-1); }
+.ep.is-now { border-color: hsl(var(--gold-deep) / .5); color: var(--primary-deep); background: hsl(var(--gold) / .1); font-weight: 600; }
+.ep.is-done { color: var(--muted-foreground); }
+.ep.is-done::before { content: "\2713 "; color: var(--success-fg); }
+
+.bp { background-image: linear-gradient(hsl(var(--ink) / .045) 1px, transparent 1px), linear-gradient(90deg, hsl(var(--ink) / .045) 1px, transparent 1px); background-size: 28px 28px; }
+.memo { border-left: 3px solid var(--primary-deep); background: hsl(var(--gold) / .06); padding: var(--sp-3) var(--sp-4); border-radius: 0 var(--radius) var(--radius) 0; font-size: var(--fs-sm); color: var(--muted-foreground); opacity: 0; max-height: 0; overflow: hidden; margin-top: 0; transition: opacity var(--dur-base), max-height var(--dur-base) var(--ease-out), margin-top var(--dur-base); }
+.memo.is-shown { opacity: 1; max-height: 240px; margin-top: var(--sp-5); }
+.memo .memo-tag { display: block; font-family: var(--font-mono); font-size: .62rem; letter-spacing: .14em; text-transform: uppercase; color: var(--primary-deep); margin-bottom: 4px; }
+.setup { font-size: var(--fs-xl); font-weight: 600; margin: var(--sp-3) 0 var(--sp-2); max-width: 48ch; letter-spacing: -.01em; }
+
+.spec-list { display: grid; grid-template-columns: repeat(5, 1fr); gap: var(--sp-3); margin: var(--sp-5) 0; }
+@media (max-width: 980px) { .spec-list { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 640px) { .spec-list { grid-template-columns: 1fr; } }
+.spec { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-1); padding: var(--sp-4); }
+.spec .spec-no { font-family: var(--font-mono); font-size: .62rem; letter-spacing: .14em; text-transform: uppercase; color: var(--primary-deep); display: block; margin-bottom: 4px; }
+.spec h3 { font-size: var(--fs-sm); margin-bottom: 2px; }
+.spec p { font-size: var(--fs-xs); color: var(--muted-foreground); }
+
+/* license face-off */
+.faceoff { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-4); margin-top: var(--sp-5); }
+@media (max-width: 780px) { .faceoff { grid-template-columns: 1fr; } }
+.license { text-align: left; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface-1-solid); padding: var(--sp-5); cursor: pointer; font: inherit; transition: border-color var(--dur-fast), transform var(--dur-fast) var(--ease-out); }
+.license:hover { border-color: hsl(var(--gold-deep) / .5); transform: translateY(-2px); }
+.license[aria-pressed="true"][data-correct="true"] { border-color: var(--success-bd); background: var(--success-bg); }
+.license[aria-pressed="true"][data-correct="false"] { border-color: var(--danger-bd); background: var(--danger-bg); }
+.license .lic-tag { font-family: var(--font-mono); font-size: .62rem; letter-spacing: .14em; text-transform: uppercase; color: var(--primary-deep); display: block; margin-bottom: 6px; }
+.license strong { display: block; font-size: var(--fs-lg); margin-bottom: 4px; }
+.license span { font-size: var(--fs-sm); color: var(--muted-foreground); }
+.license ul { margin: var(--sp-3) 0 0; padding-left: 1.1em; font-size: var(--fs-xs); color: var(--muted-foreground); display: none; }
+.faceoff.is-solved .license ul { display: block; }
+
+/* config vs custom deck */
+.qgrid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-3); }
+@media (max-width: 780px) { .qgrid { grid-template-columns: 1fr; } }
+.qcard { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-1-solid); padding: var(--sp-4); display: flex; flex-direction: column; gap: var(--sp-3); }
+.qcard.is-done { border-color: var(--success-bd); background: var(--success-bg); }
+.qcard .qtext { font-weight: 600; font-size: var(--fs-sm); flex: 1; }
+.qcard .qbtns { display: flex; gap: var(--sp-2); }
+
+/* disadvantage grid + coin */
+.dis-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-3); margin: var(--sp-5) 0; }
+@media (max-width: 980px) { .dis-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 640px) { .dis-grid { grid-template-columns: 1fr; } }
+.dis { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-1); padding: var(--sp-4); }
+.dis .spec-no { font-family: var(--font-mono); font-size: .62rem; letter-spacing: .14em; text-transform: uppercase; color: var(--danger-fg); display: block; margin-bottom: 4px; }
+.dis h3 { font-size: var(--fs-sm); margin-bottom: 2px; }
+.dis p { font-size: var(--fs-xs); color: var(--muted-foreground); }
+.coin { border: 1px solid var(--border); border-left: 4px solid var(--info-fg); border-radius: var(--radius-lg); background: var(--surface-1-solid); padding: clamp(20px, 3vw, 30px); display: grid; grid-template-columns: 1fr 1fr; gap: clamp(16px, 2.5vw, 32px); }
+@media (max-width: 780px) { .coin { grid-template-columns: 1fr; } }
+.coin h3 { font-size: var(--fs-base); margin-bottom: 6px; }
+.coin p { font-size: var(--fs-sm); color: var(--muted-foreground); }
+.coin .coin-head { grid-column: 1 / -1; }
+
+/* iceberg */
+.berg-wrap { display: grid; grid-template-columns: 1fr 1.1fr; gap: clamp(20px, 3vw, 44px); align-items: start; }
+@media (max-width: 860px) { .berg-wrap { grid-template-columns: 1fr; } }
+.berg-figure svg { width: 100%; max-width: 380px; height: auto; display: block; margin: 0 auto; }
+#belowLabels { opacity: 0; transition: opacity var(--dur-slow) var(--ease-out); }
+#water { transition: transform var(--dur-slow) var(--ease-out); }
+.berg-wrap.is-sunk #belowLabels { opacity: 1; }
+.berg-wrap.is-sunk #water { transform: translateY(150px); }
+@media (prefers-reduced-motion: reduce) { #water { transition: none; } }
+.berg-items { display: flex; flex-direction: column; gap: var(--sp-2); }
+.berg-item { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-1-solid); padding: var(--sp-2) var(--sp-3); }
+.berg-item.is-done { border-color: var(--success-bd); }
+.berg-item .bi-name { font-weight: 600; font-size: var(--fs-sm); flex: 1; }
+.berg-item .bi-btns { display: flex; gap: var(--sp-2); }
+.berg-item .bi-mark { font-family: var(--font-mono); font-size: var(--fs-2xs); color: var(--success-fg); min-width: 68px; text-align: right; }
+
+/* decision path stepper */
+.dpath-steps { display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; margin-bottom: var(--sp-5); }
+.dstep { font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .08em; text-transform: uppercase; padding: 5px 12px; border: 1px solid var(--border); border-radius: var(--radius-full); color: var(--subtle-foreground); background: var(--surface-1); }
+.dstep.is-active { border-color: hsl(var(--gold-deep) / .55); color: var(--primary-deep); background: hsl(var(--gold) / .12); font-weight: 600; }
+.dstep.is-done { color: var(--success-fg); border-color: var(--success-bd); }
+.dstep.is-done::before { content: "\2713 "; }
+.dq { margin-top: var(--sp-2); }
+.dq[hidden] { display: none; }
+.dq .qtext { font-weight: 600; font-size: var(--fs-lg); margin-bottom: var(--sp-3); max-width: 56ch; }
+.options { display: grid; grid-template-columns: 1fr; gap: var(--sp-2); margin: var(--sp-3) 0; }
+.option { text-align: left; padding: var(--sp-3) var(--sp-4); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-1-solid); cursor: pointer; font: inherit; font-size: var(--fs-sm); }
+.option:hover { border-color: hsl(var(--gold-deep) / .5); }
+.option[aria-pressed="true"][data-correct="true"] { border-color: var(--success-bd); background: var(--success-bg); }
+.option[aria-pressed="true"][data-correct="false"] { border-color: var(--danger-bd); background: var(--danger-bg); }
+
+.stamp { display: inline-block; font-family: var(--font-mono); font-weight: 600; letter-spacing: .14em; text-transform: uppercase; font-size: var(--fs-sm); color: var(--success-fg); border: 3px solid var(--success-fg); border-radius: 8px; padding: 8px 16px; transform: rotate(-3deg); }
+
+/* ledger */
+.ledger-grid { display: grid; grid-template-columns: 1.15fr 1fr 1fr 1fr; gap: 1px; background: var(--border); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; font-size: var(--fs-sm); margin-top: var(--sp-5); }
+.ledger-grid > div { background: var(--surface-1-solid); padding: 12px 14px; }
+.lg-h { font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .1em; text-transform: uppercase; color: var(--muted-foreground); }
+.lg-crit { font-weight: 700; font-size: var(--fs-sm); }
+.lg-crit span { display: block; font-weight: 400; font-size: .72rem; color: var(--subtle-foreground); }
+.lg-cell { color: var(--muted-foreground); font-size: var(--fs-xs); }
+.lg-cell.lg-now { background: hsl(var(--gold) / .07); opacity: 0; transition: opacity var(--dur-slow) var(--ease-out); }
+.ledger-grid.is-inked .lg-cell.lg-now { opacity: 1; }
+.lg-h.lg-now-h { color: var(--primary-deep); }
+.gut-check { margin-top: var(--sp-5); }
+.gut-check .predict-row { display: flex; gap: var(--sp-3); margin: var(--sp-3) 0; flex-wrap: wrap; }
+
+.closer-copy { text-align: center; margin-top: clamp(40px, 6vh, 70px); }
+.closer-copy h2 { font-size: var(--fs-3xl); max-width: 22ch; margin: 0 auto var(--sp-3); }
+.closer-copy p { color: var(--muted-foreground); max-width: 54ch; margin: 0 auto; }
+.closer-copy .tease { font-family: var(--font-mono); font-size: var(--fs-sm); color: var(--primary-deep); margin-top: var(--sp-5); }
+#bergDone.is-shown, #ledgerNote.is-shown { max-height: 460px; }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="site-header__inner">
+    <a class="brand" href="#top"><span class="brand-ring" aria-hidden="true"></span>IS 311 <span class="brand-label">&middot; UW Oshkosh</span></a>
+    <div class="cluster">
+      <span class="badge">Module 6 &middot; Video 4 of 5</span>
+      <span class="badge" data-tone="danger" id="epBadge">Decision &middot; open</span>
+    </div>
+  </div>
+  <div class="header-progress" id="progress"></div>
+</header>
+
+<main id="top">
+
+<section class="m05-hero bp">
+  <div class="wrap">
+    <span class="kicker">The Door Factory Decision &middot; Episode 4</span>
+    <h1>$200,000 to buy. $1,000 a month to rent. Easy call?</h1>
+    <p class="lede">Decision day in the committee room. The C F O's sheet says buying is obviously cheaper in the long run — and his math is about to sink. First, build dies at the gate: no missing market, no genuine context, no strategic edge, no practice run. Fail all four, don't build. Buy versus rent it is.</p>
+    <div class="m05-q card" data-reveal>
+      <p>The buy price is a <em>price tag</em>. The true cost is an <em>iceberg</em>. How do you compare the two — and then choose like a professional instead of a gut-feeler?</p>
+      <span class="cite">Episode 4's driving question &middot; resolved by signature</span>
+    </div>
+    <div class="ep-strip" aria-label="Episode tracker">
+      <span class="ep is-done">Ep 1 &middot; three roads</span>
+      <span class="ep is-done">Ep 2 &middot; buy</span>
+      <span class="ep is-done">Ep 3 &middot; build</span>
+      <span class="ep is-now">Ep 4 &middot; the call</span>
+      <span class="ep">Ep 5 &middot; go-live</span>
+    </div>
+  </div>
+</section>
+
+<section id="saas">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">What renting is &middot; software as a service</span>
+      <h2>Five properties — and one license question.</h2>
+      <p>You already live in this world: Google's products, Office 365, and Canvas — the system you're using for this very course — are all SaaS. Here's what makes something SaaS, formally.</p>
+    </div>
+    <div class="spec-list" data-reveal>
+      <div class="spec"><span class="spec-no">Property 01</span><h3>Hosted</h3><p>Owned and managed by an external provider — it lives on the vendor's machines, reached over the internet.</p></div>
+      <div class="spec"><span class="spec-no">Property 02</span><h3>Service-optimized</h3><p>Designed from the start to be delivered this way — not ordinary software that happens to sit elsewhere.</p></div>
+      <div class="spec"><span class="spec-no">Property 03</span><h3>Multi-tenant</h3><p>Built for many commercial clients at once — many tenants, one building, each tenant's data walled off.</p></div>
+      <div class="spec"><span class="spec-no">Property 04</span><h3>Pushed upgrades</h3><p>Transparent updates that simply arrive. Nothing to schedule, nothing to install.</p></div>
+      <div class="spec"><span class="spec-no">Property 05</span><h3>S L A</h3><p>Obtained through a service level agreement — a contract of promises. See below.</p></div>
+    </div>
+    <div class="stage stage--pad stage--live" data-reveal>
+      <p class="setup" style="font-size:var(--fs-lg)">Two licenses walk into the committee room. Exactly one comes with written guarantees. Which?</p>
+      <div class="faceoff" id="faceoff" role="group" aria-label="Pick the license with guarantees">
+        <button class="license" data-correct="false" aria-pressed="false">
+          <span class="lic-tag">Perpetual license</span>
+          <strong>Civilization VII</strong>
+          <span>Bought once. Run it on your device forever.</span>
+          <ul><li>Lasts: forever</li><li>Guarantees: none — if it stops working well, that's your problem</li></ul>
+        </button>
+        <button class="license" data-correct="true" aria-pressed="false">
+          <span class="lic-tag">Service license</span>
+          <strong>Office 365</strong>
+          <span>Paid monthly. Use it while the subscription lives.</span>
+          <ul><li>Lasts: only while you pay</li><li>Guarantees: real promises on uptime and availability, in writing</li></ul>
+        </button>
+      </div>
+      <div class="feedback" id="licFeedback" role="status"></div>
+      <div class="memo" id="memoLic"><span class="memo-tag">&#8618; committee minutes</span>Forever with no guarantees, versus while-you-pay <em>with</em> guarantees. That one distinction explains most of why the two models are priced the way they are.</div>
+    </div>
+  </div>
+</section>
+
+<section id="boundary">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Advantage five &middot; the SaaS boundary</span>
+      <h2>Configuration picks from the menu. Customization rewrites it.</h2>
+      <p>Renting brings five advantages: near-zero deployment, log-in-from-anywhere, full scalability, vendor-managed infrastructure — and this one, the boundary everyone trips on. Sort the committee's four requests.</p>
+    </div>
+    <div class="stage stage--pad" data-reveal>
+      <div class="qgrid" id="ccGrid">
+        <div class="qcard" data-when="config" data-yes="Configuration — picking from the vendor's list. Colors, fonts, defaults: all menu." data-no="No rewrite needed here — this is on the vendor's menu of options. That makes it configuration.">
+          <p class="qtext">"Can we change the default font and put the company color on the header?"</p>
+          <div class="qbtns"><button class="btn" data-size="sm" data-pick="config">Configuration</button><button class="btn" data-size="sm" data-pick="custom">Customization</button></div>
+          <div class="feedback" role="status"></div>
+        </div>
+        <div class="qcard" data-when="custom" data-yes="Customization — changing what the software does. Tight integration into a rival's product isn't a setting; it's a rewrite. SaaS says no." data-no="Check the menu — there's no setting for this. Wiring Office 365 deep into Google Sheets would change the software's function. That's customization, and SaaS doesn't offer it.">
+          <p class="qtext">"Can Office 365 tightly integrate into Google Sheets?"</p>
+          <div class="qbtns"><button class="btn" data-size="sm" data-pick="config">Configuration</button><button class="btn" data-size="sm" data-pick="custom">Customization</button></div>
+          <div class="feedback" role="status"></div>
+        </div>
+        <div class="qcard" data-when="config" data-yes="Configuration — choosing which columns show is a menu the vendor already built." data-no="Look again — the vendor ships this as a choice. Picking visible columns is menu, not rewrite.">
+          <p class="qtext">"Can we choose which columns show on the orders screen?"</p>
+          <div class="qbtns"><button class="btn" data-size="sm" data-pick="config">Configuration</button><button class="btn" data-size="sm" data-pick="custom">Customization</button></div>
+          <div class="feedback" role="status"></div>
+        </div>
+        <div class="qcard" data-when="custom" data-yes="Customization — a new approval step the software doesn't support means changing its function. On a rented system, the answer is: your business adapts, not the software." data-no="It feels small, but there's no menu item for a step the software doesn't have. Adding one changes function — customization, which renting doesn't grant.">
+          <p class="qtext">"Can we add an approval step the software doesn't have?"</p>
+          <div class="qbtns"><button class="btn" data-size="sm" data-pick="config">Configuration</button><button class="btn" data-size="sm" data-pick="custom">Customization</button></div>
+          <div class="feedback" role="status"></div>
+        </div>
+      </div>
+      <div class="feedback" data-tone="success" id="ccDone" role="status">Four for four. <strong>Configuration picks from the menu; customization rewrites it — and SaaS hands you the menu only.</strong> So the software had better support your business as it is.</div>
+    </div>
+  </div>
+</section>
+
+<section id="downsides">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">The committee's caution list &middot; nine disadvantages</span>
+      <h2>Renting's fine print, all nine clauses.</h2>
+      <p>More disadvantages than advantages — count them before you sign anything.</p>
+    </div>
+    <div class="dis-grid" data-reveal>
+      <div class="dis"><span class="spec-no">01</span><h3>Vendor lock-in</h3><p>They hold your data; leaving is a pain — and they're counting on it. Check viability, reliability, support first.</p></div>
+      <div class="dis"><span class="spec-no">02</span><h3>Forced upgrades</h3><p>No maintenance work for you — and no choice either. Surprise retraining and procedure changes are yours to eat.</p></div>
+      <div class="dis"><span class="spec-no">03</span><h3>Network dependence</h3><p>Nothing installed locally. Lose the connection, lose the solution.</p></div>
+      <div class="dis"><span class="spec-no">04</span><h3>Data lives off-site</h3><p>Whatever happens at the vendor's location happens to your data.</p></div>
+      <div class="dis"><span class="spec-no">05</span><h3>No customization</h3><p>The menu is the menu. Your business had better not outgrow it.</p></div>
+      <div class="dis"><span class="spec-no">06</span><h3>Vendor-set upgrade timing</h3><p>Usually overnight or weekends — but imagine tax software updating in mid-April. Their calendar, not yours.</p></div>
+      <div class="dis"><span class="spec-no">07</span><h3>Data portability</h3><p>Proprietary formats — and the S L A may let the vendor hold your data indefinitely. Read it.</p></div>
+      <div class="dis"><span class="spec-no">08</span><h3>Integration challenges</h3><p>Even inside one family. Truly wiring the Google apps together is harder than you'd expect; outside the family, harder still.</p></div>
+      <div class="dis"><span class="spec-no">09</span><h3>Privacy</h3><p>Your data is in the cloud, next to everyone else's. But this one is a coin — flip it below.</p></div>
+    </div>
+    <div class="coin" data-reveal>
+      <div class="coin-head"><span class="badge" data-tone="primary">Disadvantage 09 &middot; the two-sided coin</span></div>
+      <div>
+        <h3>Heads — the case against</h3>
+        <p>One break-in at a multi-tenant provider pays out <strong>every customer's data at once</strong>. That prize makes SaaS providers wonderfully attractive targets.</p>
+      </div>
+      <div>
+        <h3>Tails — the case for</h3>
+        <p>A factory hiring an ordinary security person gets ordinary security. Microsoft, Google, and Amazon pay for the <strong>best security people alive</strong>. Fort Knox is the bigger target — would you still rather guard your valuables with the single lock on a house in Oshkosh? Both arguments have merit. Neither wins outright.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="iceberg">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Why the check lies &middot; T C O</span>
+      <h2>Sort the costs. Then sink the water line.</h2>
+      <p>Six costs of the buy option. Which are visible in the C F O's sheet — above the waterline — and which hide below? Classify all six, then watch the water drop.</p>
+    </div>
+    <div class="stage stage--pad stage--live bp" data-reveal>
+      <div class="berg-wrap" id="bergWrap">
+        <figure class="berg-figure card" style="padding:var(--sp-4)">
+          <svg viewBox="0 0 380 360" role="img" aria-label="Iceberg diagram: the purchase check is the visible tip; hardware, implementation, training, maintenance, and IT personnel sit below the waterline">
+            <polygon points="190,18 236,96 150,96" fill="none" stroke="currentColor" stroke-width="2.5"/>
+            <text x="190" y="70" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11" fill="currentColor">$200k check</text>
+            <polygon points="150,96 236,96 300,190 250,320 120,300 80,180" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="6 4" opacity=".8"/>
+            <g id="belowLabels" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="currentColor">
+              <text x="190" y="140" text-anchor="middle">hardware</text>
+              <text x="190" y="175" text-anchor="middle">implementation + customization</text>
+              <text x="190" y="210" text-anchor="middle">training</text>
+              <text x="190" y="245" text-anchor="middle">maintenance</text>
+              <text x="190" y="280" text-anchor="middle">I T personnel</text>
+            </g>
+            <g id="water">
+              <line x1="10" y1="96" x2="370" y2="96" stroke="#4a7396" stroke-width="2.5"/>
+              <text x="14" y="112" font-family="IBM Plex Mono, monospace" font-size="10" fill="#4a7396">waterline — what the sheet shows</text>
+            </g>
+          </svg>
+          <figcaption class="door-cap" style="font-family:var(--font-mono); font-size:var(--fs-2xs); letter-spacing:.1em; text-transform:uppercase; color:var(--muted-foreground); text-align:center; margin-top:var(--sp-2)">The buy option &middot; committee sketch</figcaption>
+        </figure>
+        <div>
+          <div class="berg-items" id="bergItems">
+            <div class="berg-item" data-where="above" data-why="This is the one everybody sees — the check is the tip. Everything else on this list hides under the water.">
+              <span class="bi-name">The $200,000 license check</span>
+              <span class="bi-btns"><button class="btn" data-size="sm" data-pick="above">Visible</button><button class="btn" data-size="sm" data-pick="below">Hidden</button></span>
+              <span class="bi-mark"></span>
+            </div>
+            <div class="berg-item" data-where="below" data-why="Servers don't appear on the software quote — but the package has to run on something you buy, house, and power.">
+              <span class="bi-name">Hardware to run it on</span>
+              <span class="bi-btns"><button class="btn" data-size="sm" data-pick="above">Visible</button><button class="btn" data-size="sm" data-pick="below">Hidden</button></span>
+              <span class="bi-mark"></span>
+            </div>
+            <div class="berg-item" data-where="below" data-why="Getting a generalized package to fit your shop is paid work — remember the five-eighths-inch gap. It never shows on the sticker.">
+              <span class="bi-name">Implementation &amp; customization</span>
+              <span class="bi-btns"><button class="btn" data-size="sm" data-pick="above">Visible</button><button class="btn" data-size="sm" data-pick="below">Hidden</button></span>
+              <span class="bi-mark"></span>
+            </div>
+            <div class="berg-item" data-where="below" data-why="Every employee who touches the system needs to learn it — hours that come out of production and never appear in the quote.">
+              <span class="bi-name">Training the floor</span>
+              <span class="bi-btns"><button class="btn" data-size="sm" data-pick="above">Visible</button><button class="btn" data-size="sm" data-pick="below">Hidden</button></span>
+              <span class="bi-mark"></span>
+            </div>
+            <div class="berg-item" data-where="below" data-why="Patches, upgrades over the years you own it — the same chunk of iceberg people forget when they claim buying wins long-term.">
+              <span class="bi-name">Maintenance &amp; future upgrades</span>
+              <span class="bi-btns"><button class="btn" data-size="sm" data-pick="above">Visible</button><button class="btn" data-size="sm" data-pick="below">Hidden</button></span>
+              <span class="bi-mark"></span>
+            </div>
+            <div class="berg-item" data-where="below" data-why="Hired, expanded, or given raises — people to keep the thing alive. The quote is silent about all of them.">
+              <span class="bi-name">I T personnel</span>
+              <span class="bi-btns"><button class="btn" data-size="sm" data-pick="above">Visible</button><button class="btn" data-size="sm" data-pick="below">Hidden</button></span>
+              <span class="bi-mark"></span>
+            </div>
+          </div>
+          <div class="feedback" data-tone="danger" id="bergMsg" role="status"></div>
+          <div class="feedback" data-tone="success" id="bergDone" role="status"><span><strong>One cost above the line. Five below.</strong> Renting has almost no berg: the monthly payment IS most of the true cost — no servers, little training, no specialized staff. So $200,000 of rent over the years sits far closer to true T C O than the $200,000 check does. Resource commitment runs the same way: rent low, buy higher, build highest — and requirements analysis comes before all of it. Explore multiple solutions: does something meet my minimums? exceed them? is there something in the cloud that will simply do the job?</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="decision">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Procurement &middot; the decision path</span>
+      <h2>Drive the factory to a signature.</h2>
+      <p>Five stops between "three roads on a whiteboard" and a signed agreement. Wrong turns cost real money — take the wheel.</p>
+    </div>
+    <div class="stage stage--pad stage--live" data-reveal>
+      <div class="dpath-steps" id="dSteps" aria-hidden="true">
+        <span class="dstep is-active">1 &middot; The gate</span>
+        <span class="dstep">2 &middot; Buy vs rent</span>
+        <span class="dstep">3 &middot; R F P</span>
+        <span class="dstep">4 &middot; Shortlist</span>
+        <span class="dstep">5 &middot; R F Q</span>
+      </div>
+
+      <div class="dq" id="dq0">
+        <p class="qtext">Stop 1 — Which road gets ruled out first, and why?</p>
+        <div class="options">
+          <button class="option" data-correct="true">Build — the reasons to build are few and specific, so it's the quickest to test</button>
+          <button class="option" data-correct="false" data-why="Price alone isn't a disqualifier — and you don't know the true price until you've counted the iceberg. The order matters: build first, because its gate has only four doors.">Buy — big one-time checks are too risky</button>
+          <button class="option" data-correct="false" data-why="Lock-in is a risk to manage, not an automatic veto — you weigh it with eyes open. Start where the test is shortest: the four reasons to build.">Rent — vendor lock-in disqualifies it</button>
+        </div>
+        <div class="feedback" role="status"></div>
+      </div>
+
+      <div class="dq" id="dq1" hidden>
+        <p class="qtext">Stop 2 — Build is dead. What actually decides buy versus rent?</p>
+        <div class="options">
+          <button class="option" data-correct="false" data-why="That's the C F O's original mistake — the sticker is only the tip. You just sank that math one section ago.">Sticker price versus monthly fee</button>
+          <button class="option" data-correct="true">Four factors: T C O, vendor reputation, product maturity in this space, and organizational fit</button>
+          <button class="option" data-correct="false" data-why="Demos dazzle — that's their job. Office was decades mature while Office in the cloud was brand new and struggling; maturity is judged per offering, per space, not per demo.">Whichever vendor demos best</button>
+        </div>
+        <div class="feedback" role="status"></div>
+      </div>
+
+      <div class="dq" id="dq2" hidden>
+        <p class="qtext">Stop 3 — The factors point to rent, eyes open about lock-in. How do you approach the market?</p>
+        <div class="options">
+          <button class="option" data-correct="false" data-why="Ads measure marketing budgets. An R F P measures fit — it states YOUR critical requirements and expectations and asks who can meet them.">Call the vendor with the best ads</button>
+          <button class="option" data-correct="false" data-why="Public R F Ps — where anyone may respond — are the pattern for government agencies. A private factory sends a private R F P to chosen vendors.">Publish a public R F P — everyone must be allowed to respond</button>
+          <button class="option" data-correct="true">Issue a private R F P to chosen vendors, stating critical requirements and expectations</button>
+        </div>
+        <div class="feedback" role="status"></div>
+      </div>
+
+      <div class="dq" id="dq3" hidden>
+        <p class="qtext">Stop 4 — Responses are in. Who narrows them, and to how many?</p>
+        <div class="options">
+          <button class="option" data-correct="false" data-why="Ten isn't options, it's paralysis. Three to five finalists gives real choice without drowning the committee.">Keep ten in play — more options is safer</button>
+          <button class="option" data-correct="true">A selection committee — technical experts plus subject-matter experts — narrows to three to five</button>
+          <button class="option" data-correct="false" data-why="Cheapest-first skips the whole point of the committee: technical experts AND subject-matter experts judging fit. Buying an accounting package? Accountants and the C F O belong on that committee.">One — just take the cheapest response</button>
+        </div>
+        <div class="feedback" role="status"></div>
+      </div>
+
+      <div class="dq" id="dq4" hidden>
+        <p class="qtext">Stop 5 — The finalists visit. What makes the R F Q different from the R F P?</p>
+        <div class="options">
+          <button class="option" data-correct="false" data-why="Backwards — the R F P stage is where the glossy, mass-produced proposals live. The R F Q is where the marketing stops.">It's a glossier version of the proposal</button>
+          <button class="option" data-correct="false" data-why="Close — but not yet. A quote is just short of a contract: the vendor must honor its price and service level for a set period, until the formal contract binds it for good.">It IS the final contract</button>
+          <button class="option" data-correct="true">A legally binding quote — real prices, demos, pointed questions in both directions</button>
+        </div>
+        <div class="feedback" role="status"></div>
+      </div>
+
+      <div class="dq" id="dqDone" hidden>
+        <p><span class="stamp" id="signedStamp">Signed &middot; rent, eyes open</span></p>
+        <p class="text-muted" style="margin-top:var(--sp-4); max-width:56ch">Six weeks, hypothetically, from R F P to signature. Chosen by analysis, not instinct: build failed the gate, buy lost on T C O and organizational fit — no server room, no I T bench, no patience — and lock-in went into the risk register instead of under the rug.</p>
+        <div class="gut-check" id="gutCheck">
+          <p class="setup" style="font-size:var(--fs-lg)" id="gutPrompt">Back in Episode 1, your gut picked a road. Does it still hold?</p>
+          <div class="predict-row" id="gutRecall" hidden>
+            <button class="btn" data-size="sm" data-gut="buy">My gut said buy</button>
+            <button class="btn" data-size="sm" data-gut="build">My gut said build</button>
+            <button class="btn" data-size="sm" data-gut="rent">My gut said rent</button>
+          </div>
+          <div class="predict-row">
+            <button class="btn" data-still="yes">Still my pick</button>
+            <button class="btn" data-still="no">The analysis changed my mind</button>
+          </div>
+          <div class="feedback" id="gutFeedback" role="status"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="recall">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Before you go &middot; the episode in one breath</span>
+      <h2>Say each answer out loud. Then check.</h2>
+      <p>Four lines, in the video's own words. If one stalls, that's the section to replay.</p>
+    </div>
+    <ol class="recall" id="recallList" data-reveal>
+      <li>
+        <button type="button"><span class="recall__q">Software as a service is defined by five properties:&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;<strong>hosted</strong> by an external provider; <strong>optimized for delivery as a service</strong>; <strong>multi-tenant</strong> (many tenants, one building, data walled off); <strong>transparent, pushed upgrades</strong>; and obtained through an <strong>SLA</strong> — while-you-pay <em>with</em> guarantees, versus a perpetual license's forever with none.</div>
+      </li>
+      <li>
+        <button type="button"><span class="recall__q">Configurable, not customizable, means&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;<strong>configuration picks from the menu; customization rewrites the menu — and SaaS hands you the menu.</strong> The software had better support your business as it is, and your business had better not outgrow it.</div>
+      </li>
+      <li>
+        <button type="button"><span class="recall__q">The iceberg argument:&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;the purchase check is only <strong>the tip above the waterline</strong> — hardware, implementation and customization, training, maintenance, and IT personnel sit below it. Renting has almost no berg, so the rent paid over the years sits far closer to true <strong>TCO</strong> than the purchase price does.</div>
+      </li>
+      <li>
+        <button type="button"><span class="recall__q">Buy-vs-rent turns on four factors&hellip; and the professional selection runs&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;<strong>TCO (iceberg and all), vendor reputation, product maturity in the specific space, and organizational fit</strong> — cultural and political as much as technical. Then: <strong>RFP</strong> → selection committee (technical + subject-matter experts) → short list of three to five → <strong>RFQ</strong>, the legally binding quote — chosen by analysis, not instinct.</div>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section id="finale">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">The decision ledger &middot; entry four</span>
+      <h2>Ink Rent — and close the decision.</h2>
+    </div>
+    <div class="stage stage--pad" data-reveal>
+      <button class="btn" data-variant="primary" id="inkBtn">Ink the Rent column &#8594;</button>
+      <div class="ledger-grid" id="ledgerGrid" role="table" aria-label="Decision ledger with Rent column being added">
+        <div class="lg-h" role="columnheader">Criterion</div><div class="lg-h" role="columnheader">Buy</div><div class="lg-h" role="columnheader">Build</div><div class="lg-h lg-now-h" role="columnheader">Rent &middot; today</div>
+        <div class="lg-crit" role="rowheader">Control<span>who decides how it works</span></div><div class="lg-cell">Medium — your copy, their design</div><div class="lg-cell">Total — every line is yours</div><div class="lg-cell lg-now">Low — configuration only, never the menu</div>
+        <div class="lg-crit" role="rowheader">Responsibility<span>who carries it when it breaks</span></div><div class="lg-cell">High — your hardware, your support</div><div class="lg-cell">Total — to end of life</div><div class="lg-cell lg-now">Low — vendor-managed, S L A-backed</div>
+        <div class="lg-crit" role="rowheader">Speed to deploy<span>how fast the floor gets help</span></div><div class="lg-cell">Fast — install and go</div><div class="lg-cell">Slow — months to years</div><div class="lg-cell lg-now">Near-instant — sign up and log in</div>
+        <div class="lg-crit" role="rowheader">Cost shape<span>how the money leaves</span></div><div class="lg-cell">Big check + hidden iceberg</div><div class="lg-cell">Climbing curve, underestimated</div><div class="lg-cell lg-now">Monthly fee ≈ most of the true cost</div>
+      </div>
+      <div class="feedback" data-tone="success" id="ledgerNote" role="status">All three columns inked — and the factory rents, with lock-in logged in the risk register. Decision closed by R F P, committee, and binding quote.</div>
+    </div>
+    <div class="closer-copy" data-reveal>
+      <h2>"If we don't own any servers — where exactly IS this thing?"</h2>
+      <p>The plant manager asks it on his way out the door. Everyone says "the cloud." Almost nobody can point to it. In the finale, the system goes live and you find out how much of it is still yours.</p>
+      <p class="tease">Episode 5: go-live morning — and a pizza that explains the entire cloud.</p>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<script src="_system/interactions.js"></script>
+<script>
+(function(){
+  "use strict";
+  IS311.reveal("[data-reveal]");
+
+  var progress = document.getElementById("progress");
+  document.addEventListener("scroll", function(){
+    var h = document.documentElement;
+    progress.style.width = (h.scrollTop / (h.scrollHeight - h.clientHeight) * 100) + "%";
+  }, { passive: true });
+
+  var epBadge = document.getElementById("epBadge");
+
+  /* ---- license face-off ---- */
+  var faceoff = document.getElementById("faceoff");
+  var licBtns = faceoff.querySelectorAll(".license");
+  var licFeedback = document.getElementById("licFeedback");
+  licBtns.forEach(function(btn){
+    btn.addEventListener("click", function(){
+      licBtns.forEach(function(b){ b.setAttribute("aria-pressed", b === btn ? "true" : "false"); });
+      var correct = btn.getAttribute("data-correct") === "true";
+      faceoff.classList.add("is-solved");
+      licFeedback.setAttribute("data-tone", correct ? "success" : "danger");
+      licFeedback.innerHTML = correct
+        ? "<strong>The service license.</strong> An S L A carries written promises — uptime, availability — for as long as you pay. The perpetual license is forever… with zero promises."
+        : "Perpetual means <strong>forever, not guaranteed</strong>. Civ VII is yours for life, but if it stops working well, that's your problem. The guarantees live in the S L A — the service license.";
+      licFeedback.classList.add("is-shown");
+      document.getElementById("memoLic").classList.add("is-shown");
+      IS311.announce(correct ? "Correct: the service license carries the guarantees." : "The guarantees are in the service license, not the perpetual one.");
+    });
+  });
+
+  /* ---- config vs custom deck ---- */
+  var ccCards = Array.prototype.slice.call(document.querySelectorAll("#ccGrid .qcard"));
+  var ccCount = 0;
+  var ccDone = document.getElementById("ccDone");
+  ccCards.forEach(function(card){
+    var answer = card.getAttribute("data-when");
+    var fb = card.querySelector(".feedback");
+    card.querySelectorAll("[data-pick]").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        if (card.classList.contains("is-done")) return;
+        if (btn.getAttribute("data-pick") === answer) {
+          card.classList.add("is-done");
+          ccCount++;
+          fb.setAttribute("data-tone", "success");
+          fb.textContent = card.getAttribute("data-yes");
+          fb.classList.add("is-shown");
+          IS311.announce("Correct. " + ccCount + " of " + ccCards.length + " sorted.");
+          if (ccCount === ccCards.length) { ccDone.classList.add("is-shown"); IS311.pulseOnce(ccDone); IS311.announce("All four sorted: configuration picks from the menu, customization rewrites it."); }
+        } else {
+          fb.setAttribute("data-tone", "danger");
+          fb.textContent = card.getAttribute("data-no");
+          fb.classList.add("is-shown");
+          IS311.announce("Not quite — try again.");
+        }
+      });
+    });
+  });
+
+  /* ---- iceberg ---- */
+  var bergItems = Array.prototype.slice.call(document.querySelectorAll("#bergItems .berg-item"));
+  var bergWrap = document.getElementById("bergWrap");
+  var bergDone = document.getElementById("bergDone");
+  var bergMsg = document.getElementById("bergMsg");
+  var bergCount = 0;
+  bergItems.forEach(function(item){
+    var where = item.getAttribute("data-where");
+    var mark = item.querySelector(".bi-mark");
+    item.querySelectorAll("[data-pick]").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        if (item.classList.contains("is-done")) return;
+        if (btn.getAttribute("data-pick") === where) {
+          item.classList.add("is-done");
+          mark.textContent = where === "above" ? "✓ visible" : "✓ hidden";
+          bergCount++;
+          bergMsg.classList.remove("is-shown");
+          IS311.announce("Correct. " + bergCount + " of 6 placed.");
+          if (bergCount === bergItems.length) {
+            bergWrap.classList.add("is-sunk");
+            bergDone.classList.add("is-shown");
+            IS311.pulseOnce(bergDone);
+            IS311.announce("Waterline dropped: one cost visible, five hidden. The check is only the tip.");
+          }
+        } else {
+          bergMsg.textContent = item.getAttribute("data-why");
+          bergMsg.classList.add("is-shown");
+          IS311.announce("Not quite. " + item.getAttribute("data-why"));
+        }
+      });
+    });
+  });
+
+  /* ---- decision path ---- */
+  var dSteps = Array.prototype.slice.call(document.querySelectorAll("#dSteps .dstep"));
+  var dqs = [document.getElementById("dq0"), document.getElementById("dq1"), document.getElementById("dq2"), document.getElementById("dq3"), document.getElementById("dq4")];
+  var dqDone = document.getElementById("dqDone");
+  var currentStep = 0;
+  dqs.forEach(function(dq, idx){
+    var fb = dq.querySelector(".feedback");
+    dq.querySelectorAll(".option").forEach(function(opt){
+      opt.setAttribute("aria-pressed", "false");
+      opt.addEventListener("click", function(){
+        if (idx !== currentStep) return;
+        dq.querySelectorAll(".option").forEach(function(o){ o.setAttribute("aria-pressed", o === opt ? "true" : "false"); });
+        if (opt.getAttribute("data-correct") === "true") {
+          fb.setAttribute("data-tone", "success");
+          fb.textContent = "Right turn. Rolling on.";
+          fb.classList.add("is-shown");
+          dSteps[idx].classList.remove("is-active");
+          dSteps[idx].classList.add("is-done");
+          currentStep++;
+          IS311.announce("Correct — stop " + (idx + 1) + " cleared.");
+          window.setTimeout(function(){
+            dq.hidden = true;
+            if (currentStep < dqs.length) {
+              dqs[currentStep].hidden = false;
+              dSteps[currentStep].classList.add("is-active");
+            } else {
+              dqDone.hidden = false;
+              epBadge.textContent = "Signed · rent";
+              epBadge.setAttribute("data-tone", "success");
+              IS311.pulseOnce(document.getElementById("signedStamp"));
+              initGutCheck();
+              IS311.announce("All five stops cleared. The factory signs: rent, with eyes open.");
+            }
+          }, 700);
+        } else {
+          fb.setAttribute("data-tone", "danger");
+          fb.textContent = opt.getAttribute("data-why");
+          fb.classList.add("is-shown");
+          IS311.announce("Wrong turn — read why, then try again.");
+        }
+      });
+    });
+  });
+
+  /* ---- gut check callback ---- */
+  var storedGut = null;
+  function initGutCheck(){
+    try { storedGut = window.localStorage.getItem("is311.m05.gut"); } catch (e) {}
+    var prompt = document.getElementById("gutPrompt");
+    var names = { buy: "buy", build: "build", rent: "rent" };
+    if (storedGut && names[storedGut]) {
+      prompt.textContent = "Back in Episode 1, your gut picked " + names[storedGut] + ". The analysis says rent. Does your gut still hold?";
+    } else {
+      prompt.textContent = "Back in Episode 1, your gut picked a road. Which was it — and does it survive the analysis?";
+      document.getElementById("gutRecall").hidden = false;
+    }
+  }
+  document.querySelectorAll("[data-gut]").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      storedGut = btn.getAttribute("data-gut");
+      document.querySelectorAll("[data-gut]").forEach(function(b){ b.setAttribute("aria-pressed", b === btn ? "true" : "false"); });
+      document.getElementById("gutPrompt").textContent = "Your gut said " + storedGut + ". The analysis says rent. Does your gut still hold?";
+    });
+  });
+  var gutFeedback = document.getElementById("gutFeedback");
+  document.querySelectorAll("[data-still]").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var still = btn.getAttribute("data-still") === "yes";
+      var agreed = storedGut === "rent";
+      var msg;
+      if (agreed && still) msg = "Gut and analysis agree — but notice you only know that NOW. A right answer you can't defend is still a guess. Today you can defend it: gate, factors, R F P, R F Q.";
+      else if (agreed && !still) msg = "Interesting — your gut said rent and the analysis backed it, yet walking the roads still moved you. That's the point: the process earns the confidence, not the coin flip.";
+      else if (still) msg = "Respect for holding the line — but now you owe the committee an argument. Which of the four factors flips the call back to " + (storedGut || "your road") + "? If you can't name one, that's the gut talking, not the analysis.";
+      else msg = "That's the whole module in one sentence: instinct opens the conversation, analysis finishes it. Your Episode 1 pick wasn't wrong to make — it was wrong to trust untested.";
+      gutFeedback.setAttribute("data-tone", "info");
+      gutFeedback.textContent = msg;
+      gutFeedback.classList.add("is-shown");
+      IS311.announce(msg);
+    });
+  });
+
+  /* ---- ledger ---- */
+  var inkBtn = document.getElementById("inkBtn");
+  var ledgerGrid = document.getElementById("ledgerGrid");
+  inkBtn.addEventListener("click", function(){
+    ledgerGrid.classList.add("is-inked");
+    document.getElementById("ledgerNote").classList.add("is-shown");
+    inkBtn.disabled = true;
+    inkBtn.textContent = "Rent column inked";
+    IS311.pulseOnce(ledgerGrid);
+    IS311.announce("Rent column inked. All three roads recorded; the factory rents.");
+  });
+
+  /* ---------------- Recall: the video in one breath ---------------- */
+  IS311.recall(document.getElementById("recallList"));
+})();
+</script>
+<!-- IS311_TUTOR_START -->
+<style>
+  .ist311-fab{position:fixed;right:24px;bottom:24px;z-index:2147482000;display:inline-flex;align-items:center;gap:10px;
+    padding:12px 18px 12px 15px;border:0;cursor:pointer;border-radius:var(--radius-full,999px);
+    font-family:var(--font-display,system-ui);font-weight:700;font-size:15px;color:hsl(var(--ink,240 6% 10%));
+    background:linear-gradient(135deg,hsl(var(--gold,48 100% 51%)),hsl(var(--gold-deep,44 100% 44%)));
+    box-shadow:var(--shadow-lg,0 16px 40px -12px rgba(20,20,24,.22));
+    transition:transform var(--dur-fast,200ms) var(--ease-out,ease),box-shadow var(--dur-fast,200ms) var(--ease-out,ease)}
+  .ist311-fab:hover{transform:translateY(-2px);box-shadow:var(--shadow-lg),var(--shadow-gold,0 8px 24px -8px rgba(196,158,0,.45))}
+  .ist311-fab:focus-visible{outline:3px solid var(--ring,rgba(196,158,0,.55));outline-offset:3px}
+  .ist311-fab svg{width:22px;height:22px;display:block}
+  .ist311-fab .ist311-dot{width:9px;height:9px;border-radius:50%;background:hsl(var(--ink,240 6% 10%));animation:ist311pulse 2.6s infinite}
+  @keyframes ist311pulse{0%{box-shadow:0 0 0 0 hsl(var(--ink,240 6% 10%) / .45)}70%{box-shadow:0 0 0 10px transparent}100%{box-shadow:0 0 0 0 transparent}}
+  .ist311-scrim{position:fixed;inset:0;z-index:2147482050;background:hsl(var(--ink,240 6% 10%) / .34);
+    -webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity var(--dur-base,320ms)}
+  .ist311-panel{position:fixed;right:0;top:0;height:100dvh;height:100vh;width:min(440px,100vw);z-index:2147482100;
+    display:flex;flex-direction:column;transform:translateX(104%);transition:transform var(--dur-slow,520ms) var(--ease-out,ease);
+    background:hsl(var(--bone,42 45% 97%) / .88);-webkit-backdrop-filter:blur(22px) saturate(1.4);backdrop-filter:blur(22px) saturate(1.4);
+    border-left:1px solid var(--border,rgba(20,20,24,.12));box-shadow:-24px 0 60px hsl(var(--ink,240 6% 10%) / .28)}
+  .ist311-panel[hidden],.ist311-scrim[hidden]{display:none}
+  .ist311-open .ist311-panel{transform:translateX(0)}
+  .ist311-open .ist311-scrim{opacity:1;pointer-events:auto}
+  .ist311-head{display:flex;align-items:center;gap:12px;padding:15px 15px 13px;border-bottom:1px solid var(--border,rgba(20,20,24,.12));
+    font-family:var(--font-display,system-ui)}
+  .ist311-ring{width:34px;height:34px;flex:0 0 auto;border-radius:50%;border:3px solid hsl(var(--gold,48 100% 51%));display:grid;place-items:center;
+    font-weight:800;font-size:11px;color:hsl(var(--ink,240 6% 10%));background:var(--surface-2,rgba(255,255,255,.86))}
+  .ist311-title{font-weight:800;font-size:15px;color:hsl(var(--ink,240 6% 10%));line-height:1.15}
+  .ist311-sub{font-size:11.5px;color:var(--muted-foreground,#5A5A62);font-family:var(--font-mono,monospace);letter-spacing:.01em;margin-top:1px}
+  .ist311-x{margin-left:auto;width:34px;height:34px;border:0;border-radius:var(--radius-sm,8px);cursor:pointer;background:hsl(var(--ink,240 6% 10%) / .06);
+    color:hsl(var(--ink,240 6% 10%));font-size:21px;line-height:1;display:grid;place-items:center;transition:background var(--dur-instant,120ms)}
+  .ist311-x:hover{background:hsl(var(--ink,240 6% 10%) / .13)}
+  .ist311-x:focus-visible{outline:3px solid var(--ring,rgba(196,158,0,.55));outline-offset:2px}
+  .ist311-body{flex:1;min-height:0;position:relative;background:#fff}
+  .ist311-body iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+  .ist311-load{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;
+    color:var(--muted-foreground,#5A5A62);font-family:var(--font-mono,monospace);font-size:13px}
+  @media (prefers-reduced-motion:reduce){.ist311-fab,.ist311-panel,.ist311-scrim{transition:none}.ist311-fab .ist311-dot{animation:none}}
+</style>
+<button class="ist311-fab" type="button" id="ist311-fab" aria-haspopup="dialog" aria-expanded="false" aria-controls="ist311-panel">
+  <span class="ist311-dot" aria-hidden="true"></span>
+  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4.2 5.6A2.4 2.4 0 0 1 6.6 3.2h10.8A2.4 2.4 0 0 1 19.8 5.6v6.6a2.4 2.4 0 0 1-2.4 2.4H10l-4.1 3.3a.55.55 0 0 1-.9-.43V14.6a2.4 2.4 0 0 1-.6-1.6z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="9" cy="9" r="1" fill="currentColor"/><circle cx="12.4" cy="9" r="1" fill="currentColor"/><circle cx="15.8" cy="9" r="1" fill="currentColor"/></svg>
+  Ask the AI Tutor
+</button>
+<div class="ist311-scrim" id="ist311-scrim" hidden></div>
+<aside class="ist311-panel" id="ist311-panel" role="dialog" aria-modal="true" aria-label="IS 311 AI Tutor" hidden>
+  <div class="ist311-head">
+    <span class="ist311-ring" aria-hidden="true">311</span>
+    <div>
+      <div class="ist311-title">IS 311 AI Tutor</div>
+      <div class="ist311-sub">Module 6 &middot; ask about this lesson</div>
+    </div>
+    <button class="ist311-x" type="button" id="ist311-close" aria-label="Close AI Tutor">&times;</button>
+  </div>
+  <div class="ist311-body">
+    <div class="ist311-load" id="ist311-load">Loading the tutor&hellip;</div>
+    <iframe id="ist311-frame" title="IS 311 AI Tutor" data-src="https://www.playlab.ai/embedded/cmt33u8fa1jz7m50x1e9ayc7e" allow="clipboard-write" loading="lazy"></iframe>
+  </div>
+</aside>
+<script>
+(function(){
+  // b-roll capture guard: the capture fitter loads pages with ?cap=N and only
+  // hides sections inside <main>; a fixed pill would land in every frame.
+  if (new URLSearchParams(location.search).has('cap')) {
+    ['ist311-fab','ist311-panel','ist311-scrim'].forEach(function(id){
+      var n=document.getElementById(id); if(n&&n.parentNode){n.parentNode.removeChild(n);}
+    });
+    return;
+  }
+  var root=document.documentElement,
+      fab=document.getElementById('ist311-fab'),
+      panel=document.getElementById('ist311-panel'),
+      scrim=document.getElementById('ist311-scrim'),
+      closeBtn=document.getElementById('ist311-close'),
+      frame=document.getElementById('ist311-frame'),
+      load=document.getElementById('ist311-load'),
+      lastFocus=null, loaded=false;
+  function openPanel(){
+    if(!loaded){ loaded=true; frame.src=frame.getAttribute('data-src');
+      frame.addEventListener('load',function(){ load.style.display='none'; }); }
+    lastFocus=document.activeElement;
+    panel.hidden=false; scrim.hidden=false;
+    requestAnimationFrame(function(){ root.classList.add('ist311-open'); });
+    fab.setAttribute('aria-expanded','true');
+    closeBtn.focus();
+    document.addEventListener('keydown',onKey);
+  }
+  function closePanel(){
+    root.classList.remove('ist311-open');
+    fab.setAttribute('aria-expanded','false');
+    document.removeEventListener('keydown',onKey);
+    setTimeout(function(){ panel.hidden=true; scrim.hidden=true; },400);
+    if(lastFocus&&lastFocus.focus){lastFocus.focus();}else{fab.focus();}
+  }
+  function onKey(e){ if(e.key==='Escape'||e.key==='Esc'){ closePanel(); } }
+  fab.addEventListener('click',openPanel);
+  closeBtn.addEventListener('click',closePanel);
+  scrim.addEventListener('click',closePanel);
+})();
+</script>
+<!-- IS311_TUTOR_END -->
+</body>
+</html>

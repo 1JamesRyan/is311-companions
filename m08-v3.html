@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>IS 311 · Module 08 · Video 3 — Where Projects Break</title>
+<meta name="description" content="Interactive companion to UW Oshkosh IS 311 Module 8, Video 3: walk the five process groups, sort festival moments into stages, survive three scope-creep hallway asks, and match ten crises to ten knowledge areas." />
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="_system/theme.css" />
+<link rel="stylesheet" href="_system/components.css" />
+
+<style>
+/* Page-specific styling only — namespace: fest- (Module 8 "Festival"). */
+
+.fest-chip { display: inline-flex; align-items: center; gap: 8px; font-family: var(--font-mono); font-size: var(--fs-2xs); font-weight: 600; letter-spacing: .08em; text-transform: uppercase; padding: 5px 12px 5px 8px; border-radius: var(--radius-sm); background: var(--surface-1-solid); border: 1px solid hsl(var(--gold-deep) / .45); color: var(--foreground); box-shadow: var(--shadow-sm); }
+.fest-chip::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: hsl(var(--ink) / .14); box-shadow: inset 0 0 0 2px hsl(var(--ink) / .3); }
+.fest-chip strong { color: var(--primary-deep); font-weight: 600; }
+
+.fest-note { border-left: 3px solid var(--primary-deep); background: hsl(var(--gold) / .06); padding: var(--sp-3) var(--sp-4); border-radius: 0 var(--radius) var(--radius) 0; font-size: var(--fs-sm); color: var(--muted-foreground); opacity: 0; max-height: 0; overflow: hidden; margin-top: 0; transition: opacity var(--dur-base), max-height var(--dur-base) var(--ease-out), margin-top var(--dur-base); }
+.fest-note.is-shown { opacity: 1; max-height: 240px; margin-top: var(--sp-5); }
+.fest-note .fest-tag { display: block; font-family: var(--font-mono); font-size: .62rem; letter-spacing: .14em; text-transform: uppercase; color: var(--primary-deep); margin-bottom: 4px; }
+
+.hero { padding: clamp(96px, 14vh, 150px) 0 clamp(50px, 7vh, 80px); }
+.hero h1 { font-size: var(--fs-4xl); line-height: .98; max-width: 17ch; margin: .6rem 0 1rem; }
+.hero p.lede { font-size: var(--fs-lg); color: var(--muted-foreground); max-width: 48ch; margin-bottom: var(--sp-6); }
+.fest-seams { display: flex; gap: var(--sp-6); margin-top: var(--sp-6); flex-wrap: wrap; }
+.fest-seams .metric { min-width: 150px; }
+
+/* stages tabs */
+.fest-stagepanel h3 { font-size: var(--fs-lg); margin: var(--sp-4) 0 var(--sp-2); }
+.fest-stagepanel p { color: var(--muted-foreground); font-size: var(--fs-sm); max-width: 68ch; }
+.fest-stagepanel .docline { margin-top: var(--sp-3); font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .06em; text-transform: uppercase; color: var(--primary-deep); }
+.fest-stagepanel .beat { margin-top: var(--sp-3); border-left: 3px solid var(--border); padding-left: var(--sp-3); font-size: var(--fs-sm); color: var(--muted-foreground); font-style: italic; }
+
+/* sorter */
+.fest-pool { display: flex; flex-wrap: wrap; gap: var(--sp-2); min-height: 54px; padding: var(--sp-3); border: 1px dashed var(--border); border-radius: var(--radius); margin-bottom: var(--sp-4); }
+.fest-zones { display: grid; grid-template-columns: repeat(5, 1fr); gap: var(--sp-2); }
+@media (max-width: 900px) { .fest-zones { grid-template-columns: 1fr 1fr; } }
+.fest-zone { border: 1px dashed var(--border); border-radius: var(--radius); padding: var(--sp-3); min-height: 120px; background: var(--surface-1); display: flex; flex-direction: column; gap: var(--sp-2); }
+.fest-zone.is-drop-hover { border-color: var(--primary-deep); background: hsl(var(--gold) / .08); }
+.fest-zone__name { font-family: var(--font-mono); font-size: .62rem; letter-spacing: .1em; text-transform: uppercase; color: var(--muted-foreground); }
+.fest-zone.is-fed .fest-zone__name { color: var(--success-fg); }
+.fest-zone .chip { cursor: default; font-size: var(--fs-2xs); padding: 6px 10px; }
+.fest-pool .chip { font-size: var(--fs-xs); max-width: 100%; text-align: left; }
+
+/* gauntlet */
+.fest-ask { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-1-solid); padding: var(--sp-4) var(--sp-5); margin-bottom: var(--sp-3); }
+.fest-ask[hidden] { display: none; }
+.fest-ask__who { font-family: var(--font-mono); font-size: .62rem; letter-spacing: .1em; text-transform: uppercase; color: var(--primary-deep); }
+.fest-ask__text { font-size: var(--fs-lg); font-weight: 500; margin: 4px 0 var(--sp-3); }
+.fest-ask__btns { display: flex; gap: var(--sp-2); flex-wrap: wrap; }
+.fest-ask.is-done { border-color: var(--success-bd); }
+.fest-quality { display: flex; align-items: center; gap: var(--sp-3); margin-bottom: var(--sp-4); }
+.fest-quality .bar { flex: 1; }
+.fest-quality .metric__value { font-size: var(--fs-lg); }
+.fest-quality .bar__fill[data-hurt="true"] { background: var(--danger-fg); }
+
+/* matcher */
+.fest-crisis { font-size: var(--fs-lg); font-weight: 500; max-width: 56ch; min-height: 60px; }
+.fest-areas { display: grid; grid-template-columns: repeat(5, 1fr); gap: var(--sp-2); margin-top: var(--sp-4); }
+@media (max-width: 860px) { .fest-areas { grid-template-columns: repeat(2, 1fr); } }
+.fest-area { font: inherit; font-weight: 600; font-size: var(--fs-xs); padding: 10px 8px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-1-solid); cursor: pointer; }
+.fest-area:hover { border-color: hsl(var(--gold-deep) / .5); }
+.fest-area.is-lit { background: var(--success-bg); border-color: var(--success-bd); color: var(--success-fg); cursor: default; }
+
+.closer { text-align: center; padding: clamp(50px, 8vh, 90px) 0 clamp(80px, 10vh, 120px); }
+.closer h2 { font-size: var(--fs-3xl); max-width: 24ch; margin: 0 auto var(--sp-3); }
+.closer p { color: var(--muted-foreground); max-width: 54ch; margin: 0 auto; }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="site-header__inner">
+    <a class="brand" href="#top"><span class="brand-ring" aria-hidden="true"></span>IS 311 <span class="brand-label">&middot; UW Oshkosh</span></a>
+    <div class="cluster">
+      <span class="badge">Module 8 &middot; Video 3 of 4</span>
+      <span class="fest-chip"><strong>45</strong> days to gates</span>
+      <span class="badge" data-tone="danger" id="seamBadge">5 seams &middot; unwalked</span>
+    </div>
+  </div>
+  <div class="header-progress" id="progress"></div>
+</header>
+
+<main id="top">
+
+<section class="hero">
+  <div class="wrap">
+    <span class="kicker">The Festival &middot; Episode 3</span>
+    <h1>Projects don't die at the end. They die at the seams.</h1>
+    <p class="lede">Everybody pictures the frantic final week. Mostly wrong. Projects fail at unchartered starts, vibes-based middles, and closes that never happen — they don't end, they fade away. Five stages by ten knowledge areas: somewhere in that grid is where your festival breaks.</p>
+    <div class="fest-seams">
+      <div class="metric"><span class="metric__label">Seam 1</span><span class="metric__value" style="font-size:var(--fs-base)">The unsigned start</span></div>
+      <div class="metric"><span class="metric__label">Seam 2</span><span class="metric__value" style="font-size:var(--fs-base)">The vibes-planned middle</span></div>
+      <div class="metric"><span class="metric__label">Seam 3</span><span class="metric__value" style="font-size:var(--fs-base)">The close that never comes</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="stages">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">The spine &middot; five process groups</span>
+      <h2>Walk the festival through all five stages.</h2>
+      <p>Each stage has a job, a stack of documents, and a festival moment. Click through — the sorter after this assumes you did.</p>
+    </div>
+    <div class="stage stage--pad" data-reveal id="stageTabs">
+      <div class="tablist" role="tablist" aria-label="Five process groups">
+        <button class="tab" role="tab" id="tab-init" aria-controls="panel-init" aria-selected="true">Initiating</button>
+        <button class="tab" role="tab" id="tab-plan" aria-controls="panel-plan" aria-selected="false">Planning</button>
+        <button class="tab" role="tab" id="tab-exec" aria-controls="panel-exec" aria-selected="false">Executing</button>
+        <button class="tab" role="tab" id="tab-mon" aria-controls="panel-mon" aria-selected="false">Monitoring &amp; Controlling</button>
+        <button class="tab" role="tab" id="tab-close" aria-controls="panel-close" aria-selected="false">Closing</button>
+      </div>
+      <div class="tabpanel fest-stagepanel" role="tabpanel" id="panel-init" aria-labelledby="tab-init">
+        <h3>Set the vision. Make it official.</h3>
+        <p>The project is formally authorized. You identify the <strong>sponsor</strong> (the executive with larger authority and overall accountability — your most frequent conversation), the <strong>initial scope</strong> (goals, deliverables, features, tasks, deadlines), and the <strong>stakeholders</strong> (anyone with a vested interest, from the city to the neighbors within earshot).</p>
+        <div class="docline">Document: the project charter — a short business plan that referees every future argument</div>
+        <p class="beat">The day the city and your sponsor sign the charter is the day the festival actually exists.</p>
+      </div>
+      <div class="tabpanel fest-stagepanel" role="tabpanel" id="panel-plan" aria-labelledby="tab-plan" hidden>
+        <h3>Progressive elaboration: detail, pass after pass.</h3>
+        <p>Break the work into smaller and smaller tasks until a sticky-note wall becomes a <strong>W B S</strong> — every task with a name, a duration, and a number (1, 1.1, 1.2&hellip;). Agree how you'll behave in a <strong>team contract</strong>. Put the work on a calendar with dependencies in a <strong>Gantt chart</strong>. Keep a <strong>stakeholder register</strong>. Then bind it all into the <strong>project plan</strong> — the bible of the project.</p>
+        <div class="docline">Documents: team contract &middot; W B S &middot; Gantt chart &middot; stakeholder register &middot; project plan</div>
+        <p class="beat">The production office wall disappears under sticky notes. Then the notes get numbers.</p>
+      </div>
+      <div class="tabpanel fest-stagepanel" role="tabpanel" id="panel-exec" aria-labelledby="tab-exec" hidden>
+        <h3>Carry out the plan. Produce the deliverables.</h3>
+        <p>The project manager coordinates people and resources; the machine actually runs. You live in the <strong>status report</strong>: finished, in progress, coming up — self-assessed <strong>green</strong> (on plan), <strong>yellow</strong> (trouble visible, watch it), <strong>red</strong> (behind or broken, act now).</p>
+        <div class="docline">Document: the status report, flowing up to you</div>
+        <p class="beat">Thursday nights, every crew reports. It feels right for the Leach.</p>
+      </div>
+      <div class="tabpanel fest-stagepanel" role="tabpanel" id="panel-mon" aria-labelledby="tab-mon" hidden>
+        <h3>Measure. Catch the drift. Correct.</h3>
+        <p>Measure progress against the goals, watch for deviation from the plan, and take <strong>corrective action</strong>. Same status reports — but now the direction flips: you're also <em>writing</em> them, sending status up the stream to the sponsor and external stakeholders.</p>
+        <div class="docline">Document: status reports — now flowing up FROM you</div>
+        <p class="beat">The stage build slips three days. You rearrange crews, pull it back, and tell the sponsor honestly what happened.</p>
+      </div>
+      <div class="tabpanel fest-stagepanel" role="tabpanel" id="panel-close" aria-labelledby="tab-close" hidden>
+        <h3>The stage most projects skip.</h3>
+        <p>Get <strong>formal acceptance</strong> from the customer — the team feeling done doesn't count. Archive the records. Hold a <strong>lessons-learned</strong> session. Celebrate. Release the team. Skip this and the project never really ends — it fades away, and nothing gets learned.</p>
+        <div class="docline">Outputs: formal acceptance &middot; archives &middot; lessons learned</div>
+        <p class="beat">Monday after: the city signs off, the binder is archived, and the after-party doubles as the review nobody regrets.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="sorter">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Prove it &middot; stage sorter</span>
+      <h2>Five festival moments. Which stage owns each?</h2>
+      <p>Drag each moment onto its stage (or press Enter on a card, then Enter on a stage). Wrong drops get explained — the executing-versus-monitoring line is the one that catches people.</p>
+    </div>
+    <div class="stage stage--pad stage--live" data-reveal>
+      <div class="fest-pool" id="momentPool" aria-label="Unsorted festival moments"></div>
+      <div class="fest-zones" id="stageZones">
+        <div class="fest-zone" data-dropzone data-stage="initiating" tabindex="0" role="button" aria-label="Drop zone: Initiating"><span class="fest-zone__name">Initiating</span></div>
+        <div class="fest-zone" data-dropzone data-stage="planning" tabindex="0" role="button" aria-label="Drop zone: Planning"><span class="fest-zone__name">Planning</span></div>
+        <div class="fest-zone" data-dropzone data-stage="executing" tabindex="0" role="button" aria-label="Drop zone: Executing"><span class="fest-zone__name">Executing</span></div>
+        <div class="fest-zone" data-dropzone data-stage="monitoring" tabindex="0" role="button" aria-label="Drop zone: Monitoring and Controlling"><span class="fest-zone__name">Monitoring &amp; Ctrl</span></div>
+        <div class="fest-zone" data-dropzone data-stage="closing" tabindex="0" role="button" aria-label="Drop zone: Closing"><span class="fest-zone__name">Closing</span></div>
+      </div>
+      <div class="feedback" data-tone="info" id="sortFeedback" role="status"></div>
+      <div class="fest-note" id="sortNote"><span class="fest-tag">&#10227; production note</span>All five placed. Notice the one everyone misses: doing the work is executing; measuring the drift and reporting UP is monitoring and controlling.</div>
+    </div>
+  </div>
+</section>
+
+<section id="gauntlet">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Scope management &middot; the hallway gauntlet</span>
+      <h2>Three hallway asks. Your quality bar is watching.</h2>
+      <p>Scope creep always arrives disguised as a compliment. You have three possible answers. Only one keeps the triangle balanced — remember Episode 1's rig.</p>
+    </div>
+    <div class="stage stage--pad stage--live" data-reveal>
+      <div class="fest-quality">
+        <div class="metric"><span class="metric__label">Quality core</span><span class="metric__value" data-tone="primary" id="qualVal">100%</span></div>
+        <div class="bar"><div class="bar__fill" id="qualBar" style="width:100%"></div></div>
+      </div>
+      <div id="askList">
+        <div class="fest-ask" data-ask="0"
+          data-yes="You just enabled scope creep. The tent is documented nowhere, and your crew's hours quietly start flowing into it. Nobody approved the quality cut that pays for it — watch the bar."
+          data-no="Within your rights — the tent is not in scope. But you just flat-refused the headliner's manager with no path forward, forty days before she controls your show's soundcheck goodwill. There's a stronger answer."
+          data-yesbut="Yes — and here's the price tag. Her budget funds the tent, it goes into the change log, and the triangle rebalances: scope up, cost up, quality untouched.">
+          <span class="fest-ask__who">The headliner's manager &middot; 40 days out &middot; "great update, by the way&hellip;"</span>
+          <p class="fest-ask__text">"I know it wasn't in the original plan, but we'd really love one more V I P tent."</p>
+          <div class="fest-ask__btns">
+            <button class="btn" data-resp="yes">Yes, of course</button>
+            <button class="btn" data-resp="no">No</button>
+            <button class="btn" data-variant="outline" data-resp="yesbut">Yes, but&hellip;</button>
+          </div>
+          <div class="feedback" role="status"></div>
+        </div>
+        <div class="fest-ask" data-ask="1" hidden
+          data-yes="A whole vendor row, absorbed silently? That's staffing, power, and inspection hours pulled from work that WAS in the plan. Undocumented, unfunded — quality pays again."
+          data-no="Defensible — but this is the city, your permit-granting stakeholder. A flat no with no alternative spends relationship capital you'll want on festival day. Try the answer that trades instead of refuses."
+          data-yesbut="Yes — but it swaps: the second vendor row takes the craft-market footprint, or it waits for year two. Scope traded, not smuggled. The plan still balances.">
+          <span class="fest-ask__who">The city's events liaison &middot; 33 days out &middot; "one thought&hellip;"</span>
+          <p class="fest-ask__text">"Could we add a second row of food vendors along the lakeside path?"</p>
+          <div class="fest-ask__btns">
+            <button class="btn" data-resp="yes">Yes, of course</button>
+            <button class="btn" data-resp="no">No</button>
+            <button class="btn" data-variant="outline" data-resp="yesbut">Yes, but&hellip;</button>
+          </div>
+          <div class="feedback" role="status"></div>
+        </div>
+        <div class="fest-ask" data-ask="2" hidden
+          data-yes="Two weeks out, a whole new production element on a handshake? That's the definition of an unbalanced project. The hours come out of sound checks and safety walks — the parts nobody sees until they fail."
+          data-no="Nobody would blame you. But this is your sponsor — and there is a version of yes that protects the project. The rarest form of it. Find it."
+          data-yesbut="Yes — this once. The sponsor funds the drone crew turnkey, it's written into a charter addendum, and everyone hears the second half out loud: do not expect this again. The rarest yes-but, on the record.">
+          <span class="fest-ask__who">The sponsor's C E O &middot; 14 days out &middot; "just picture it&hellip;"</span>
+          <p class="fest-ask__text">"What if we closed the night with a drone light show after the encore?"</p>
+          <div class="fest-ask__btns">
+            <button class="btn" data-resp="yes">Yes, of course</button>
+            <button class="btn" data-resp="no">No</button>
+            <button class="btn" data-variant="outline" data-resp="yesbut">Yes, but&hellip;</button>
+          </div>
+          <div class="feedback" role="status"></div>
+        </div>
+      </div>
+      <div class="fest-note" id="askNote"><span class="fest-tag">&#10227; production note</span>Three asks, three rebalances, quality intact. Say yes, but — and scope becomes a decision instead of a leak.</div>
+    </div>
+  </div>
+</section>
+
+<section id="matcher">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">The other axis &middot; ten knowledge areas</span>
+      <h2>Ten crises are heading for your radio. Name the area each one lives in.</h2>
+      <p>The five stages are when things happen. The ten knowledge areas are what you must be good at the whole way through. Match each crisis to its area — wrong picks get corrected with the area's actual job.</p>
+    </div>
+    <div class="stage stage--pad stage--live" data-reveal>
+      <div style="display:flex; align-items:center; gap:var(--sp-3); margin-bottom:var(--sp-3)">
+        <span class="badge" id="crisisCount">Crisis 1 of 10</span>
+        <div class="bar" style="flex:1"><div class="bar__fill" id="crisisBar" style="width:0%"></div></div>
+      </div>
+      <p class="fest-crisis" id="crisisText"></p>
+      <div class="fest-areas" id="areaGrid" role="group" aria-label="Choose the knowledge area"></div>
+      <div class="feedback" data-tone="info" id="crisisFeedback" role="status"></div>
+      <div class="fest-note" id="crisisNote"><span class="fest-tag">&#10227; production note</span>Ten for ten — the whole grid is lit. Every festival failure now has a name, and named failures can be managed.</div>
+    </div>
+  </div>
+</section>
+
+<section id="recall">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Before you go &middot; the video in one breath</span>
+      <h2>Say each answer out loud. Then check.</h2>
+      <p>Four lines, in the video's own words. If one stalls, that's the section to replay.</p>
+    </div>
+    <ol class="recall" id="recallList" data-reveal>
+      <li>
+        <button type="button"><span class="recall__q">The five process groups &mdash; and where projects actually die:&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;<strong>initiating, planning, executing, monitoring &amp; controlling, closing</strong> — and projects fail <strong>at the seams</strong>: never formally started, planned on vibes, or a close that never happens. A shocking number of projects don't end. They just fade away.</div>
+      </li>
+      <li>
+        <button type="button"><span class="recall__q">The charter is&hellip; and it matters because&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;a <strong>formal, typically short document that describes the project in its entirety</strong> — objectives, approach, stakeholders — set at initiating along with the <strong>sponsor</strong> (overall accountability), initial scope, and stakeholders. It's your <strong>referee</strong>: when memory disagrees months later, you open the charter.</div>
+      </li>
+      <li>
+        <button type="button"><span class="recall__q">Scope creep is&hellip; and the professional answer is&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;<strong>unapproved and undocumented changes to the plan</strong>, usually arriving disguised as a hallway compliment ("…and by the way, one more VIP tent"). The answer is <strong>"yes, but"</strong> — yes, and we renegotiate cost, or schedule, or (rarest) yes-this-once. Rebalance, and scope becomes a decision instead of a leak.</div>
+      </li>
+      <li>
+        <button type="button"><span class="recall__q">Status reports run on&hellip; and in monitoring &amp; controlling they also&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;<strong>green</strong> (as planned), <strong>yellow</strong> (fine today, problem visible ahead), <strong>red</strong> (behind or broken — deal with it now). And in stage four the reports don't just flow up <em>to</em> you — <strong>you write them up the stream</strong> to the sponsor and stakeholders, honestly.</div>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section class="closer">
+  <div class="wrap">
+    <h2>Wherever you skip a seam — that's where it breaks.</h2>
+    <p>Unsigned charter? It breaks when the city remembers the deal differently. No W B S? Week six, nobody knows what's left. No honest status flowing up? It breaks silently. Skip the close, and it never ends at all. Next episode, the finale: the documents that have to tell you the truth. And the trick question to carry all week — between the W B S, the Gantt chart, and the status report, where does a calendar date first appear? If you said the W B S&hellip; see you there.</p>
+  </div>
+</section>
+
+</main>
+
+<script src="_system/interactions.js"></script>
+<script>
+(function(){
+  "use strict";
+  IS311.reveal("[data-reveal]");
+
+  var progress = document.getElementById("progress");
+  document.addEventListener("scroll", function(){
+    var h = document.documentElement;
+    progress.style.width = (h.scrollTop / (h.scrollHeight - h.clientHeight) * 100) + "%";
+  }, { passive: true });
+
+  IS311.tabs(document.getElementById("stageTabs"));
+
+  /* ---------------- stage sorter ---------------- */
+  var moments = [
+    { text: "City + sponsor sign the one-page document authorizing the festival", stage: "initiating",
+      right: "The charter. Signing it is the moment the project formally exists — initiating.",
+      why: { planning: "Close — but nothing gets planned until the project formally exists. The charter authorizes it: initiating.",
+             executing: "Nobody is building anything yet. This one-pager is what brings the project into existence: initiating.",
+             monitoring: "There's no progress to measure yet — this document creates the thing you'll measure. Initiating.",
+             closing: "That's the birth certificate, not the send-off. Initiating." } },
+    { text: "The sticky-note wall becomes a numbered tree of tasks with durations", stage: "planning",
+      right: "Progressive elaboration producing a W B S — the signature move of planning.",
+      why: { initiating: "The charter came first. This level of task detail is progressive elaboration — that's planning.",
+             executing: "Nothing is being built — the W B S defines the work before anyone does it. Planning.",
+             monitoring: "You can't measure drift from a plan that doesn't exist yet. Planning.",
+             closing: "Lessons learned looks backward. The sticky wall looks forward. Planning." } },
+    { text: "Vendor crews build the stage while you coordinate people and resources", stage: "executing",
+      right: "Coordinating people and resources to carry out the plan — that's executing, verbatim.",
+      why: { initiating: "The vision was set months ago. This is the plan being carried out: executing.",
+             planning: "Planning is done — this is the plan HAPPENING. Executing.",
+             monitoring: "Tempting. But doing and coordinating the work is executing; monitoring is measuring it against the plan.",
+             closing: "Gates haven't opened. Executing." } },
+    { text: "Stage build slips 3 days — you rearrange crews and send the sponsor a corrective-action report", stage: "monitoring",
+      right: "Deviation caught, corrective action taken, and status flowing UP to the sponsor — monitoring and controlling.",
+      why: { executing: "So close — direction matters. Doing the work is executing. Measuring the slip, correcting course, and reporting UP the stream is monitoring and controlling.",
+             planning: "The plan exists; this is reality drifting from it and you pulling it back. Monitoring and controlling.",
+             initiating: "Long past the vision stage. Monitoring and controlling.",
+             closing: "Nothing is being accepted or archived — you're mid-correction. Monitoring and controlling." } },
+    { text: "Monday after: city signs off, binder archived, lessons learned at the after-party", stage: "closing",
+      right: "Formal acceptance, archives, lessons learned, celebrate, release — the close most projects skip.",
+      why: { monitoring: "The measuring is over. Formal acceptance and archives are the close.",
+             executing: "The work is finished — this is the ending that keeps projects from fading away. Closing.",
+             planning: "This is the far end of the arc from planning. Closing.",
+             initiating: "The mirror image of the start. Closing." } }
+  ];
+  var pool = document.getElementById("momentPool");
+  var zones = Array.prototype.slice.call(document.querySelectorAll("#stageZones .fest-zone"));
+  var sortFeedback = document.getElementById("sortFeedback");
+  var sortNote = document.getElementById("sortNote");
+  var seamBadge = document.getElementById("seamBadge");
+  var placed = 0;
+
+  function placeCard(zone, chip){
+    var data = moments[parseInt(chip.getAttribute("data-idx"), 10)];
+    if (!zone) return;
+    var target = zone.getAttribute("data-stage");
+    if (target === data.stage) {
+      zone.appendChild(chip);
+      zone.classList.add("is-fed");
+      chip.setAttribute("tabindex", "-1");
+      chip.setAttribute("data-done", "true");
+      sortFeedback.setAttribute("data-tone", "success");
+      sortFeedback.textContent = data.right;
+      sortFeedback.classList.add("is-shown");
+      placed++;
+      IS311.announce("Placed. " + data.right);
+      if (placed === moments.length) {
+        sortNote.classList.add("is-shown");
+        IS311.pulseOnce(sortNote);
+        seamBadge.textContent = "5 seams · walked";
+        seamBadge.setAttribute("data-tone", "success");
+      }
+    } else {
+      sortFeedback.setAttribute("data-tone", "danger");
+      sortFeedback.textContent = data.why[target];
+      sortFeedback.classList.add("is-shown");
+      IS311.announce("Not that stage. " + data.why[target]);
+    }
+  }
+
+  moments.forEach(function(m, i){
+    var chip = document.createElement("button");
+    chip.className = "chip";
+    chip.textContent = m.text;
+    chip.setAttribute("data-idx", String(i));
+    chip.setAttribute("aria-label", m.text + ". Press Enter to pick up, then Enter on a stage to place.");
+    pool.appendChild(chip);
+    IS311.dragDrop(chip, {
+      dropZoneSelector: "#stageZones .fest-zone",
+      onDrop: function(zone, item){
+        if (item.getAttribute("data-done")) return;
+        placeCard(zone, item);
+      }
+    });
+  });
+  zones.forEach(function(zone){
+    zone.addEventListener("keydown", function(e){
+      if (e.key !== "Enter" && e.key !== " ") return;
+      e.preventDefault();
+      var armed = pool.querySelector('[data-armed="true"]') || document.querySelector('#stageZones [data-armed="true"]');
+      if (!armed) { IS311.announce("Pick up a moment card first: Tab to it and press Enter."); return; }
+      armed.removeAttribute("data-armed");
+      placeCard(zone, armed);
+    });
+  });
+
+  /* ---------------- scope-creep gauntlet ---------------- */
+  var asks = Array.prototype.slice.call(document.querySelectorAll("#askList .fest-ask"));
+  var qualVal = document.getElementById("qualVal");
+  var qualBar = document.getElementById("qualBar");
+  var askNote = document.getElementById("askNote");
+  var quality = 100;
+  var qualityShown = 100;
+
+  function setQuality(q){
+    quality = Math.max(40, Math.min(100, q));
+    IS311.countUp(qualVal, quality, { from: qualityShown, format: function(n){ return Math.round(n) + "%"; } });
+    qualityShown = quality;
+    qualBar.style.width = quality + "%";
+    qualBar.setAttribute("data-hurt", quality < 100 ? "true" : "false");
+    qualVal.setAttribute("data-tone", quality < 100 ? "" : "primary");
+  }
+
+  asks.forEach(function(ask, idx){
+    var fb = ask.querySelector(".feedback");
+    var dinged = false;
+    ask.querySelectorAll("[data-resp]").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        if (ask.classList.contains("is-done")) return;
+        var resp = btn.getAttribute("data-resp");
+        if (resp === "yes") {
+          if (!dinged) { setQuality(quality - 15); dinged = true; }
+          fb.setAttribute("data-tone", "danger");
+          fb.textContent = ask.getAttribute("data-yes");
+          fb.classList.add("is-shown");
+          IS311.announce("Scope creep enabled — quality just paid. Try another answer.");
+        } else if (resp === "no") {
+          fb.setAttribute("data-tone", "info");
+          fb.textContent = ask.getAttribute("data-no");
+          fb.classList.add("is-shown");
+          IS311.announce("You may say no — but there's a stronger answer.");
+        } else {
+          if (dinged) { setQuality(quality + 15); }
+          fb.setAttribute("data-tone", "success");
+          fb.textContent = ask.getAttribute("data-yesbut");
+          fb.classList.add("is-shown");
+          ask.classList.add("is-done");
+          IS311.announce("Yes, but — rebalanced. Quality holds.");
+          var next = asks[idx + 1];
+          if (next) {
+            next.hidden = false;
+            IS311.reveal(next);
+          } else {
+            askNote.classList.add("is-shown");
+            IS311.pulseOnce(askNote);
+          }
+        }
+      });
+    });
+  });
+
+  /* ---------------- knowledge-area matcher ---------------- */
+  var areaDefs = {
+    integration: { label: "Integration", def: "keeping the project's elements properly coordinated" },
+    scope: { label: "Scope", def: "all the work required — and only the work required" },
+    schedule: { label: "Schedule", def: "timely completion of the project" },
+    cost: { label: "Cost", def: "finishing within the approved budget" },
+    quality: { label: "Quality", def: "making sure the project satisfies the needs it was undertaken for" },
+    hr: { label: "Human resources", def: "people used effectively and kept relatively content" },
+    communications: { label: "Communications", def: "the right information shared with the right people at the right time" },
+    risk: { label: "Risk", def: "anticipating, minimizing, and responding to what can go wrong" },
+    procurement: { label: "Procurement", def: "acquiring goods and services from outside the organization" },
+    stakeholder: { label: "Stakeholder", def: "relationships with everyone the project touches" }
+  };
+  var crises = [
+    { text: "The crane arrives Tuesday. The crane operator arrives Thursday.", area: "integration", hint: "two pieces of the same job arriving out of sync" },
+    { text: "The headliner's manager wants one more V I P tent — it appears in no document.", area: "scope", hint: "an undocumented addition creeping into the plan" },
+    { text: "The fencing delivery slips a week. The printed date doesn't.", area: "schedule", hint: "re-sequencing work so the date still holds" },
+    { text: "The staging quote lands eight thousand dollars over its line item.", area: "cost", hint: "a task blowing past its approved budget" },
+    { text: "To protect the date, the sound crew proposes cutting the second sound check.", area: "quality", hint: "the show quietly getting worse to save time" },
+    { text: "Your site manager is doing three jobs and hasn't had a day off in two weeks.", area: "hr", hint: "a person being burned out, not a budget" },
+    { text: "The neighbors learned about the fireworks from a poster — not from you.", area: "communications", hint: "the right people hearing the right thing too late" },
+    { text: "Forecast: forty percent chance of thunderstorms on your one and only day.", area: "risk", hint: "an unknown you can prepare for before it happens" },
+    { text: "You need a licensed electrical crew for one weekend — nobody on staff qualifies.", area: "procurement", hint: "buying skills or services from outside the organization" },
+    { text: "The sponsor's C E O wants a Friday site walk to “feel good about all this.”", area: "stakeholder", hint: "a relationship that needs tending, not a task" }
+  ];
+  var cIdx = 0;
+  var crisisText = document.getElementById("crisisText");
+  var crisisCount = document.getElementById("crisisCount");
+  var crisisBar = document.getElementById("crisisBar");
+  var crisisFeedback = document.getElementById("crisisFeedback");
+  var crisisNote = document.getElementById("crisisNote");
+  var areaGrid = document.getElementById("areaGrid");
+  var crisisLocked = false;
+
+  Object.keys(areaDefs).forEach(function(key){
+    var btn = document.createElement("button");
+    btn.className = "fest-area";
+    btn.textContent = areaDefs[key].label;
+    btn.setAttribute("data-area", key);
+    btn.addEventListener("click", function(){
+      if (crisisLocked || btn.classList.contains("is-lit")) return;
+      var c = crises[cIdx];
+      if (key === c.area) {
+        btn.classList.add("is-lit");
+        crisisFeedback.setAttribute("data-tone", "success");
+        crisisFeedback.textContent = areaDefs[key].label + " management: " + areaDefs[key].def + ". Exactly where this one lives.";
+        crisisFeedback.classList.add("is-shown");
+        IS311.announce("Correct: " + areaDefs[key].label + ".");
+        cIdx++;
+        crisisBar.style.width = (cIdx / crises.length * 100) + "%";
+        if (cIdx < crises.length) {
+          crisisLocked = true;
+          window.setTimeout(function(){
+            crisisCount.textContent = "Crisis " + (cIdx + 1) + " of 10";
+            crisisText.textContent = crises[cIdx].text;
+            crisisFeedback.classList.remove("is-shown");
+            crisisLocked = false;
+          }, 2000);
+        } else {
+          crisisCount.textContent = "Grid complete";
+          crisisText.textContent = "The radio goes quiet. For now.";
+          crisisNote.classList.add("is-shown");
+          IS311.pulseOnce(crisisNote);
+        }
+      } else {
+        crisisFeedback.setAttribute("data-tone", "danger");
+        crisisFeedback.textContent = areaDefs[key].label + " management is " + areaDefs[key].def + " — but this crisis is about " + c.hint + ". Look again.";
+        crisisFeedback.classList.add("is-shown");
+        IS311.announce("Not " + areaDefs[key].label + " — this one is about " + c.hint + ".");
+      }
+    });
+    areaGrid.appendChild(btn);
+  });
+  crisisText.textContent = crises[0].text;
+
+  /* ---------------- Recall: the video in one breath ---------------- */
+  IS311.recall(document.getElementById("recallList"));
+})();
+</script>
+<!-- IS311_TUTOR_START -->
+<style>
+  .ist311-fab{position:fixed;right:24px;bottom:24px;z-index:2147482000;display:inline-flex;align-items:center;gap:10px;
+    padding:12px 18px 12px 15px;border:0;cursor:pointer;border-radius:var(--radius-full,999px);
+    font-family:var(--font-display,system-ui);font-weight:700;font-size:15px;color:hsl(var(--ink,240 6% 10%));
+    background:linear-gradient(135deg,hsl(var(--gold,48 100% 51%)),hsl(var(--gold-deep,44 100% 44%)));
+    box-shadow:var(--shadow-lg,0 16px 40px -12px rgba(20,20,24,.22));
+    transition:transform var(--dur-fast,200ms) var(--ease-out,ease),box-shadow var(--dur-fast,200ms) var(--ease-out,ease)}
+  .ist311-fab:hover{transform:translateY(-2px);box-shadow:var(--shadow-lg),var(--shadow-gold,0 8px 24px -8px rgba(196,158,0,.45))}
+  .ist311-fab:focus-visible{outline:3px solid var(--ring,rgba(196,158,0,.55));outline-offset:3px}
+  .ist311-fab svg{width:22px;height:22px;display:block}
+  .ist311-fab .ist311-dot{width:9px;height:9px;border-radius:50%;background:hsl(var(--ink,240 6% 10%));animation:ist311pulse 2.6s infinite}
+  @keyframes ist311pulse{0%{box-shadow:0 0 0 0 hsl(var(--ink,240 6% 10%) / .45)}70%{box-shadow:0 0 0 10px transparent}100%{box-shadow:0 0 0 0 transparent}}
+  .ist311-scrim{position:fixed;inset:0;z-index:2147482050;background:hsl(var(--ink,240 6% 10%) / .34);
+    -webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity var(--dur-base,320ms)}
+  .ist311-panel{position:fixed;right:0;top:0;height:100dvh;height:100vh;width:min(440px,100vw);z-index:2147482100;
+    display:flex;flex-direction:column;transform:translateX(104%);transition:transform var(--dur-slow,520ms) var(--ease-out,ease);
+    background:hsl(var(--bone,42 45% 97%) / .88);-webkit-backdrop-filter:blur(22px) saturate(1.4);backdrop-filter:blur(22px) saturate(1.4);
+    border-left:1px solid var(--border,rgba(20,20,24,.12));box-shadow:-24px 0 60px hsl(var(--ink,240 6% 10%) / .28)}
+  .ist311-panel[hidden],.ist311-scrim[hidden]{display:none}
+  .ist311-open .ist311-panel{transform:translateX(0)}
+  .ist311-open .ist311-scrim{opacity:1;pointer-events:auto}
+  .ist311-head{display:flex;align-items:center;gap:12px;padding:15px 15px 13px;border-bottom:1px solid var(--border,rgba(20,20,24,.12));
+    font-family:var(--font-display,system-ui)}
+  .ist311-ring{width:34px;height:34px;flex:0 0 auto;border-radius:50%;border:3px solid hsl(var(--gold,48 100% 51%));display:grid;place-items:center;
+    font-weight:800;font-size:11px;color:hsl(var(--ink,240 6% 10%));background:var(--surface-2,rgba(255,255,255,.86))}
+  .ist311-title{font-weight:800;font-size:15px;color:hsl(var(--ink,240 6% 10%));line-height:1.15}
+  .ist311-sub{font-size:11.5px;color:var(--muted-foreground,#5A5A62);font-family:var(--font-mono,monospace);letter-spacing:.01em;margin-top:1px}
+  .ist311-x{margin-left:auto;width:34px;height:34px;border:0;border-radius:var(--radius-sm,8px);cursor:pointer;background:hsl(var(--ink,240 6% 10%) / .06);
+    color:hsl(var(--ink,240 6% 10%));font-size:21px;line-height:1;display:grid;place-items:center;transition:background var(--dur-instant,120ms)}
+  .ist311-x:hover{background:hsl(var(--ink,240 6% 10%) / .13)}
+  .ist311-x:focus-visible{outline:3px solid var(--ring,rgba(196,158,0,.55));outline-offset:2px}
+  .ist311-body{flex:1;min-height:0;position:relative;background:#fff}
+  .ist311-body iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+  .ist311-load{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;
+    color:var(--muted-foreground,#5A5A62);font-family:var(--font-mono,monospace);font-size:13px}
+  @media (prefers-reduced-motion:reduce){.ist311-fab,.ist311-panel,.ist311-scrim{transition:none}.ist311-fab .ist311-dot{animation:none}}
+</style>
+<button class="ist311-fab" type="button" id="ist311-fab" aria-haspopup="dialog" aria-expanded="false" aria-controls="ist311-panel">
+  <span class="ist311-dot" aria-hidden="true"></span>
+  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4.2 5.6A2.4 2.4 0 0 1 6.6 3.2h10.8A2.4 2.4 0 0 1 19.8 5.6v6.6a2.4 2.4 0 0 1-2.4 2.4H10l-4.1 3.3a.55.55 0 0 1-.9-.43V14.6a2.4 2.4 0 0 1-.6-1.6z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="9" cy="9" r="1" fill="currentColor"/><circle cx="12.4" cy="9" r="1" fill="currentColor"/><circle cx="15.8" cy="9" r="1" fill="currentColor"/></svg>
+  Ask the AI Tutor
+</button>
+<div class="ist311-scrim" id="ist311-scrim" hidden></div>
+<aside class="ist311-panel" id="ist311-panel" role="dialog" aria-modal="true" aria-label="IS 311 AI Tutor" hidden>
+  <div class="ist311-head">
+    <span class="ist311-ring" aria-hidden="true">311</span>
+    <div>
+      <div class="ist311-title">IS 311 AI Tutor</div>
+      <div class="ist311-sub">Module 8 &middot; ask about this lesson</div>
+    </div>
+    <button class="ist311-x" type="button" id="ist311-close" aria-label="Close AI Tutor">&times;</button>
+  </div>
+  <div class="ist311-body">
+    <div class="ist311-load" id="ist311-load">Loading the tutor&hellip;</div>
+    <iframe id="ist311-frame" title="IS 311 AI Tutor" data-src="https://www.playlab.ai/embedded/cmt33u8fa1jz7m50x1e9ayc7e" allow="clipboard-write" loading="lazy"></iframe>
+  </div>
+</aside>
+<script>
+(function(){
+  // b-roll capture guard: the capture fitter loads pages with ?cap=N and only
+  // hides sections inside <main>; a fixed pill would land in every frame.
+  if (new URLSearchParams(location.search).has('cap')) {
+    ['ist311-fab','ist311-panel','ist311-scrim'].forEach(function(id){
+      var n=document.getElementById(id); if(n&&n.parentNode){n.parentNode.removeChild(n);}
+    });
+    return;
+  }
+  var root=document.documentElement,
+      fab=document.getElementById('ist311-fab'),
+      panel=document.getElementById('ist311-panel'),
+      scrim=document.getElementById('ist311-scrim'),
+      closeBtn=document.getElementById('ist311-close'),
+      frame=document.getElementById('ist311-frame'),
+      load=document.getElementById('ist311-load'),
+      lastFocus=null, loaded=false;
+  function openPanel(){
+    if(!loaded){ loaded=true; frame.src=frame.getAttribute('data-src');
+      frame.addEventListener('load',function(){ load.style.display='none'; }); }
+    lastFocus=document.activeElement;
+    panel.hidden=false; scrim.hidden=false;
+    requestAnimationFrame(function(){ root.classList.add('ist311-open'); });
+    fab.setAttribute('aria-expanded','true');
+    closeBtn.focus();
+    document.addEventListener('keydown',onKey);
+  }
+  function closePanel(){
+    root.classList.remove('ist311-open');
+    fab.setAttribute('aria-expanded','false');
+    document.removeEventListener('keydown',onKey);
+    setTimeout(function(){ panel.hidden=true; scrim.hidden=true; },400);
+    if(lastFocus&&lastFocus.focus){lastFocus.focus();}else{fab.focus();}
+  }
+  function onKey(e){ if(e.key==='Escape'||e.key==='Esc'){ closePanel(); } }
+  fab.addEventListener('click',openPanel);
+  closeBtn.addEventListener('click',closePanel);
+  scrim.addEventListener('click',closePanel);
+})();
+</script>
+<!-- IS311_TUTOR_END -->
+</body>
+</html>

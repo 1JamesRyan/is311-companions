@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>IS 311 · Module 01 · Video 1 — What Is an Information System?</title>
+<meta name="description" content="Interactive companion to UW Oshkosh IS 311 Module 1, Video 1: predict-then-verify the Bob Cratchit test, trace data through the six activities, tune socio-technical alignment, and diagnose a real breakdown scenario." />
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="_system/theme.css" />
+<link rel="stylesheet" href="_system/components.css" />
+
+<style>
+/* Page-specific styling only — everything else comes from _system. */
+
+.hero { padding: clamp(96px, 14vh, 150px) 0 clamp(50px, 7vh, 80px); }
+.hero h1 { font-size: var(--fs-4xl); line-height: .98; max-width: 17ch; margin: .6rem 0 1rem; }
+.hero p.lede { font-size: var(--fs-lg); color: var(--muted-foreground); max-width: 46ch; margin-bottom: var(--sp-6); }
+.def-quote { border-left: 3px solid var(--primary-deep); padding: var(--sp-5) var(--sp-6); background: var(--surface-1); border-radius: 0 var(--radius-lg) var(--radius-lg) 0; }
+.def-quote p { font-size: var(--fs-xl); font-weight: 500; line-height: 1.5; letter-spacing: -.01em; }
+.def-quote em { font-style: normal; color: var(--primary-deep); font-weight: 700; }
+.def-quote .cite { display: block; margin-top: var(--sp-3); font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .1em; text-transform: uppercase; color: var(--muted-foreground); }
+.aim-strip { display: flex; gap: var(--sp-6); margin-top: var(--sp-6); flex-wrap: wrap; }
+.aim-strip .metric { min-width: 120px; }
+
+.case-file__setup { font-size: var(--fs-xl); font-weight: 600; margin: var(--sp-3) 0 var(--sp-2); max-width: 46ch; letter-spacing: -.01em; }
+.thread-note { border-left: 3px solid var(--primary-deep); background: hsl(var(--gold) / .06); padding: var(--sp-3) var(--sp-4); border-radius: 0 var(--radius) var(--radius) 0; font-size: var(--fs-sm); color: var(--muted-foreground); opacity: 0; max-height: 0; overflow: hidden; margin-top: 0; transition: opacity var(--dur-base), max-height var(--dur-base) var(--ease-out), margin-top var(--dur-base); }
+.thread-note.is-shown { opacity: 1; max-height: 200px; margin-top: var(--sp-5); }
+.thread-note .thread-tag { display: block; font-family: var(--font-mono); font-size: .62rem; letter-spacing: .14em; text-transform: uppercase; color: var(--primary-deep); margin-bottom: 4px; }
+
+/* ---- Act 1: predict-then-verify ---- */
+.predict-row { display: flex; gap: var(--sp-3); margin: var(--sp-5) 0; }
+.predict-row .btn[aria-pressed="true"] { background: var(--primary); border-color: hsl(var(--gold-deep)); }
+.scene { display: grid; grid-template-columns: .8fr 1.2fr; gap: clamp(20px, 3vw, 40px); align-items: start; }
+@media (max-width: 860px) { .scene { grid-template-columns: 1fr; } }
+.scene__figure { display: flex; flex-direction: column; align-items: center; gap: var(--sp-3); padding: var(--sp-6); }
+.scene__figure svg { width: 100%; max-width: 240px; height: auto; }
+.scene__cap { font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .1em; text-transform: uppercase; color: var(--muted-foreground); text-align: center; }
+.evidence { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-2); }
+.evidence li { border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+.evidence button { width: 100%; text-align: left; display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-3) var(--sp-4); background: var(--surface-1-solid); border: none; cursor: pointer; font: inherit; color: var(--foreground); }
+.evidence button:disabled { cursor: default; }
+.evidence .num { font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--muted-foreground); width: 18px; flex: none; }
+.evidence .q { font-weight: 600; flex: 1; font-size: var(--fs-sm); }
+.evidence .mark { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--border); flex: none; display: grid; place-items: center; transition: background var(--dur-fast), border-color var(--dur-fast); }
+.evidence li.is-yes .mark { background: var(--success-fg); border-color: var(--success-fg); }
+.evidence .mark::after { content: "\2713"; color: #fff; font-size: 13px; font-weight: 700; opacity: 0; transition: opacity var(--dur-fast); }
+.evidence li.is-yes .mark::after { opacity: 1; }
+.evidence .answer { max-height: 0; opacity: 0; overflow: hidden; padding: 0 var(--sp-4); font-size: var(--fs-sm); color: var(--muted-foreground); transition: max-height var(--dur-base) var(--ease-out), opacity var(--dur-base), padding var(--dur-base); }
+.evidence li.is-open .answer { max-height: 80px; opacity: 1; padding: 0 var(--sp-4) var(--sp-4); }
+.verdict { margin-top: var(--sp-4); }
+
+/* ---- Act 2: six-activity pipeline ---- */
+.pipeline { display: flex; flex-direction: column; gap: var(--sp-5); }
+.pipeline__rail { display: grid; grid-template-columns: repeat(6, 1fr); gap: var(--sp-2); position: relative; }
+.pipeline__rail::before { content: ""; position: absolute; left: 4%; right: 4%; top: 34px; height: 2px; background: var(--border); z-index: 0; }
+.pstep { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: var(--sp-2); background: none; border: none; font: inherit; color: var(--foreground); cursor: pointer; padding: 0; }
+.pstep__dot { width: 68px; height: 68px; border-radius: 50%; background: var(--surface-1-solid); border: 1px solid var(--border); display: grid; place-items: center; transition: border-color var(--dur-fast), background var(--dur-fast), transform var(--dur-fast) var(--ease-out); }
+.pstep__dot svg { width: 26px; height: 26px; stroke: var(--foreground); stroke-width: 1.8; fill: none; }
+.pstep__name { font-weight: 700; font-size: var(--fs-xs); text-align: center; }
+.pstep__tag { font-family: var(--font-mono); font-size: .62rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted-foreground); }
+.pstep.is-active .pstep__dot { border-color: var(--primary-deep); background: hsl(var(--gold) / .14); transform: translateY(-3px); }
+.pstep.is-passed .pstep__dot { border-color: hsl(var(--ink) / .3); }
+.pstep--info .pstep__tag { color: var(--primary-deep); }
+.packet { position: absolute; top: 6px; width: 84px; text-align: center; font-family: var(--font-mono); font-size: .6rem; letter-spacing: .08em; text-transform: uppercase; padding: 3px 8px; border-radius: var(--radius-full); background: hsl(var(--ink) / .08); color: var(--muted-foreground); transform: translateX(-50%); transition: left var(--dur-slow) var(--ease-out), background var(--dur-base), color var(--dur-base); left: calc(8.33% + 0%); }
+.packet[data-state="info"] { background: var(--primary); color: var(--primary-foreground); }
+.pipeline__readout { min-height: 110px; }
+.pipeline__readout h3 { font-size: var(--fs-lg); margin-bottom: 4px; }
+.pipeline__readout p { color: var(--muted-foreground); }
+.pipeline__controls { display: flex; justify-content: space-between; align-items: center; margin-top: var(--sp-2); }
+
+/* ---- Act 3: alignment console ---- */
+.align-console { display: grid; grid-template-columns: 1fr auto; gap: clamp(20px, 3vw, 48px); align-items: center; }
+@media (max-width: 780px) { .align-console { grid-template-columns: 1fr; } }
+.lever-row { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-4); padding: var(--sp-3) 0; border-bottom: 1px solid var(--border-soft); }
+.lever-row:last-child { border-bottom: none; }
+.lever-label { font-weight: 700; font-size: var(--fs-sm); }
+.lever-label span { display: block; font-weight: 400; color: var(--muted-foreground); font-size: var(--fs-xs); margin-top: 2px; }
+.synergy-dial { display: flex; flex-direction: column; align-items: center; gap: var(--sp-3); text-align: center; }
+.synergy-ring { width: 168px; height: 168px; border-radius: 50%; display: grid; place-items: center; background: conic-gradient(var(--primary-deep) calc(var(--pct, 0) * 1%), hsl(var(--ink) / .08) 0); transition: background var(--dur-slow) var(--ease-out); }
+.synergy-ring__inner { width: 138px; height: 138px; border-radius: 50%; background: var(--background); display: grid; place-items: center; flex-direction: column; }
+.synergy-ring__inner .metric__value { font-size: var(--fs-2xl); }
+.synergy-note { max-width: 240px; font-size: var(--fs-sm); color: var(--muted-foreground); min-height: 60px; }
+
+/* ---- Act 4: scenario diagnostic ---- */
+.scenario-card p { font-size: var(--fs-base); color: var(--muted-foreground); }
+.scenario-card .setup { font-size: var(--fs-lg); color: var(--foreground); font-weight: 500; margin-bottom: var(--sp-4); }
+.options { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--sp-3); margin: var(--sp-4) 0; }
+@media (max-width: 640px) { .options { grid-template-columns: 1fr; } }
+.option { text-align: left; padding: var(--sp-4); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-1-solid); cursor: pointer; font: inherit; }
+.option:hover { border-color: hsl(var(--gold-deep) / .5); }
+.option strong { display: block; font-size: var(--fs-sm); margin-bottom: 2px; }
+.option span { font-size: var(--fs-xs); color: var(--muted-foreground); }
+.option[aria-pressed="true"] { border-color: var(--primary-deep); background: hsl(var(--gold) / .1); }
+.option[data-correct="true"][aria-pressed="true"] { border-color: var(--success-fg); background: var(--success-bg); }
+.option[data-correct="false"][aria-pressed="true"] { border-color: var(--danger-fg); background: var(--danger-bg); }
+
+/* ---- IS vs IT compare ---- */
+.compare-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--border); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; }
+@media (max-width: 640px) { .compare-cols { grid-template-columns: 1fr; } }
+.compare-col { background: var(--surface-1-solid); padding: clamp(20px, 3vw, 30px); }
+.compare-col h3 { font-size: var(--fs-lg); margin-bottom: 4px; }
+.compare-col .q { font-family: var(--font-mono); font-size: var(--fs-sm); color: var(--primary-deep); margin-bottom: var(--sp-3); }
+.compare-col ul { margin: 0; padding-left: 1.1em; color: var(--muted-foreground); font-size: var(--fs-sm); display: flex; flex-direction: column; gap: 6px; }
+
+.closer { text-align: center; padding: clamp(50px, 8vh, 90px) 0 clamp(80px, 10vh, 120px); }
+.closer h2 { font-size: var(--fs-3xl); max-width: 20ch; margin: 0 auto var(--sp-3); }
+.closer p { color: var(--muted-foreground); max-width: 50ch; margin: 0 auto; }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="site-header__inner">
+    <a class="brand" href="#top"><span class="brand-ring" aria-hidden="true"></span>IS 311 <span class="brand-label">&middot; UW Oshkosh</span></a>
+    <div class="cluster">
+      <span class="badge">Module 1 &middot; Video 1 of 5</span>
+      <span class="badge" data-tone="danger" id="caseBadge">Case open &middot; unsolved</span>
+    </div>
+  </div>
+  <div class="header-progress" id="progress"></div>
+</header>
+
+<main id="top">
+
+<section class="hero">
+  <div class="wrap">
+    <span class="kicker">Foundations</span>
+    <h1>What is an information system, really?</h1>
+    <p class="lede">It's older than the computer, it runs every organization you'll ever work in, and most people can't define it. We're going to fix that — by testing the definition on a clerk from 1843.</p>
+    <div class="def-quote card" data-reveal>
+      <p>An information system is a work system where <em>people and machines</em> turn resources into <em>information products</em> — aimed at getting the right person the right information at the right time.</p>
+      <span class="cite">The definition every exam question in this course quietly assumes</span>
+    </div>
+    <div class="aim-strip">
+      <div class="metric"><span class="metric__label">Unlocks</span><span class="metric__value" style="font-size:var(--fs-base)">Efficiency</span></div>
+      <div class="metric"><span class="metric__label">Unlocks</span><span class="metric__value" style="font-size:var(--fs-base)">Access</span></div>
+      <div class="metric"><span class="metric__label">Unlocks</span><span class="metric__value" style="font-size:var(--fs-base)">New strategy</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="the-case">
+  <div class="wrap">
+    <div class="stage stage--pad" data-reveal>
+      <span class="badge" data-tone="danger">The case</span>
+      <p class="case-file__setup">A university just spent two million dollars on a brand-new advising system. It works perfectly. A semester later, almost no one uses it.</p>
+      <p class="text-muted">By the end of this video you'll be able to say exactly why — and you'll have built the tool that diagnoses it yourself. Watch for the pieces; you'll need all of them.</p>
+    </div>
+  </div>
+</section>
+
+<section id="act1">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Act 1 &middot; Predict, then verify</span>
+      <h2>Bob Cratchit has no computer. Is he running an information system?</h2>
+      <p>It's 1843. Bob works for Ebenezer Scrooge with a quill, an ink pot, and a ledger. Make your call before you see the evidence — that's the only way to find out if your gut matches the definition.</p>
+    </div>
+
+    <div class="stage stage--pad" data-reveal>
+      <div class="predict-row" role="group" aria-label="Your prediction">
+        <button class="btn" data-size="lg" data-guess="yes" aria-pressed="false">Yes — it's an information system</button>
+        <button class="btn" data-size="lg" data-guess="no" aria-pressed="false">No — no computer, no system</button>
+      </div>
+
+      <div class="scene" id="cratchitScene" hidden>
+        <figure class="scene__figure card">
+          <svg viewBox="0 0 120 140" aria-hidden="true">
+            <rect x="20" y="30" width="80" height="90" rx="6" fill="none" stroke="currentColor" stroke-width="2" opacity=".5"/>
+            <line x1="30" y1="50" x2="90" y2="50" stroke="currentColor" stroke-width="1.5" opacity=".35"/>
+            <line x1="30" y1="65" x2="90" y2="65" stroke="currentColor" stroke-width="1.5" opacity=".35"/>
+            <line x1="30" y1="80" x2="90" y2="80" stroke="currentColor" stroke-width="1.5" opacity=".35"/>
+            <line x1="30" y1="95" x2="90" y2="95" stroke="currentColor" stroke-width="1.5" opacity=".35"/>
+            <circle cx="60" cy="18" r="12" fill="none" stroke="currentColor" stroke-width="2"/>
+            <path d="M40 118 q20 -18 40 0" fill="none" stroke="currentColor" stroke-width="2"/>
+          </svg>
+          <figcaption class="scene__cap">Bob Cratchit &middot; ledger &amp; quill &middot; 1843</figcaption>
+        </figure>
+
+        <div>
+          <ol class="evidence" id="evidenceList">
+            <li data-a="Yes — Bob is doing real, structured work: recording and tallying, day after day.">
+              <button type="button"><span class="num">1</span><span class="q">Is there a work system?</span><span class="mark"></span></button>
+              <div class="answer"></div>
+            </li>
+            <li data-a="Yes — Bob is the human; the quill and ledger are his technology, primitive as it is.">
+              <button type="button"><span class="num">2</span><span class="q">Are humans or machines involved?</span><span class="mark"></span></button>
+              <div class="answer"></div>
+            </li>
+            <li data-a="Yes — he records transactions and tallies balances. That's process.">
+              <button type="button"><span class="num">3</span><span class="q">Does it perform processes and activities?</span><span class="mark"></span></button>
+              <div class="answer"></div>
+            </li>
+            <li data-a="Yes — the ledgers, the ink, and his knowledge of the accounts.">
+              <button type="button"><span class="num">4</span><span class="q">Does it use information and resources?</span><span class="mark"></span></button>
+              <div class="answer"></div>
+            </li>
+            <li data-a="Yes — Scrooge is the internal customer; auditors and banks are external ones.">
+              <button type="button"><span class="num">5</span><span class="q">Does it produce information products for customers?</span><span class="mark"></span></button>
+              <div class="answer"></div>
+            </li>
+          </ol>
+          <div class="feedback verdict" data-tone="success" id="verdict">
+            <span id="verdictLead"></span> Bob Cratchit — no computer anywhere in sight — is running a real information system. <strong>IS is not IT.</strong> Technology can supercharge a system; it never defines one.
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="thread-note" id="thread1"><span class="thread-tag">&#8618; the case</span>Hold onto that — the university's IT system works fine. Nothing is broken on the technical side. So whatever's wrong, it isn't there.</div>
+  </div>
+</section>
+
+<section id="act2">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Act 2 &middot; Trace it yourself</span>
+      <h2>Five steps touch data. Only one produces information.</h2>
+      <p>Step a single receipt scan through Alter's six activities. Watch what the badge above it says the whole way — it only flips at the very end.</p>
+    </div>
+    <div class="stage stage--pad stage--live pipeline" data-reveal>
+      <div class="cluster" id="act2Predict" role="group" aria-label="Your call: at which step does data become information?">
+        <span class="text-subtle mono" style="font-size:var(--fs-2xs);letter-spacing:.08em">YOUR CALL FIRST &mdash; data becomes information at:</span>
+        <button class="chip" type="button" aria-pressed="false">Capture</button>
+        <button class="chip" type="button" aria-pressed="false">Transmit</button>
+        <button class="chip" type="button" aria-pressed="false">Store</button>
+        <button class="chip" type="button" aria-pressed="false">Retrieve</button>
+        <button class="chip" type="button" aria-pressed="false">Manipulate</button>
+        <button class="chip" type="button" aria-pressed="false">Display</button>
+      </div>
+      <div class="pipeline__rail" id="rail">
+        <div class="packet" id="packet">DATA</div>
+        <button class="pstep" data-step="0" data-tag="data"><span class="pstep__dot"><svg viewBox="0 0 24 24"><rect x="3" y="9" width="18" height="10" rx="2"/><path d="M7 9V6a5 5 0 0 1 10 0v3"/></svg></span><span class="pstep__name">Capture</span><span class="pstep__tag">01</span></button>
+        <button class="pstep" data-step="1" data-tag="data"><span class="pstep__dot"><svg viewBox="0 0 24 24"><path d="M4 12h16M14 6l6 6-6 6"/></svg></span><span class="pstep__name">Transmit</span><span class="pstep__tag">02</span></button>
+        <button class="pstep" data-step="2" data-tag="data"><span class="pstep__dot"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/></svg></span><span class="pstep__name">Store</span><span class="pstep__tag">03</span></button>
+        <button class="pstep" data-step="3" data-tag="data"><span class="pstep__dot"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></span><span class="pstep__name">Retrieve</span><span class="pstep__tag">04</span></button>
+        <button class="pstep" data-step="4" data-tag="data"><span class="pstep__dot"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h13"/></svg></span><span class="pstep__name">Manipulate</span><span class="pstep__tag">05</span></button>
+        <button class="pstep pstep--info" data-step="5" data-tag="info"><span class="pstep__dot"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8M12 18v3"/></svg></span><span class="pstep__name">Display</span><span class="pstep__tag">06 &middot; becomes info</span></button>
+      </div>
+      <div class="pipeline__readout" id="readout">
+        <h3>Capture</h3>
+        <p>A checkout scanner reads the barcode. Raw fact, captured: <span class="mono">SKU 08471, $4.29, 14:02:11</span>. Still just data.</p>
+      </div>
+      <div class="pipeline__controls">
+        <span class="text-subtle mono" style="font-size:var(--fs-2xs)">Click any step, or</span>
+        <button class="btn" data-variant="outline" data-size="sm" id="stepBtn">Advance the packet →</button>
+      </div>
+      <div class="feedback" id="act2Verdict" role="status"></div>
+    </div>
+    <div class="thread-note" id="thread2"><span class="thread-tag">&#8618; the case</span>Notice: every one of these six steps is about data and technology. None of them is people, process, or structure. Different problem, different lens — coming up next.</div>
+  </div>
+</section>
+
+<section id="act3">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Act 3 &middot; Tune the system</span>
+      <h2>Four parts. All four have to move together.</h2>
+      <p>People, Process, Structure, Technology. Switch each one on or off and watch what happens to the whole — good software cannot fix a misaligned system on its own.</p>
+    </div>
+    <div class="stage stage--pad align-console" data-reveal>
+      <div class="stack" id="levers">
+        <div class="lever-row" data-part="people">
+          <span class="lever-label">People<span>Skills and culture</span></span>
+          <button class="switch" aria-checked="true" aria-label="People aligned"></button>
+        </div>
+        <div class="lever-row" data-part="process">
+          <span class="lever-label">Process<span>Activities and workflow</span></span>
+          <button class="switch" aria-checked="true" aria-label="Process aligned"></button>
+        </div>
+        <div class="lever-row" data-part="structure">
+          <span class="lever-label">Structure<span>Roles and hierarchy</span></span>
+          <button class="switch" aria-checked="true" aria-label="Structure aligned"></button>
+        </div>
+        <div class="lever-row" data-part="technology">
+          <span class="lever-label">Technology<span>Hardware and software</span></span>
+          <button class="switch" aria-checked="true" aria-label="Technology aligned"></button>
+        </div>
+      </div>
+      <div class="synergy-dial">
+        <div class="synergy-ring" id="synergyRing" style="--pct:100">
+          <div class="synergy-ring__inner">
+            <span class="metric__label" id="synergyLabel">Synergy</span>
+            <span class="metric__value" data-tone="primary" id="synergyValue">100%</span>
+          </div>
+        </div>
+        <p class="synergy-note" id="synergyNote">All four aligned. The whole is genuinely greater than the sum of its parts.</p>
+      </div>
+    </div>
+    <div class="thread-note" id="thread3"><span class="thread-tag">&#8618; the case</span>This dial is the exact tool the university needs. Its technology works — so which of the other three parts came apart? One more distinction and we solve it.</div>
+  </div>
+</section>
+
+<section id="compare">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">The last piece &middot; IS vs IT</span>
+      <h2>Two jobs, same tools, opposite opening questions.</h2>
+      <p>Keep this one in your pocket — because "who is accountable?" is exactly this question.</p>
+    </div>
+    <div class="compare-cols" data-reveal>
+      <div class="compare-col">
+        <h3>IS management</h3>
+        <div class="q">"What does the business need?"</div>
+        <ul>
+          <li>Solve business problems with information</li>
+          <li>Find competitive advantage</li>
+          <li>Align strategy with how the business works</li>
+        </ul>
+      </div>
+      <div class="compare-col">
+        <h3>IT management</h3>
+        <div class="q">"How do we run the technology well?"</div>
+        <ul>
+          <li>Optimize technology and performance</li>
+          <li>Minimize risk, keep it secure</li>
+          <li>Buy and maintain the right hardware</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="act4">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Act 4 &middot; The case, revisited</span>
+      <h2>You have every piece. Let's solve it.</h2>
+      <p>Same university from the top of this video. Now you're not guessing — you're diagnosing.</p>
+    </div>
+    <div class="stage stage--pad scenario-card" data-reveal>
+      <p class="setup">A university launches a brand-new advising system. A semester later, most faculty are still using the old process by hand, and adoption is low — even though the system works perfectly. Who's accountable?</p>
+      <div class="options" id="scenarioOptions">
+        <button class="option" data-correct="false" data-why="Tempting — it's the answer most people reach for. But the system works perfectly. Nothing on the technical side is broken, so the fix can't live there. Look again at the four parts."
+          aria-pressed="false"><strong>IT department</strong><span>The system has a bug or a performance problem.</span></button>
+        <button class="option" data-correct="true" aria-pressed="false"><strong>Business leadership</strong><span>The rollout owned change management and adoption.</span></button>
+        <button class="option" data-correct="false" data-why="The software does exactly what it was built to do. A well-built tool that nobody adopts isn't a vendor problem — the breakdown is on the buyer's side of the fence."
+          aria-pressed="false"><strong>The vendor</strong><span>The software itself is poorly designed.</span></button>
+        <button class="option" data-correct="false" data-why="A semester in, low adoption doesn't fade — it calcifies. Every week the old process wins is another week the new system becomes 'that thing nobody uses.' Someone owns this."
+          aria-pressed="false"><strong>No one — this is normal</strong><span>Low adoption always fades on its own.</span></button>
+      </div>
+      <div class="feedback" data-tone="info" id="scenarioFeedback" role="status"></div>
+    </div>
+  </div>
+</section>
+
+<section id="recall">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Before you go &middot; the video in one breath</span>
+      <h2>Say each answer out loud. Then check.</h2>
+      <p>Four lines, in the video's own words — the exam's favorite disguises for this lesson. If one stalls, that's the section to re-watch.</p>
+    </div>
+    <ol class="recall" id="recallList" data-reveal>
+      <li>
+        <button type="button"><span class="recall__q">An information system is&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;a <strong>work system</strong> where <strong>people and machines</strong> turn resources into <strong>information products</strong> — aimed at the right person, right information, right time.</div>
+      </li>
+      <li>
+        <button type="button"><span class="recall__q">IS is not&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;<strong>IT</strong>. Technology can supercharge a system; it never defines one. Bob Cratchit ran a real information system in 1843 with a quill.</div>
+      </li>
+      <li>
+        <button type="button"><span class="recall__q">Data becomes information at&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;<strong>Display</strong> — the sixth activity, the only one that shapes data for a person. Capture, Transmit, Store, Retrieve, Manipulate all act on data.</div>
+      </li>
+      <li>
+        <button type="button"><span class="recall__q">The tech works but nobody uses the system. Look at&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;the other three parts: <strong>People, Process, Structure</strong>. Four parts move together or not at all — alignment is the whole game, and accountability lands on the business leadership that owned the rollout.</div>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section class="closer">
+  <div class="wrap">
+    <h2 id="closerTitle">The case upstairs is still open.</h2>
+    <p id="closerText">Scroll back up and close it — then take the one-breath recap with you. Next: we follow a single piece of data on its journey upward, from data, to information, to knowledge, and all the way to wisdom.</p>
+  </div>
+</section>
+
+</main>
+
+<script src="_system/interactions.js"></script>
+<script>
+(function(){
+  "use strict";
+  IS311.reveal("[data-reveal]");
+
+  // header progress
+  var progress = document.getElementById("progress");
+  function onScroll(){
+    var h = document.documentElement;
+    var pct = h.scrollTop / (h.scrollHeight - h.clientHeight) * 100;
+    progress.style.width = pct + "%";
+  }
+  document.addEventListener("scroll", onScroll, { passive: true });
+
+  /* ---------------- Act 1: predict then verify ---------------- */
+  var guessButtons = document.querySelectorAll("[data-guess]");
+  var scene = document.getElementById("cratchitScene");
+  var evidenceList = document.getElementById("evidenceList");
+  var verdict = document.getElementById("verdict");
+  var verdictLead = document.getElementById("verdictLead");
+  var checkedCount = 0;
+  var userGuess = null;
+
+  guessButtons.forEach(function(btn){
+    btn.addEventListener("click", function(){
+      guessButtons.forEach(function(b){ b.setAttribute("aria-pressed", "false"); });
+      btn.setAttribute("aria-pressed", "true");
+      if (!verdict.classList.contains("is-shown")) userGuess = btn.getAttribute("data-guess");
+      if (scene.hidden) { scene.hidden = false; IS311.reveal(scene); }
+      IS311.announce(userGuess === "yes" ? "Good instinct — now confirm it with the five-point test." : "Locked in. Now check it against the five-point test.");
+    });
+  });
+
+  evidenceList.querySelectorAll("li").forEach(function(li){
+    var btn = li.querySelector("button");
+    var answer = li.querySelector(".answer");
+    btn.setAttribute("aria-expanded", "false");
+    btn.addEventListener("click", function(){
+      if (li.classList.contains("is-open")) return;
+      li.classList.add("is-open", "is-yes");
+      btn.setAttribute("aria-expanded", "true");
+      answer.textContent = li.getAttribute("data-a");
+      checkedCount++;
+      if (checkedCount === evidenceList.children.length) {
+        verdictLead.textContent = userGuess === "no"
+          ? "Your instinct said no — and that instinct is the single most common trap in this field. The evidence went five for five against it."
+          : "Your instinct said yes — and the evidence backs you, five for five.";
+        verdict.classList.add("is-shown");
+        document.getElementById("thread1").classList.add("is-shown");
+        IS311.announce("Five for five. IS is not IT.");
+      }
+    });
+  });
+
+  /* ---------------- Act 2: pipeline ---------------- */
+  var steps = [
+    { name: "Capture", tag: "data", desc: 'A checkout scanner reads the barcode. Raw fact, captured: <span class="mono">SKU 08471, $4.29, 14:02:11</span>. Still just data.' },
+    { name: "Transmit", tag: "data", desc: "That reading moves across the store's network to the register and the back office. Still data — it's just traveling now." },
+    { name: "Store", tag: "data", desc: "It's written to the sales database, next to a million other rows just like it. Persisted. Still data." },
+    { name: "Retrieve", tag: "data", desc: "A manager's report pulls the row back out on demand: today's transactions for SKU 08471. Fetched. Still data." },
+    { name: "Manipulate", tag: "data", desc: "It's summed with every other sale of that item and compared to yesterday. Processed, combined — but still shapeless facts. Still data." },
+    { name: "Display", tag: "info", desc: '<strong>Now it changes.</strong> "SKU 08471 is your #1 seller today, up 12% from yesterday" appears on the manager\'s screen. Shaped, contextualized, usable by a person. That\'s information.' }
+  ];
+  var rail = document.getElementById("rail");
+  var pstepEls = Array.prototype.slice.call(rail.querySelectorAll(".pstep"));
+  var packet = document.getElementById("packet");
+  var readout = document.getElementById("readout");
+  var stepBtn = document.getElementById("stepBtn");
+  var current = 0;
+
+  function renderStep(i){
+    current = i;
+    pstepEls.forEach(function(el, idx){
+      el.classList.toggle("is-active", idx === i);
+      el.classList.toggle("is-passed", idx < i);
+    });
+    var s = steps[i];
+    readout.querySelector("h3").textContent = s.name;
+    readout.querySelector("p").innerHTML = s.desc;
+    var leftPct = (i / (steps.length - 1)) * 84 + 8;
+    packet.style.left = leftPct + "%";
+    packet.textContent = s.tag === "info" ? "INFORMATION" : "DATA";
+    packet.dataset.state = s.tag;
+    if (s.tag === "info") { IS311.pulseOnce(packet); document.getElementById("thread2").classList.add("is-shown"); act2Judge(); }
+    stepBtn.textContent = i === steps.length - 1 ? "Back to the start ↺" : "Advance the packet →";
+  }
+  pstepEls.forEach(function(el, idx){ el.addEventListener("click", function(){ renderStep(idx); }); });
+  stepBtn.addEventListener("click", function(){ renderStep(current >= steps.length - 1 ? 0 : current + 1); });
+  renderStep(0);
+
+  /* predict-before-trace: commit to where data flips, then let the trace verify */
+  var act2Guess = null;
+  var act2Chips = Array.prototype.slice.call(document.querySelectorAll("#act2Predict .chip"));
+  var act2Verdict = document.getElementById("act2Verdict");
+  function act2Judge(){
+    if (act2Guess === null || act2Verdict.classList.contains("is-shown")) return;
+    var right = act2Guess === steps.length - 1;
+    act2Verdict.setAttribute("data-tone", right ? "success" : "info");
+    act2Verdict.innerHTML = right
+      ? "<strong>You called it — Display.</strong> Five steps touch data; only the last one turns it into information, because that's where a person can finally use it. That line between data and information is the one your exam will draw."
+      : "<strong>You called " + steps[act2Guess].name + ".</strong> Watch the badge again: it only flips at <strong>Display</strong>. The first five activities all act on data — information doesn't exist until it's shaped for a person.";
+    act2Verdict.classList.add("is-shown");
+  }
+  act2Chips.forEach(function(chip, idx){
+    chip.addEventListener("click", function(){
+      if (act2Guess !== null) return;
+      act2Guess = idx;
+      act2Chips.forEach(function(c){ c.setAttribute("aria-pressed", c === chip ? "true" : "false"); });
+      IS311.announce("Locked: " + steps[idx].name + ". Now trace the packet and watch the badge.");
+      if (current === steps.length - 1) act2Judge();
+    });
+  });
+
+  /* ---------------- Act 3: alignment console ---------------- */
+  var switches = document.querySelectorAll("#levers .switch");
+  var ring = document.getElementById("synergyRing");
+  var ringValue = document.getElementById("synergyValue");
+  var ringLabel = document.getElementById("synergyLabel");
+  var note = document.getElementById("synergyNote");
+  var notes = {
+    4: "All four aligned. The whole is genuinely greater than the sum of its parts.",
+    3: "Close, but one gap still costs you. The other three can't fully compensate.",
+    2: "Half-aligned is friction, not synergy — expect the rollout to underperform.",
+    1: "One part standing alone can't carry a system. This is where projects stall.",
+    0: "Nothing aligned. It won't matter how good the software is."
+  };
+  var synergyCurrent = 100;
+  var thread3Shown = false;
+  switches.forEach(function(sw){
+    IS311.initSwitch(sw, function(){
+      updateSynergy();
+      if (!thread3Shown) { thread3Shown = true; document.getElementById("thread3").classList.add("is-shown"); }
+    });
+  });
+  function updateSynergy(){
+    var on = Array.prototype.filter.call(switches, function(s){ return s.getAttribute("aria-checked") === "true"; }).length;
+    var pct = Math.round((on / switches.length) * 100);
+    ring.style.setProperty("--pct", pct);
+    IS311.countUp(ringValue, pct, { from: synergyCurrent, format: function(n){ return Math.round(n) + "%"; } });
+    synergyCurrent = pct;
+    ringLabel.textContent = on === switches.length ? "Synergy" : "Friction";
+    note.textContent = notes[on];
+    if (on === switches.length) IS311.pulseOnce(ring);
+  }
+
+  /* ---------------- Act 4: scenario (retry until solved) ---------------- */
+  var options = document.querySelectorAll("#scenarioOptions .option");
+  var scenarioFeedback = document.getElementById("scenarioFeedback");
+  var caseBadge = document.getElementById("caseBadge");
+  var SOLVED_HTML = 'The technology works — nothing broke on the technical side. The breakdown is in <strong>people, process, and change management</strong>: the business side. Accountability lands primarily on the leadership that owned the rollout. That was an IS question, not an IT question — and you just answered it like an IS manager. When you read a scenario, don\'t reach for the definition: ask which of the four parts fell out of alignment.';
+  options.forEach(function(opt){
+    opt.addEventListener("click", function(){
+      options.forEach(function(o){ o.setAttribute("aria-pressed", o === opt ? "true" : "false"); });
+      var correct = opt.getAttribute("data-correct") === "true";
+      scenarioFeedback.setAttribute("data-tone", correct ? "success" : "danger");
+      scenarioFeedback.innerHTML = correct ? SOLVED_HTML : opt.getAttribute("data-why");
+      scenarioFeedback.classList.add("is-shown");
+      if (correct) {
+        caseBadge.textContent = "Case closed — you found it";
+        caseBadge.setAttribute("data-tone", "success");
+        IS311.pulseOnce(caseBadge);
+        IS311.announce("Correct. Case closed.");
+        document.getElementById("closerTitle").textContent = "Case closed. IS ≠ IT — the whole game is alignment.";
+        document.getElementById("closerText").textContent = "You didn't just learn a definition — you diagnosed a real breakdown with it. Next: we follow a single piece of data on its journey upward, from data, to information, to knowledge, and all the way to wisdom.";
+      } else {
+        IS311.announce("Not quite — look at what still works. Try again.");
+      }
+    });
+  });
+
+  /* ---------------- Recall: the video in one breath ---------------- */
+  IS311.recall(document.getElementById("recallList"));
+})();
+</script>
+<!-- IS311_TUTOR_START -->
+<style>
+  .ist311-fab{position:fixed;right:24px;bottom:24px;z-index:2147482000;display:inline-flex;align-items:center;gap:10px;
+    padding:12px 18px 12px 15px;border:0;cursor:pointer;border-radius:var(--radius-full,999px);
+    font-family:var(--font-display,system-ui);font-weight:700;font-size:15px;color:hsl(var(--ink,240 6% 10%));
+    background:linear-gradient(135deg,hsl(var(--gold,48 100% 51%)),hsl(var(--gold-deep,44 100% 44%)));
+    box-shadow:var(--shadow-lg,0 16px 40px -12px rgba(20,20,24,.22));
+    transition:transform var(--dur-fast,200ms) var(--ease-out,ease),box-shadow var(--dur-fast,200ms) var(--ease-out,ease)}
+  .ist311-fab:hover{transform:translateY(-2px);box-shadow:var(--shadow-lg),var(--shadow-gold,0 8px 24px -8px rgba(196,158,0,.45))}
+  .ist311-fab:focus-visible{outline:3px solid var(--ring,rgba(196,158,0,.55));outline-offset:3px}
+  .ist311-fab svg{width:22px;height:22px;display:block}
+  .ist311-fab .ist311-dot{width:9px;height:9px;border-radius:50%;background:hsl(var(--ink,240 6% 10%));animation:ist311pulse 2.6s infinite}
+  @keyframes ist311pulse{0%{box-shadow:0 0 0 0 hsl(var(--ink,240 6% 10%) / .45)}70%{box-shadow:0 0 0 10px transparent}100%{box-shadow:0 0 0 0 transparent}}
+  .ist311-scrim{position:fixed;inset:0;z-index:2147482050;background:hsl(var(--ink,240 6% 10%) / .34);
+    -webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity var(--dur-base,320ms)}
+  .ist311-panel{position:fixed;right:0;top:0;height:100dvh;height:100vh;width:min(440px,100vw);z-index:2147482100;
+    display:flex;flex-direction:column;transform:translateX(104%);transition:transform var(--dur-slow,520ms) var(--ease-out,ease);
+    background:hsl(var(--bone,42 45% 97%) / .88);-webkit-backdrop-filter:blur(22px) saturate(1.4);backdrop-filter:blur(22px) saturate(1.4);
+    border-left:1px solid var(--border,rgba(20,20,24,.12));box-shadow:-24px 0 60px hsl(var(--ink,240 6% 10%) / .28)}
+  .ist311-panel[hidden],.ist311-scrim[hidden]{display:none}
+  .ist311-open .ist311-panel{transform:translateX(0)}
+  .ist311-open .ist311-scrim{opacity:1;pointer-events:auto}
+  .ist311-head{display:flex;align-items:center;gap:12px;padding:15px 15px 13px;border-bottom:1px solid var(--border,rgba(20,20,24,.12));
+    font-family:var(--font-display,system-ui)}
+  .ist311-ring{width:34px;height:34px;flex:0 0 auto;border-radius:50%;border:3px solid hsl(var(--gold,48 100% 51%));display:grid;place-items:center;
+    font-weight:800;font-size:11px;color:hsl(var(--ink,240 6% 10%));background:var(--surface-2,rgba(255,255,255,.86))}
+  .ist311-title{font-weight:800;font-size:15px;color:hsl(var(--ink,240 6% 10%));line-height:1.15}
+  .ist311-sub{font-size:11.5px;color:var(--muted-foreground,#5A5A62);font-family:var(--font-mono,monospace);letter-spacing:.01em;margin-top:1px}
+  .ist311-x{margin-left:auto;width:34px;height:34px;border:0;border-radius:var(--radius-sm,8px);cursor:pointer;background:hsl(var(--ink,240 6% 10%) / .06);
+    color:hsl(var(--ink,240 6% 10%));font-size:21px;line-height:1;display:grid;place-items:center;transition:background var(--dur-instant,120ms)}
+  .ist311-x:hover{background:hsl(var(--ink,240 6% 10%) / .13)}
+  .ist311-x:focus-visible{outline:3px solid var(--ring,rgba(196,158,0,.55));outline-offset:2px}
+  .ist311-body{flex:1;min-height:0;position:relative;background:#fff}
+  .ist311-body iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+  .ist311-load{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;
+    color:var(--muted-foreground,#5A5A62);font-family:var(--font-mono,monospace);font-size:13px}
+  @media (prefers-reduced-motion:reduce){.ist311-fab,.ist311-panel,.ist311-scrim{transition:none}.ist311-fab .ist311-dot{animation:none}}
+</style>
+<button class="ist311-fab" type="button" id="ist311-fab" aria-haspopup="dialog" aria-expanded="false" aria-controls="ist311-panel">
+  <span class="ist311-dot" aria-hidden="true"></span>
+  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4.2 5.6A2.4 2.4 0 0 1 6.6 3.2h10.8A2.4 2.4 0 0 1 19.8 5.6v6.6a2.4 2.4 0 0 1-2.4 2.4H10l-4.1 3.3a.55.55 0 0 1-.9-.43V14.6a2.4 2.4 0 0 1-.6-1.6z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="9" cy="9" r="1" fill="currentColor"/><circle cx="12.4" cy="9" r="1" fill="currentColor"/><circle cx="15.8" cy="9" r="1" fill="currentColor"/></svg>
+  Ask the AI Tutor
+</button>
+<div class="ist311-scrim" id="ist311-scrim" hidden></div>
+<aside class="ist311-panel" id="ist311-panel" role="dialog" aria-modal="true" aria-label="IS 311 AI Tutor" hidden>
+  <div class="ist311-head">
+    <span class="ist311-ring" aria-hidden="true">311</span>
+    <div>
+      <div class="ist311-title">IS 311 AI Tutor</div>
+      <div class="ist311-sub">Module 1 &middot; ask about this lesson</div>
+    </div>
+    <button class="ist311-x" type="button" id="ist311-close" aria-label="Close AI Tutor">&times;</button>
+  </div>
+  <div class="ist311-body">
+    <div class="ist311-load" id="ist311-load">Loading the tutor&hellip;</div>
+    <iframe id="ist311-frame" title="IS 311 AI Tutor" data-src="https://www.playlab.ai/embedded/cmt33u8fa1jz7m50x1e9ayc7e" allow="clipboard-write" loading="lazy"></iframe>
+  </div>
+</aside>
+<script>
+(function(){
+  // b-roll capture guard: the capture fitter loads pages with ?cap=N and only
+  // hides sections inside <main>; a fixed pill would land in every frame.
+  if (new URLSearchParams(location.search).has('cap')) {
+    ['ist311-fab','ist311-panel','ist311-scrim'].forEach(function(id){
+      var n=document.getElementById(id); if(n&&n.parentNode){n.parentNode.removeChild(n);}
+    });
+    return;
+  }
+  var root=document.documentElement,
+      fab=document.getElementById('ist311-fab'),
+      panel=document.getElementById('ist311-panel'),
+      scrim=document.getElementById('ist311-scrim'),
+      closeBtn=document.getElementById('ist311-close'),
+      frame=document.getElementById('ist311-frame'),
+      load=document.getElementById('ist311-load'),
+      lastFocus=null, loaded=false;
+  function openPanel(){
+    if(!loaded){ loaded=true; frame.src=frame.getAttribute('data-src');
+      frame.addEventListener('load',function(){ load.style.display='none'; }); }
+    lastFocus=document.activeElement;
+    panel.hidden=false; scrim.hidden=false;
+    requestAnimationFrame(function(){ root.classList.add('ist311-open'); });
+    fab.setAttribute('aria-expanded','true');
+    closeBtn.focus();
+    document.addEventListener('keydown',onKey);
+  }
+  function closePanel(){
+    root.classList.remove('ist311-open');
+    fab.setAttribute('aria-expanded','false');
+    document.removeEventListener('keydown',onKey);
+    setTimeout(function(){ panel.hidden=true; scrim.hidden=true; },400);
+    if(lastFocus&&lastFocus.focus){lastFocus.focus();}else{fab.focus();}
+  }
+  function onKey(e){ if(e.key==='Escape'||e.key==='Esc'){ closePanel(); } }
+  fab.addEventListener('click',openPanel);
+  closeBtn.addEventListener('click',closePanel);
+  scrim.addEventListener('click',closePanel);
+})();
+</script>
+<!-- IS311_TUTOR_END -->
+</body>
+</html>

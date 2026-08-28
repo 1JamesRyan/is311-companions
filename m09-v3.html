@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>IS 311 · Module 09 · Video 3 — Next Year's Cap: Data Mining &amp; Machine Learning</title>
+<meta name="description" content="Interactive companion to UW Oshkosh IS 311 Module 9, Video 3: run records through ETL, judge what counts as big data, match the four machine-learning styles, walk deep learning's layers, and set the sturgeon cap with a predictive model." />
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="_system/theme.css" />
+<link rel="stylesheet" href="_system/components.css" />
+
+<style>
+/* Page-specific styling only. Namespace: m8v3 / ice-ledger flavor. */
+:root {
+  --ice: 202 55% 38%;
+  --ice-deep: 205 60% 28%;
+}
+.hero { padding: clamp(96px, 14vh, 150px) 0 clamp(50px, 7vh, 80px); }
+.hero h1 { font-size: var(--fs-4xl); line-height: .98; max-width: 17ch; margin: .6rem 0 1rem; }
+.hero p.lede { font-size: var(--fs-lg); color: var(--muted-foreground); max-width: 52ch; margin-bottom: var(--sp-6); }
+.mis-strip { display: flex; gap: var(--sp-3); flex-wrap: wrap; margin-top: var(--sp-5); }
+.mis-strip .card { padding: var(--sp-4) var(--sp-5); max-width: 340px; }
+.mis-strip .card p { font-size: var(--fs-sm); color: var(--muted-foreground); margin-top: 4px; }
+.mis-strip .card strong { font-size: var(--fs-base); }
+.mis-strip .no { font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .12em; text-transform: uppercase; color: var(--danger-fg); }
+
+.station-note { border-left: 3px solid hsl(var(--ice-deep)); background: hsl(var(--ice) / .07); padding: var(--sp-3) var(--sp-4); border-radius: 0 var(--radius) var(--radius) 0; font-size: var(--fs-sm); color: var(--muted-foreground); opacity: 0; max-height: 0; overflow: hidden; margin-top: 0; transition: opacity var(--dur-base), max-height var(--dur-base) var(--ease-out), margin-top var(--dur-base); }
+.station-note.is-shown { opacity: 1; max-height: 240px; margin-top: var(--sp-5); }
+.station-note .tag { display: block; font-family: var(--font-mono); font-size: .62rem; letter-spacing: .14em; text-transform: uppercase; color: hsl(var(--ice-deep)); margin-bottom: 4px; }
+
+/* ---- ETL ---- */
+.etl-stages { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-3); margin-bottom: var(--sp-5); }
+@media (max-width: 780px) { .etl-stages { grid-template-columns: 1fr; } }
+.etl-stage { border: 1px solid var(--border); border-radius: var(--radius); padding: var(--sp-3) var(--sp-4); background: var(--surface-1-solid); opacity: .55; transition: opacity var(--dur-base), border-color var(--dur-base); }
+.etl-stage.is-live { opacity: 1; border-color: hsl(var(--ice-deep)); }
+.etl-stage.is-done { opacity: 1; border-color: var(--success-bd); background: var(--success-bg); }
+.etl-stage h3 { font-size: var(--fs-base); }
+.etl-stage .mono { font-size: var(--fs-2xs); color: hsl(var(--ice-deep)); letter-spacing: .1em; text-transform: uppercase; }
+.etl-q .q { font-size: var(--fs-lg); font-weight: 600; margin-bottom: var(--sp-3); }
+.tj-rows { display: flex; flex-direction: column; gap: var(--sp-3); }
+.tj-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3); padding: var(--sp-3); border: 1px solid var(--border-soft); border-radius: var(--radius); background: var(--surface-1-solid); }
+.tj-row.is-done { border-color: var(--success-bd); background: var(--success-bg); }
+.tj-row .prob { flex: 1 1 300px; font-size: var(--fs-sm); }
+.tj-row .jobs { display: flex; gap: 6px; flex-wrap: wrap; }
+.tj-row .jobs .btn[data-picked="right"] { border-color: var(--success-fg); background: var(--success-bg); }
+.ld-bins { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-4); }
+@media (max-width: 780px) { .ld-bins { grid-template-columns: 1fr; } }
+.ld-bin { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-1-solid); overflow: hidden; display: flex; flex-direction: column; }
+.ld-bin.is-drop-hover, .ld-bin.is-armed-target { outline: 2px solid hsl(var(--ice-deep)); outline-offset: 2px; }
+.ld-bin__head { width: 100%; font: inherit; font-weight: 800; text-align: left; padding: 9px 13px; background: hsl(var(--ice) / .12); border: none; border-bottom: 1px solid var(--border); cursor: pointer; color: var(--foreground); }
+.ld-bin__head .sz { display: block; font-family: var(--font-mono); font-size: .6rem; letter-spacing: .1em; text-transform: uppercase; color: var(--muted-foreground); font-weight: 500; }
+.ld-def { font-size: var(--fs-xs); color: var(--muted-foreground); padding: var(--sp-3); border-top: 1px dashed var(--border); display: none; }
+.ld-bin.is-defined .ld-def { display: block; }
+.ld-slots { min-height: 56px; padding: var(--sp-3); display: flex; flex-direction: column; gap: 5px; }
+.ld-placed { font-family: var(--font-mono); font-size: var(--fs-2xs); padding: 6px 10px; border-radius: var(--radius-sm); background: hsl(var(--ink) / .04); border: 1px solid var(--border-soft); }
+.ld-pool { display: flex; flex-wrap: wrap; gap: var(--sp-2); min-height: 48px; padding: var(--sp-3); border: 1px dashed var(--border); border-radius: var(--radius); margin-bottom: var(--sp-4); }
+.ld-pool.is-empty::after { content: "Pipeline complete."; font-family: var(--font-mono); font-size: var(--fs-2xs); color: var(--subtle-foreground); letter-spacing: .1em; text-transform: uppercase; align-self: center; }
+
+/* ---- big data gate ---- */
+.bd-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-4); }
+@media (max-width: 900px) { .bd-cards { grid-template-columns: 1fr; } }
+.bd-card { padding: var(--sp-4); display: flex; flex-direction: column; gap: var(--sp-3); }
+.bd-card h3 { font-size: var(--fs-base); }
+.vees { display: flex; gap: var(--sp-4); }
+.vee { display: flex; align-items: center; gap: 6px; font-family: var(--font-mono); font-size: var(--fs-2xs); color: var(--muted-foreground); }
+.vee .pip { width: 11px; height: 11px; border-radius: 50%; border: 2px solid var(--border); }
+.bd-card.is-judged .vee.on .pip { background: hsl(var(--ice-deep)); border-color: hsl(var(--ice-deep)); }
+.bd-card.is-judged .vee.off .pip { border-color: var(--danger-bd); background: var(--danger-bg); }
+.bd-actions { display: flex; gap: var(--sp-2); }
+.an-check { margin-top: clamp(24px, 3vw, 36px); }
+.an-check .q { font-size: var(--fs-lg); font-weight: 600; margin-bottom: var(--sp-3); }
+
+/* ---- learning styles ---- */
+.ls-cards { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-4); }
+@media (max-width: 860px) { .ls-cards { grid-template-columns: 1fr; } }
+.ls-card { padding: var(--sp-4); }
+.ls-card .scen { font-size: var(--fs-base); font-weight: 600; min-height: 72px; }
+.ls-card .opts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: var(--sp-3); }
+.ls-card.is-done { border-color: var(--success-bd); }
+
+/* ---- deep learning ---- */
+.dl-rail { display: grid; grid-template-columns: repeat(5, 1fr); gap: var(--sp-2); margin-bottom: var(--sp-4); position: relative; }
+.dl-node { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
+.dl-node .dot { width: 58px; height: 58px; border-radius: 50%; background: var(--surface-1-solid); border: 1px solid var(--border); display: grid; place-items: center; font-family: var(--font-mono); font-size: var(--fs-2xs); transition: border-color var(--dur-fast), background var(--dur-fast), transform var(--dur-fast) var(--ease-out); }
+.dl-node.is-active .dot { border-color: hsl(var(--ice-deep)); background: hsl(var(--ice) / .14); transform: translateY(-3px); }
+.dl-node.is-back .dot { border-color: var(--danger-fg); background: var(--danger-bg); }
+.dl-node .nm { font-weight: 700; font-size: var(--fs-2xs); }
+.dl-read { min-height: 96px; }
+.dl-read h3 { font-size: var(--fs-lg); margin-bottom: 4px; }
+.dl-read p { color: var(--muted-foreground); font-size: var(--fs-sm); }
+
+/* ---- cap sim ---- */
+.cs-grid { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(20px, 3vw, 40px); align-items: start; }
+@media (max-width: 900px) { .cs-grid { grid-template-columns: 1fr; } }
+.loop { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-bottom: var(--sp-4); }
+.loop-step { text-align: center; font-family: var(--font-mono); font-size: .58rem; letter-spacing: .04em; text-transform: uppercase; color: var(--muted-foreground); padding: 8px 2px; border: 1px solid var(--border-soft); border-radius: var(--radius-sm); background: var(--surface-1-solid); transition: background var(--dur-fast), border-color var(--dur-fast), color var(--dur-fast); }
+.loop-step.is-lit { background: hsl(var(--ice) / .14); border-color: hsl(var(--ice-deep)); color: hsl(var(--ice-deep)); font-weight: 600; }
+.cs-slider { margin: var(--sp-4) 0; }
+.cs-slider label { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: var(--fs-xs); margin-bottom: var(--sp-2); }
+.cs-metrics { display: flex; gap: var(--sp-6); flex-wrap: wrap; margin-top: var(--sp-4); }
+.cs-log { display: flex; flex-direction: column; gap: var(--sp-3); }
+.cs-season { border: 1px solid var(--border); border-radius: var(--radius); padding: var(--sp-3) var(--sp-4); background: var(--surface-1-solid); font-size: var(--fs-sm); }
+.cs-season .hd { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .1em; text-transform: uppercase; color: hsl(var(--ice-deep)); margin-bottom: 6px; }
+.cs-season .err { font-family: var(--font-mono); font-weight: 600; }
+.cs-season[data-anom="1"] { border-color: var(--danger-bd); }
+
+.closer { text-align: center; padding: clamp(50px, 8vh, 90px) 0 clamp(80px, 10vh, 120px); }
+.closer h2 { font-size: var(--fs-3xl); max-width: 22ch; margin: 0 auto var(--sp-3); }
+.closer p { color: var(--muted-foreground); max-width: 54ch; margin: 0 auto; }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="site-header__inner">
+    <a class="brand" href="#top"><span class="brand-ring" aria-hidden="true"></span>IS 311 <span class="brand-label">&middot; UW Oshkosh</span></a>
+    <div class="cluster">
+      <span class="badge">Module 9 &middot; Video 3 of 3</span>
+      <span class="badge" data-tone="danger" id="capBadge">Next year's cap: unknown</span>
+    </div>
+  </div>
+  <div class="header-progress" id="progress"></div>
+</header>
+
+<main id="top">
+
+<section class="hero">
+  <div class="wrap">
+    <span class="kicker">Module 9 &middot; Video 3 &middot; the payoff</span>
+    <h1>Somewhere in forty winters of records is next year's cap.</h1>
+    <p class="lede">The ice goes out, the season ends, and the D N R holds decades of Winnebago harvest records — every fish, every length, every station, every season. The number that protects a prehistoric fish has to come out of that mountain. Two beliefs stand in the way.</p>
+    <div class="mis-strip">
+      <div class="card" data-reveal><span class="no">Misconception 1</span><p><strong>"More data = more answers."</strong><br />Raw operational data can't even be analyzed yet. It has to be extracted, transformed, and loaded first.</p></div>
+      <div class="card" data-reveal><span class="no">Misconception 2</span><p><strong>"Big data = lots of data."</strong><br />Big data needs three V's, all three. Most huge piles of data don't qualify.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="etl">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Step one &middot; E T L</span>
+      <h2>Raw records can't be mined. Run the pipeline.</h2>
+      <p>Extract, Transform, Load — in that order. Work each stage and watch the messy registration data become something an analyst can actually use.</p>
+    </div>
+    <div class="stage stage--pad stage--live" data-reveal>
+      <div class="etl-stages">
+        <div class="etl-stage is-live" id="etlE"><span class="mono">E</span><h3>Extract</h3><p class="text-muted" style="font-size:var(--fs-xs)">Pull the data out — only what the analysis needs.</p></div>
+        <div class="etl-stage" id="etlT"><span class="mono">T</span><h3>Transform</h3><p class="text-muted" style="font-size:var(--fs-xs)">Clean &middot; retype &middot; aggregate &middot; join.</p></div>
+        <div class="etl-stage" id="etlL"><span class="mono">L</span><h3>Load</h3><p class="text-muted" style="font-size:var(--fs-xs)">Into lakes, warehouses, marts — descending size.</p></div>
+      </div>
+
+      <div class="etl-q" id="etlQ1">
+        <p class="q">The live registration system holds 14 tables — harvest records, license renewals, staff schedules, even station printer settings. What does <strong>Extract</strong> do for a harvest study?</p>
+        <div class="cluster" id="exOpts" role="group" aria-label="Extract question">
+          <button class="btn" data-correct="false" data-why="That's Misconception 1 talking. Copy everything and you're dragging printer settings into a harvest study — extract means pulling only the tables and fields the analysis needs.">Copy everything — more is safer</button>
+          <button class="btn" data-correct="true">Pull harvest + license tables, drop the rest</button>
+          <button class="btn" data-correct="false" data-why="Cleaning is Transform's job, and order matters: get the data out of the operational system first, then fix it. E before T.">Fix the typos first</button>
+        </div>
+        <div class="feedback" id="exFeedback" role="status"></div>
+      </div>
+
+      <div class="etl-q" id="etlQ2" hidden>
+        <p class="q"><strong>Transform</strong> is four jobs. Match each mess to the job that fixes it.</p>
+        <div class="tj-rows" id="tjRows"></div>
+        <div class="feedback" id="tjFeedback" role="status"></div>
+      </div>
+
+      <div class="etl-q" id="etlQ3" hidden>
+        <p class="q"><strong>Load</strong> the three products into their homes — descending order of size. Drag, or click a card then a bin.</p>
+        <div class="ld-pool" id="ldPool" aria-label="Datasets to load"></div>
+        <div class="ld-bins">
+          <div class="ld-bin" data-bin="lake" data-ldzone>
+            <button class="ld-bin__head" type="button" data-ldplace="lake">Data lake <span class="sz">largest</span></button>
+            <div class="ld-slots" data-ldslots></div>
+            <div class="ld-def">Lots of data together, not yet connected for a purpose — but available to be connected later.</div>
+          </div>
+          <div class="ld-bin" data-bin="warehouse" data-ldzone>
+            <button class="ld-bin__head" type="button" data-ldplace="warehouse">Data warehouse <span class="sz">middle</span></button>
+            <div class="ld-slots" data-ldslots></div>
+            <div class="ld-def">One organized place to go and look — you may not need everything for every task, but it's all there.</div>
+          </div>
+          <div class="ld-bin" data-bin="mart" data-ldzone>
+            <button class="ld-bin__head" type="button" data-ldplace="mart">Data mart <span class="sz">smallest</span></button>
+            <div class="ld-slots" data-ldslots></div>
+            <div class="ld-def">A small, focused collection carved from the warehouse to do a specific job for a specific role.</div>
+          </div>
+        </div>
+        <div class="feedback" id="ldFeedback" role="status"></div>
+      </div>
+    </div>
+    <div class="station-note" id="noteEtl"><span class="tag">&#8618; next year's cap</span>Decades of registrations: extracted from the station system, cleaned and retyped and aggregated, loaded into the assessment warehouse. Now — and only now — can anyone go digging.</div>
+  </div>
+</section>
+
+<section id="bigdata">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">The gate &middot; three V's or it isn't big data</span>
+      <h2>Big, or big data? Judge each candidate.</h2>
+      <p>Data mining hunts clusters, anomalies, and dependencies — and its heaviest machinery runs on big data: high <strong>volume</strong>, high <strong>velocity</strong>, high <strong>variety</strong>. All three, or it doesn't qualify.</p>
+    </div>
+    <div class="bd-cards" data-reveal>
+      <div class="bd-card card" data-vees="on,off,off"
+        data-ans="just"
+        data-yes="One V out of three. A billion rows of the same shaped record is big — genuinely big — but it's uniform and mostly sitting still. Regular tools can chew through it."
+        data-no="It's huge, but huge is only volume. It barely changes hour to hour and it's all one kind of record — no velocity, no variety. Big, not big data.">
+        <h3>A billion-row customer list</h3>
+        <div class="vees"><span class="vee on"><span class="pip"></span>volume</span><span class="vee off"><span class="pip"></span>velocity</span><span class="vee off"><span class="pip"></span>variety</span></div>
+        <div class="bd-actions"><button class="btn" data-size="sm" data-v="big">Big data</button><button class="btn" data-size="sm" data-v="just">Just big</button></div>
+        <div class="feedback" role="status"></div>
+      </div>
+      <div class="bd-card card" data-vees="on,on,off"
+        data-ans="just"
+        data-yes="Two of three. City-wide camera streams changing every microsecond are the classic velocity example — but every byte is the same kind of thing: video frames. Without variety, the gate stays shut."
+        data-no="Tempting — it's the textbook velocity example, changing faster than most systems can handle. But it's all one medium. Volume and velocity without variety is still two V's, not three.">
+        <h3>Live traffic-camera streams, city-wide</h3>
+        <div class="vees"><span class="vee on"><span class="pip"></span>volume</span><span class="vee on"><span class="pip"></span>velocity</span><span class="vee off"><span class="pip"></span>variety</span></div>
+        <div class="bd-actions"><button class="btn" data-size="sm" data-v="big">Big data</button><button class="btn" data-size="sm" data-v="just">Just big</button></div>
+        <div class="feedback" role="status"></div>
+      </div>
+      <div class="bd-card card" data-vees="on,on,on"
+        data-ans="big"
+        data-yes="All three V's. Years of it (volume), streaming constantly (velocity), and wildly mixed — numeric sensors, audio, images (variety). This is what the heavy mining machinery was built for."
+        data-no="Look again: years of readings, streaming in constantly, in three different mediums — numbers, sound, pictures. Volume, velocity, AND variety. This one clears the gate.">
+        <h3>A decade of lake-buoy sensors + hydrophone audio + ice photos</h3>
+        <div class="vees"><span class="vee on"><span class="pip"></span>volume</span><span class="vee on"><span class="pip"></span>velocity</span><span class="vee on"><span class="pip"></span>variety</span></div>
+        <div class="bd-actions"><button class="btn" data-size="sm" data-v="big">Big data</button><button class="btn" data-size="sm" data-v="just">Just big</button></div>
+        <div class="feedback" role="status"></div>
+      </div>
+    </div>
+    <div class="stage stage--pad an-check" data-reveal>
+      <p class="q">Mining the harvest warehouse, you hit an <strong>anomaly</strong>: one season breaks a decades-long pattern, then the pattern snaps right back. What do you do with that season's data?</p>
+      <div class="cluster" id="anomOpts" role="group" aria-label="Anomaly question">
+        <button class="btn" data-correct="false" data-why="You'd be deleting the most informative rows in the warehouse. An anomaly isn't dirt to scrub — it's a flag that something real happened.">Delete it — it's clearly bad data</button>
+        <button class="btn" data-correct="true">Investigate it</button>
+        <button class="btn" data-correct="false" data-why="Smoothing hides the story instead of telling it. Average the odd season away and you'll never learn what a bad-ice year does to the harvest — knowledge you'll need again.">Average it into the neighbors</button>
+      </div>
+      <div class="feedback" id="anomFeedback" role="status"></div>
+    </div>
+    <div class="station-note" id="noteAnom"><span class="tag">&#8618; next year's cap</span>Investigated, the anomaly explains itself: a bad-ice winter — hardly anyone could get out, so the harvest cratered and rebounded the next year. Descriptive analysis explains the past. The cap needs the harder trick: prediction. Keep that season in mind; it comes back in the finale.</div>
+  </div>
+</section>
+
+<section id="styles">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Machine learning &middot; four ways to learn</span>
+      <h2>Who's teaching the machine?</h2>
+      <p>Machine learning lets computers learn from data and improve without being explicitly programmed — but the four learning styles differ in exactly one thing: where the feedback comes from. Match each project to its style.</p>
+    </div>
+    <div class="ls-cards" data-reveal id="lsCards"></div>
+  </div>
+</section>
+
+<section id="deep">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Deep learning &middot; layers that pass the work along</span>
+      <h2>Watch one photo argue its way through the layers</h2>
+      <p>Deep learning splits statistical work — classification, regression, representation — across at least three layers (complex problems stack thousands), inspired by how your brain routes vision, logic, and feeling to different regions. Step the photo through, including the moment it gets sent <em>back</em>.</p>
+    </div>
+    <div class="stage stage--pad" data-reveal>
+      <div class="dl-rail" id="dlRail">
+        <div class="dl-node" data-n="0"><div class="dot">IN</div><span class="nm">Input</span></div>
+        <div class="dl-node" data-n="1"><div class="dot">L1</div><span class="nm">Classification</span></div>
+        <div class="dl-node" data-n="2"><div class="dot">L2</div><span class="nm">Regression</span></div>
+        <div class="dl-node" data-n="3"><div class="dot">L3</div><span class="nm">Representation</span></div>
+        <div class="dl-node" data-n="4"><div class="dot">OUT</div><span class="nm">Answer</span></div>
+      </div>
+      <div class="dl-read" id="dlRead" aria-live="polite">
+        <h3>Input</h3>
+        <p>A photo enters the network. One ordinary machine-learning model could tell you "car / not a car." Watch what layers buy you instead.</p>
+      </div>
+      <button class="btn" data-variant="outline" data-size="sm" id="dlNext">Advance &rarr;</button>
+    </div>
+  </div>
+</section>
+
+<section id="capsim">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">The finale &middot; the predictive model loop</span>
+      <h2>Set the cap. Let February vote. Correct. Repeat.</h2>
+      <p>Predictive models run a six-stage loop — collect, analyze, statistical analysis, model, deploy, evaluate — and it's iterative on purpose. You're the D N R analyst: the model recommends a cap, you set one, then reality votes. Three simulated seasons, all numbers hypothetical.</p>
+    </div>
+    <div class="stage stage--pad stage--live cs-grid" data-reveal>
+      <div>
+        <div class="loop" id="loop" aria-hidden="true">
+          <span class="loop-step">Collect</span><span class="loop-step">Analyze</span><span class="loop-step">Stat. analysis</span><span class="loop-step">Model</span><span class="loop-step">Deploy</span><span class="loop-step">Evaluate</span>
+        </div>
+        <p class="text-muted" style="font-size:var(--fs-sm)" id="csModelSay">Season 1 &middot; The model has collected and analyzed decades of records. Its statistical read of harvest pressure: <strong>about 380 fish</strong> will be taken if the season runs full length. Recommended cap: <strong>380</strong>.</p>
+        <div class="cs-slider">
+          <label for="csCap"><span>Your cap</span><span id="csCapVal" class="mono">380</span></label>
+          <input type="range" id="csCap" min="300" max="500" step="10" value="380" aria-label="Set the harvest cap" />
+        </div>
+        <button class="btn" data-variant="primary" id="csRun">Run February &#9654;</button>
+        <div class="cs-metrics">
+          <div class="metric"><span class="metric__label">Season</span><span class="metric__value" id="csSeason">1</span></div>
+          <div class="metric"><span class="metric__label">Final count</span><span class="metric__value" data-tone="primary" id="csCount">&mdash;</span></div>
+          <div class="metric"><span class="metric__label">Season length</span><span class="metric__value" id="csDays">&mdash;</span></div>
+        </div>
+        <div class="feedback" id="csFeedback" role="status"></div>
+      </div>
+      <div class="cs-log" id="csLog" aria-live="polite">
+        <p class="text-subtle" style="font-size:var(--fs-sm)">Season results land here — watch the model's error shrink as the loop turns.</p>
+      </div>
+    </div>
+    <div class="station-note" id="noteCap"><span class="tag">&#8618; next year's cap</span>Three turns of the loop: a big miss, an anomaly investigated instead of deleted, then a near-perfect read. Every real February, reality votes and the model corrects. The faster the loop turns, the faster it recovers when the world changes.</div>
+  </div>
+</section>
+
+<section id="recall">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Before you go &middot; the video in one breath</span>
+      <h2>Say each answer out loud. Then check.</h2>
+      <p>Four lines, in the video's own words. If one stalls, that's the section to replay.</p>
+    </div>
+    <ol class="recall" id="recallList" data-reveal>
+      <li>
+        <button type="button"><span class="recall__q">E T L stands for&hellip; and loads into three homes:&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;<strong>extract</strong> (pull out what you need), <strong>transform</strong> (clean, change types, aggregate, join), <strong>load</strong> — into a <strong>data lake</strong> (huge, unconnected-yet), a <strong>data warehouse</strong> (big, organized), or a <strong>data mart</strong> (small, focused, role-specific). Raw operational data can't even be analyzed until this happens.</div>
+      </li>
+      <li>
+        <button type="button"><span class="recall__q">Big data has a strict definition:&hellip; and an anomaly should be&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;<strong>all three V's: high volume, high velocity, high variety.</strong> A billion-row customer list is big — it is <em>not</em> big data (one V of three). And the season that breaks the pattern gets <strong>investigated, not deleted</strong> — knowing <em>why</em> it's different is the insight.</div>
+      </li>
+      <li>
+        <button type="button"><span class="recall__q">The four learning styles, by analogy:&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;<strong>supervised</strong> = this class (curated correct material, then a novel scenario); <strong>unsupervised</strong> = teaching yourself guitar; <strong>semi-supervised</strong> = self-study plus an expert check-in (most modern models); <strong>reinforcement</strong> = the frown in a foreign country — the environment itself is the teacher.</div>
+      </li>
+      <li>
+        <button type="button"><span class="recall__q">The predictive-model loop&hellip; and why it must keep turning:&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;<strong>collect → analyze → statistics → build → deploy → evaluate against reality</strong> — iterative on purpose. Right? Feed it more data and go again. Wrong? Adjust until better. Every February, reality votes on the cap and <strong>the loop turns again</strong>. (Descriptive explains the past; predictive is the harder, more valuable trick.)</div>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section class="closer">
+  <div class="wrap">
+    <h2>The ancient fish is still here because somebody turned data into answers.</h2>
+    <p>Tables to hold the harvest, S Q L to count it, E T L to shape the history, mining to find its patterns, models to set next year's cap — the exact skills this unit handed you. Take them into the Power B I assignment, and keep enjoying I S 311.</p>
+  </div>
+</section>
+
+</main>
+
+<script src="_system/interactions.js"></script>
+<script>
+(function(){
+  "use strict";
+  IS311.reveal("[data-reveal]");
+
+  var progress = document.getElementById("progress");
+  document.addEventListener("scroll", function(){
+    var h = document.documentElement;
+    progress.style.width = (h.scrollTop / (h.scrollHeight - h.clientHeight) * 100) + "%";
+  }, { passive: true });
+
+  function wireGroup(groupEl, feedbackEl, correctHTML, onSolve){
+    var opts = groupEl.querySelectorAll("[data-correct]");
+    opts.forEach(function(opt){
+      opt.setAttribute("aria-pressed", "false");
+      opt.addEventListener("click", function(){
+        opts.forEach(function(o){ o.setAttribute("aria-pressed", o === opt ? "true" : "false"); });
+        var ok = opt.getAttribute("data-correct") === "true";
+        feedbackEl.setAttribute("data-tone", ok ? "success" : "danger");
+        feedbackEl.innerHTML = ok ? correctHTML : opt.getAttribute("data-why");
+        feedbackEl.classList.add("is-shown");
+        IS311.announce(ok ? "Correct." : "Not quite — read why, then try again.");
+        if (ok && onSolve) onSolve();
+      });
+    });
+  }
+
+  /* ---------------- ETL ---------------- */
+  wireGroup(document.getElementById("exOpts"), document.getElementById("exFeedback"),
+    'Extracted: the harvest and license tables, minus the fields the study will never touch. Analytical data is always a <strong>subset</strong> of operational data — it never appears out of the blue.',
+    function(){
+      document.getElementById("etlE").classList.add("is-done");
+      document.getElementById("etlE").classList.remove("is-live");
+      document.getElementById("etlT").classList.add("is-live");
+      var q2 = document.getElementById("etlQ2");
+      q2.hidden = false; IS311.reveal(q2);
+    });
+
+  var TJOBS = [
+    { prob: "The same spearer appears as 'Hendricks' and 'Hendrix'.", job: "Clean",
+      whys: { Retype: "The data type is fine — it's text either way. The values themselves are inconsistent: that's cleaning.", Aggregate: "Nothing to combine here — just two spellings of one person. Consistency and clarity: cleaning.", Join: "No second source involved. One table, messy values — clean it." } },
+    { prob: "SpearerID is text in the station system, a number in the license system.", job: "Retype",
+      whys: { Clean: "The values are right; the types disagree. To ever combine these fields they must share a data type — change one.", Aggregate: "Combining rows won't help fields that can't match. Fix the types first.", Join: "You WANT to join them — but you can't until the data types agree. Retype, then join." } },
+    { prob: "Order + order-line history collapse into one sales fact table.", job: "Aggregate",
+      whys: { Clean: "Nothing's dirty — two clean tables become one wider historical one. That's aggregation.", Retype: "The types already match; you're combining structures, not fixing fields.", Join: "Close — but this is folding two tables from the SAME system into one. Joining connects data from different databases." } },
+    { prob: "License records in one database matched to harvest records in another.", job: "Join",
+      whys: { Clean: "Both sets can be spotless and still be strangers. Connecting data across databases about the same thing is a join.", Retype: "Types may already match; the job is making the connection between two sources.", Aggregate: "Not folding one system's tables together — bridging two different databases. Join." } }
+  ];
+  var tjRows = document.getElementById("tjRows");
+  var tjDone = 0;
+  TJOBS.forEach(function(t){
+    var row = document.createElement("div");
+    row.className = "tj-row";
+    row.innerHTML = "<span class='prob'>" + t.prob + "</span><span class='jobs'></span>";
+    var jobs = row.querySelector(".jobs");
+    ["Clean", "Retype", "Aggregate", "Join"].forEach(function(j){
+      var b = document.createElement("button");
+      b.className = "btn"; b.setAttribute("data-size", "sm"); b.textContent = j; b.type = "button";
+      b.addEventListener("click", function(){
+        if (row.classList.contains("is-done")) return;
+        if (j === t.job) {
+          row.classList.add("is-done");
+          b.setAttribute("data-picked", "right");
+          tjDone++;
+          IS311.announce("Right — " + j + ".");
+          if (tjDone === TJOBS.length) {
+            document.getElementById("etlT").classList.add("is-done");
+            document.getElementById("etlT").classList.remove("is-live");
+            document.getElementById("etlL").classList.add("is-live");
+            var q3 = document.getElementById("etlQ3");
+            q3.hidden = false; IS311.reveal(q3);
+            IS311.announce("Transform complete. Now load.");
+          }
+        } else {
+          var fb = document.getElementById("tjFeedback");
+          fb.setAttribute("data-tone", "danger");
+          fb.innerHTML = t.whys[j];
+          fb.classList.add("is-shown");
+          IS311.pulseOnce(b);
+          IS311.announce("Not that job. " + t.whys[j]);
+        }
+      });
+      jobs.appendChild(b);
+    });
+    tjRows.appendChild(row);
+  });
+
+  var LDCARDS = [
+    { id: "Everything we might ever connect — no purpose assigned yet", bin: "lake", why: { warehouse: "A warehouse is organized around known needs. This pile isn't connected for any purpose yet — that's the lake.", mart: "A mart is the smallest, most focused home there is. This is the opposite: everything, awaiting purpose." } },
+    { id: "The organized store of harvest history — one place to look", bin: "warehouse", why: { lake: "It's already organized and connected — past lake stage. One big place you can always go look: warehouse.", mart: "Too broad for a mart. A mart serves one role and one job; this serves everybody." } },
+    { id: "A focused slice built for the cap-setting team", bin: "mart", why: { lake: "This is the most refined product in the pipeline, not the rawest. Small, clustered, job-specific: mart.", warehouse: "Carved FROM the warehouse for one specific role — that's precisely what a data mart is." } }
+  ];
+  var ldPool = document.getElementById("ldPool");
+  var ldFeedback = document.getElementById("ldFeedback");
+  var ldSelected = null, ldRemaining = LDCARDS.length;
+  function ldPlace(chip, card, binName){
+    var bin = document.querySelector('.ld-bin[data-bin="' + binName + '"]');
+    if (binName === card.bin) {
+      var row = document.createElement("div");
+      row.className = "ld-placed";
+      row.textContent = card.id;
+      bin.querySelector("[data-ldslots]").appendChild(row);
+      bin.classList.add("is-defined");
+      chip.remove();
+      ldRemaining--;
+      ldFeedback.setAttribute("data-tone", "success");
+      ldFeedback.innerHTML = "<strong>" + binName.charAt(0).toUpperCase() + binName.slice(1) + "</strong> — " + bin.querySelector(".ld-def").textContent;
+      ldFeedback.classList.add("is-shown");
+      IS311.announce("Loaded into the " + binName + ".");
+      if (!ldRemaining) {
+        ldPool.classList.add("is-empty");
+        document.getElementById("etlL").classList.add("is-done");
+        document.getElementById("etlL").classList.remove("is-live");
+        document.getElementById("noteEtl").classList.add("is-shown");
+        IS311.announce("Pipeline complete: extract, transform, load.");
+      }
+    } else {
+      ldFeedback.setAttribute("data-tone", "danger");
+      ldFeedback.innerHTML = card.why[binName];
+      ldFeedback.classList.add("is-shown");
+      IS311.pulseOnce(chip);
+      IS311.announce("Not there. " + card.why[binName]);
+    }
+    ldSelected = null;
+    document.querySelectorAll(".ld-pool .chip").forEach(function(c){ c.setAttribute("aria-pressed", "false"); });
+    document.querySelectorAll(".ld-bin").forEach(function(z){ z.classList.remove("is-armed-target"); });
+  }
+  LDCARDS.forEach(function(card){
+    var chip = document.createElement("button");
+    chip.type = "button"; chip.className = "chip"; chip.textContent = card.id;
+    chip.setAttribute("aria-pressed", "false");
+    chip.setAttribute("aria-label", card.id + " — select, then choose a bin");
+    chip.addEventListener("click", function(){
+      var was = ldSelected === card;
+      document.querySelectorAll(".ld-pool .chip").forEach(function(c){ c.setAttribute("aria-pressed", "false"); });
+      document.querySelectorAll(".ld-bin").forEach(function(z){ z.classList.remove("is-armed-target"); });
+      if (was) { ldSelected = null; return; }
+      ldSelected = card;
+      chip.setAttribute("aria-pressed", "true");
+      document.querySelectorAll(".ld-bin").forEach(function(z){ z.classList.add("is-armed-target"); });
+      IS311.announce(card.id + " selected. Choose lake, warehouse, or mart.");
+    });
+    chip._card = card;
+    /* Keep Enter/Space on the native button (click-to-select path) instead of
+       dragDrop's pick-up mode, which our bins don't arm. */
+    chip.addEventListener("keydown", function(e){
+      if (e.key === "Enter" || e.key === " ") e.stopImmediatePropagation();
+    });
+    IS311.dragDrop(chip, {
+      dropZoneSelector: ".ld-bin",
+      onDrop: function(zone, item){ if (zone) ldPlace(item, card, zone.getAttribute("data-bin")); }
+    });
+    ldPool.appendChild(chip);
+  });
+  document.querySelectorAll("[data-ldplace]").forEach(function(head){
+    head.addEventListener("click", function(){
+      if (!ldSelected) { IS311.announce("Pick a dataset first."); return; }
+      var chip = Array.prototype.find.call(document.querySelectorAll(".ld-pool .chip"), function(c){ return c._card === ldSelected; });
+      if (chip) ldPlace(chip, ldSelected, head.getAttribute("data-ldplace"));
+    });
+  });
+
+  /* ---------------- big data gate + anomaly ---------------- */
+  document.querySelectorAll(".bd-card").forEach(function(card){
+    var fb = card.querySelector(".feedback");
+    card.querySelectorAll("[data-v]").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        card.querySelectorAll("[data-v]").forEach(function(b){ b.setAttribute("aria-pressed", b === btn ? "true" : "false"); });
+        var ok = btn.getAttribute("data-v") === card.getAttribute("data-ans");
+        card.classList.add("is-judged");
+        fb.setAttribute("data-tone", ok ? "success" : "danger");
+        fb.innerHTML = ok ? card.getAttribute("data-yes") : card.getAttribute("data-no");
+        fb.classList.add("is-shown");
+        IS311.announce(ok ? "Correct." : "Not quite — check the pips.");
+      });
+    });
+  });
+  wireGroup(document.getElementById("anomOpts"), document.getElementById("anomFeedback"),
+    '<strong>Investigate.</strong> Knowing why that season is different IS the insight — data mining hunts clusters, dependencies, and exactly these out-of-place moments.',
+    function(){ document.getElementById("noteAnom").classList.add("is-shown"); });
+
+  /* ---------------- learning styles ---------------- */
+  var STYLES = ["Supervised", "Unsupervised", "Semi-supervised", "Reinforcement"];
+  var LSCARDS = [
+    { scen: "Biologists label ten thousand fish photos by species; the model trains on them, then labels new photos.",
+      ans: "Supervised",
+      yes: "Supervised — Ryan's analogy: this class. The faculty hand you six units of curated, correct information, then the first exam gives you a novel scenario to match against it.",
+      whys: { Unsupervised: "Somebody labeled all ten thousand photos — that's a directing teacher, not self-discovery.", "Semi-supervised": "The labels come first and cover everything, no expert check-ins mid-stream. Fully supervised.", Reinforcement: "No environment, no trial-and-error rewards — just a curated answer key up front." } },
+    { scen: "The model receives decades of unlabeled registrations and finds groupings nobody defined.",
+      ans: "Unsupervised",
+      yes: "Unsupervised — like teaching yourself guitar or astronomy: no directing teacher, you experiment and find the patterns on your own.",
+      whys: { Supervised: "Nobody labeled anything — there's no answer key to match against.", "Semi-supervised": "There's no expert stepping in to correct a sample. The model is entirely on its own.", Reinforcement: "No rewards, no environment pushing back — just quiet structure waiting to be found." } },
+    { scen: "The model labels new records itself, and a biologist reviews a sample each week — correcting, expanding, approving.",
+      ans: "Semi-supervised",
+      yes: "Semi-supervised — teach yourself a little, then check in with a human expert who corrects, expands, or approves. Most modern models learn this way.",
+      whys: { Supervised: "The human only sees a sample, after the fact. Full supervision means curated correct answers up front.", Unsupervised: "A biologist correcting weekly is very much a teacher — partially.", Reinforcement: "Feedback comes from an expert's review, not from an environment scoring attempts." } },
+    { scen: "In simulation, the model sets trial caps season after season and only receives a score after each run.",
+      ans: "Reinforcement",
+      yes: "Reinforcement — dropped into a country where you don't speak the language, a frown tells you something went wrong but not what. The environment itself is the teacher.",
+      whys: { Supervised: "Nobody hands it correct caps to memorize — it only learns from the score after acting.", Unsupervised: "It isn't hunting structure in still data; it's acting, then being scored.", "Semi-supervised": "No expert corrections — just the environment's frown or smile after each attempt." } }
+  ];
+  var lsWrap = document.getElementById("lsCards");
+  LSCARDS.forEach(function(c, i){
+    var card = document.createElement("div");
+    card.className = "ls-card card";
+    card.innerHTML = "<span class='kicker'>Project " + (i + 1) + "</span><p class='scen'>" + c.scen + "</p><div class='opts'></div><div class='feedback' role='status'></div>";
+    var opts = card.querySelector(".opts");
+    var fb = card.querySelector(".feedback");
+    STYLES.forEach(function(s){
+      var b = document.createElement("button");
+      b.className = "btn"; b.setAttribute("data-size", "sm"); b.type = "button"; b.textContent = s;
+      b.addEventListener("click", function(){
+        opts.querySelectorAll(".btn").forEach(function(o){ o.setAttribute("aria-pressed", o === b ? "true" : "false"); });
+        var ok = s === c.ans;
+        fb.setAttribute("data-tone", ok ? "success" : "danger");
+        fb.innerHTML = ok ? c.yes : c.whys[s];
+        fb.classList.add("is-shown");
+        if (ok) card.classList.add("is-done");
+        IS311.announce(ok ? "Correct: " + s + "." : "Not " + s + " — read why.");
+      });
+      opts.appendChild(b);
+    });
+    lsWrap.appendChild(card);
+  });
+
+  /* ---------------- deep learning stepper ---------------- */
+  var DLBEATS = [
+    { node: 0, back: false, h: "Input", p: "A photo enters the network. One ordinary machine-learning model could tell you \"car / not a car.\" Watch what layers buy you instead." },
+    { node: 1, back: false, h: "Classification", p: "The first layer sorts what it sees — edges, shapes, textures — into candidate features, then hands its work to the regression layer." },
+    { node: 2, back: true, h: "Regression — no pattern. Pass it back.", p: "The regression layer can't form a pattern from these features. So it hands the work BACK: \"you didn't classify this right — find another way.\" This back-and-forth is the whole trick." },
+    { node: 1, back: false, h: "Classification, take two", p: "The classifier regroups the features differently — the way your visual cortex retries an ambiguous shape before the rest of the brain weighs in." },
+    { node: 2, back: false, h: "Regression — pattern found", p: "This time a pattern forms. The work passes UP to the representation layer for shaping into an answer." },
+    { node: 3, back: false, h: "Representation", p: "The final layer renders the finding. At least three layers doing these jobs makes it deep learning; hard problems stack thousands." },
+    { node: 4, back: false, h: "Not just \"car\" — what kind of car", p: "Standard ML says car / not car. The layered version can say: a rust-red 90s pickup, and start telling you things ABOUT it. Nuance is what the layers buy." }
+  ];
+  var dlIdx = 0;
+  var dlNodes = document.querySelectorAll("#dlRail .dl-node");
+  var dlRead = document.getElementById("dlRead");
+  var dlNext = document.getElementById("dlNext");
+  function dlRender(i){
+    dlIdx = i;
+    var b = DLBEATS[i];
+    dlNodes.forEach(function(n, idx){
+      n.classList.toggle("is-active", idx === b.node);
+      n.classList.toggle("is-back", b.back && idx === b.node);
+    });
+    dlRead.querySelector("h3").textContent = b.h;
+    dlRead.querySelector("p").textContent = b.p;
+    dlNext.textContent = i === DLBEATS.length - 1 ? "Run it again ↺" : "Advance →";
+  }
+  dlNext.addEventListener("click", function(){ dlRender(dlIdx >= DLBEATS.length - 1 ? 0 : dlIdx + 1); });
+  dlRender(0);
+
+  /* ---------------- cap-setter sim ---------------- */
+  var SEASONS = [
+    { predicted: 380, actual: 452, anom: false,
+      say: "Season 2 · Reality bit: pressure ran to 452, way past the model's 380. Evaluate feeds the miss back in; the corrected read for next winter: <strong>about 440</strong>. Recommended cap: <strong>440</strong>.",
+      note: function(cap){
+        return cap < 452
+          ? "Pressure hit 452 — far past the predicted 380. Your cap of " + cap + " tripped the closure and stopped the harvest at " + cap + ". The cap did its job; the model missed by 72."
+          : "Pressure hit 452 — and your cap of " + cap + " never tripped. The season ran full length and 452 fish were taken. With a better model, a lower cap could have been defended. Miss: 72.";
+      } },
+    { predicted: 440, actual: 310, anom: true,
+      say: "Season 3 · That crash was a bad-ice year — investigated, not deleted, the anomaly explains itself and gets weighed lightly. Corrected read: <strong>about 430</strong>. Recommended cap: <strong>430</strong>.",
+      note: function(cap){
+        return "Pressure collapsed to 310 — a bad-ice winter kept everyone off the lake. " + (cap >= 310 ? "Your cap of " + cap + " never came close; the season ran full length at 310." : "Even your low cap of " + cap + " closed things barely early.") + " The model overshot by 130 — but this is the anomaly from earlier: investigate it, weigh it lightly, don't let one strange winter rewrite the curve.";
+      } },
+    { predicted: 430, actual: 425, anom: false,
+      say: "Loop complete · Three Februaries, three corrections: miss of 72, an investigated anomaly, then a miss of 5. That's the six-stage loop doing its job — and it turns again every year.",
+      note: function(cap){
+        return "Pressure came in at 425 against a prediction of 430 — a miss of 5. " + (cap < 425 ? "Your cap of " + cap + " closed the season with the count exactly where you drew the line." : "Your cap of " + cap + " held; the season ran full length at 425.") + " The model has converged: predictions you can set a season by.";
+      } }
+  ];
+  var csIdx = 0, csRunning = false;
+  var loopSteps = document.querySelectorAll("#loop .loop-step");
+  var csRun = document.getElementById("csRun");
+  var csCap = document.getElementById("csCap");
+  var csLogStarted = false;
+  csCap.addEventListener("input", function(){ document.getElementById("csCapVal").textContent = csCap.value; });
+
+  function lightLoop(done){
+    var i = 0;
+    if (IS311.reduceMotion) {
+      loopSteps.forEach(function(s){ s.classList.add("is-lit"); });
+      done();
+      return;
+    }
+    loopSteps.forEach(function(s){ s.classList.remove("is-lit"); });
+    var t = window.setInterval(function(){
+      if (i >= loopSteps.length) { window.clearInterval(t); done(); return; }
+      loopSteps[i].classList.add("is-lit");
+      i++;
+    }, 220);
+  }
+  csRun.addEventListener("click", function(){
+    if (csRunning || csIdx >= SEASONS.length) return;
+    csRunning = true;
+    csRun.disabled = true;
+    var s = SEASONS[csIdx];
+    var cap = Number(csCap.value);
+    lightLoop(function(){
+      var early = cap < s.actual;
+      var days = early ? Math.max(2, Math.round(16 * cap / s.actual)) : 16;
+      var count = early ? cap : s.actual;
+      document.getElementById("csCount").textContent = count;
+      document.getElementById("csDays").textContent = days + (days === 16 ? " days · full" : " days · closed early");
+      var fb = document.getElementById("csFeedback");
+      fb.setAttribute("data-tone", s.anom ? "info" : "success");
+      fb.innerHTML = s.note(cap);
+      fb.classList.add("is-shown");
+      if (!csLogStarted) { document.getElementById("csLog").innerHTML = ""; csLogStarted = true; }
+      var entry = document.createElement("div");
+      entry.className = "cs-season";
+      if (s.anom) entry.setAttribute("data-anom", "1");
+      entry.innerHTML = "<div class='hd'><span>Season " + (csIdx + 1) + (s.anom ? " · anomaly" : "") + "</span><span class='err'>predicted " + s.predicted + " · actual " + s.actual + "</span></div>" +
+        "Your cap: " + cap + " → count " + count + ", " + (days === 16 ? "full season" : "closed day " + days) + ". Model error: " + (s.actual - s.predicted > 0 ? "+" : "") + (s.actual - s.predicted) + ".";
+      document.getElementById("csLog").appendChild(entry);
+      IS311.pulseOnce(entry);
+      csIdx++;
+      document.getElementById("csSeason").textContent = Math.min(csIdx + 1, 3);
+      document.getElementById("csModelSay").innerHTML = s.say;
+      if (csIdx < SEASONS.length) {
+        var nextRec = SEASONS[csIdx].predicted;
+        csCap.value = nextRec;
+        document.getElementById("csCapVal").textContent = nextRec;
+        csRun.disabled = false;
+        csRun.textContent = "Run February — season " + (csIdx + 1) + " ▶";
+      } else {
+        csRun.textContent = "Loop complete";
+        var badge = document.getElementById("capBadge");
+        badge.textContent = "Cap set · model corrected ×3";
+        badge.setAttribute("data-tone", "success");
+        IS311.pulseOnce(badge);
+        document.getElementById("noteCap").classList.add("is-shown");
+      }
+      IS311.announce("Season complete. Count " + count + " in " + days + " days.");
+      csRunning = false;
+    });
+  });
+
+  /* ---------------- Recall: the video in one breath ---------------- */
+  IS311.recall(document.getElementById("recallList"));
+})();
+</script>
+<!-- IS311_TUTOR_START -->
+<style>
+  .ist311-fab{position:fixed;right:24px;bottom:24px;z-index:2147482000;display:inline-flex;align-items:center;gap:10px;
+    padding:12px 18px 12px 15px;border:0;cursor:pointer;border-radius:var(--radius-full,999px);
+    font-family:var(--font-display,system-ui);font-weight:700;font-size:15px;color:hsl(var(--ink,240 6% 10%));
+    background:linear-gradient(135deg,hsl(var(--gold,48 100% 51%)),hsl(var(--gold-deep,44 100% 44%)));
+    box-shadow:var(--shadow-lg,0 16px 40px -12px rgba(20,20,24,.22));
+    transition:transform var(--dur-fast,200ms) var(--ease-out,ease),box-shadow var(--dur-fast,200ms) var(--ease-out,ease)}
+  .ist311-fab:hover{transform:translateY(-2px);box-shadow:var(--shadow-lg),var(--shadow-gold,0 8px 24px -8px rgba(196,158,0,.45))}
+  .ist311-fab:focus-visible{outline:3px solid var(--ring,rgba(196,158,0,.55));outline-offset:3px}
+  .ist311-fab svg{width:22px;height:22px;display:block}
+  .ist311-fab .ist311-dot{width:9px;height:9px;border-radius:50%;background:hsl(var(--ink,240 6% 10%));animation:ist311pulse 2.6s infinite}
+  @keyframes ist311pulse{0%{box-shadow:0 0 0 0 hsl(var(--ink,240 6% 10%) / .45)}70%{box-shadow:0 0 0 10px transparent}100%{box-shadow:0 0 0 0 transparent}}
+  .ist311-scrim{position:fixed;inset:0;z-index:2147482050;background:hsl(var(--ink,240 6% 10%) / .34);
+    -webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity var(--dur-base,320ms)}
+  .ist311-panel{position:fixed;right:0;top:0;height:100dvh;height:100vh;width:min(440px,100vw);z-index:2147482100;
+    display:flex;flex-direction:column;transform:translateX(104%);transition:transform var(--dur-slow,520ms) var(--ease-out,ease);
+    background:hsl(var(--bone,42 45% 97%) / .88);-webkit-backdrop-filter:blur(22px) saturate(1.4);backdrop-filter:blur(22px) saturate(1.4);
+    border-left:1px solid var(--border,rgba(20,20,24,.12));box-shadow:-24px 0 60px hsl(var(--ink,240 6% 10%) / .28)}
+  .ist311-panel[hidden],.ist311-scrim[hidden]{display:none}
+  .ist311-open .ist311-panel{transform:translateX(0)}
+  .ist311-open .ist311-scrim{opacity:1;pointer-events:auto}
+  .ist311-head{display:flex;align-items:center;gap:12px;padding:15px 15px 13px;border-bottom:1px solid var(--border,rgba(20,20,24,.12));
+    font-family:var(--font-display,system-ui)}
+  .ist311-ring{width:34px;height:34px;flex:0 0 auto;border-radius:50%;border:3px solid hsl(var(--gold,48 100% 51%));display:grid;place-items:center;
+    font-weight:800;font-size:11px;color:hsl(var(--ink,240 6% 10%));background:var(--surface-2,rgba(255,255,255,.86))}
+  .ist311-title{font-weight:800;font-size:15px;color:hsl(var(--ink,240 6% 10%));line-height:1.15}
+  .ist311-sub{font-size:11.5px;color:var(--muted-foreground,#5A5A62);font-family:var(--font-mono,monospace);letter-spacing:.01em;margin-top:1px}
+  .ist311-x{margin-left:auto;width:34px;height:34px;border:0;border-radius:var(--radius-sm,8px);cursor:pointer;background:hsl(var(--ink,240 6% 10%) / .06);
+    color:hsl(var(--ink,240 6% 10%));font-size:21px;line-height:1;display:grid;place-items:center;transition:background var(--dur-instant,120ms)}
+  .ist311-x:hover{background:hsl(var(--ink,240 6% 10%) / .13)}
+  .ist311-x:focus-visible{outline:3px solid var(--ring,rgba(196,158,0,.55));outline-offset:2px}
+  .ist311-body{flex:1;min-height:0;position:relative;background:#fff}
+  .ist311-body iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+  .ist311-load{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;
+    color:var(--muted-foreground,#5A5A62);font-family:var(--font-mono,monospace);font-size:13px}
+  @media (prefers-reduced-motion:reduce){.ist311-fab,.ist311-panel,.ist311-scrim{transition:none}.ist311-fab .ist311-dot{animation:none}}
+</style>
+<button class="ist311-fab" type="button" id="ist311-fab" aria-haspopup="dialog" aria-expanded="false" aria-controls="ist311-panel">
+  <span class="ist311-dot" aria-hidden="true"></span>
+  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4.2 5.6A2.4 2.4 0 0 1 6.6 3.2h10.8A2.4 2.4 0 0 1 19.8 5.6v6.6a2.4 2.4 0 0 1-2.4 2.4H10l-4.1 3.3a.55.55 0 0 1-.9-.43V14.6a2.4 2.4 0 0 1-.6-1.6z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="9" cy="9" r="1" fill="currentColor"/><circle cx="12.4" cy="9" r="1" fill="currentColor"/><circle cx="15.8" cy="9" r="1" fill="currentColor"/></svg>
+  Ask the AI Tutor
+</button>
+<div class="ist311-scrim" id="ist311-scrim" hidden></div>
+<aside class="ist311-panel" id="ist311-panel" role="dialog" aria-modal="true" aria-label="IS 311 AI Tutor" hidden>
+  <div class="ist311-head">
+    <span class="ist311-ring" aria-hidden="true">311</span>
+    <div>
+      <div class="ist311-title">IS 311 AI Tutor</div>
+      <div class="ist311-sub">Module 9 &middot; ask about this lesson</div>
+    </div>
+    <button class="ist311-x" type="button" id="ist311-close" aria-label="Close AI Tutor">&times;</button>
+  </div>
+  <div class="ist311-body">
+    <div class="ist311-load" id="ist311-load">Loading the tutor&hellip;</div>
+    <iframe id="ist311-frame" title="IS 311 AI Tutor" data-src="https://www.playlab.ai/embedded/cmt33u8fa1jz7m50x1e9ayc7e" allow="clipboard-write" loading="lazy"></iframe>
+  </div>
+</aside>
+<script>
+(function(){
+  // b-roll capture guard: the capture fitter loads pages with ?cap=N and only
+  // hides sections inside <main>; a fixed pill would land in every frame.
+  if (new URLSearchParams(location.search).has('cap')) {
+    ['ist311-fab','ist311-panel','ist311-scrim'].forEach(function(id){
+      var n=document.getElementById(id); if(n&&n.parentNode){n.parentNode.removeChild(n);}
+    });
+    return;
+  }
+  var root=document.documentElement,
+      fab=document.getElementById('ist311-fab'),
+      panel=document.getElementById('ist311-panel'),
+      scrim=document.getElementById('ist311-scrim'),
+      closeBtn=document.getElementById('ist311-close'),
+      frame=document.getElementById('ist311-frame'),
+      load=document.getElementById('ist311-load'),
+      lastFocus=null, loaded=false;
+  function openPanel(){
+    if(!loaded){ loaded=true; frame.src=frame.getAttribute('data-src');
+      frame.addEventListener('load',function(){ load.style.display='none'; }); }
+    lastFocus=document.activeElement;
+    panel.hidden=false; scrim.hidden=false;
+    requestAnimationFrame(function(){ root.classList.add('ist311-open'); });
+    fab.setAttribute('aria-expanded','true');
+    closeBtn.focus();
+    document.addEventListener('keydown',onKey);
+  }
+  function closePanel(){
+    root.classList.remove('ist311-open');
+    fab.setAttribute('aria-expanded','false');
+    document.removeEventListener('keydown',onKey);
+    setTimeout(function(){ panel.hidden=true; scrim.hidden=true; },400);
+    if(lastFocus&&lastFocus.focus){lastFocus.focus();}else{fab.focus();}
+  }
+  function onKey(e){ if(e.key==='Escape'||e.key==='Esc'){ closePanel(); } }
+  fab.addEventListener('click',openPanel);
+  closeBtn.addEventListener('click',closePanel);
+  scrim.addEventListener('click',closePanel);
+})();
+</script>
+<!-- IS311_TUTOR_END -->
+</body>
+</html>

@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>IS 311 · Module 02 · Recap — Disruption Diagnosis</title>
+<meta name="description" content="Study clinic for UW Oshkosh IS 311 Module 2: draw the disruption curve from memory, then work the Disruption Diagnosis deck — real cases, two calls each (sustaining or disruptive, biggest impact level), reasoned feedback, and a final card about your own industry in 2030." />
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="_system/theme.css" />
+<link rel="stylesheet" href="_system/components.css" />
+
+<style>
+/* Page-specific styling only (dx- = diagnosis clinic). Everything else from _system. */
+
+.dx-hero { padding: clamp(96px, 14vh, 150px) 0 clamp(50px, 7vh, 80px); }
+.dx-hero h1 { font-size: var(--fs-4xl); line-height: .98; max-width: 15ch; margin: .6rem 0 1rem; }
+.dx-hero .lede { font-size: var(--fs-lg); color: var(--muted-foreground); max-width: 48ch; margin-bottom: var(--sp-6); }
+.dx-memo { max-width: 560px; padding: clamp(18px, 2.6vw, 28px); font-family: var(--font-mono); font-size: var(--fs-sm); line-height: 1.7; background-image: repeating-linear-gradient(transparent 0 27px, hsl(var(--ink) / .045) 27px 28px); }
+.dx-memo .hd { display: flex; flex-direction: column; gap: 2px; font-size: var(--fs-2xs); letter-spacing: .1em; text-transform: uppercase; color: var(--muted-foreground); border-bottom: 1px solid var(--border); padding-bottom: var(--sp-2); margin-bottom: var(--sp-3); }
+.dx-memo .hd b { color: var(--foreground); }
+.dx-memo em { font-style: normal; color: var(--primary-deep); font-weight: 600; }
+
+/* Briefing wall chart */
+.dx-calls { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(14px, 2vw, 24px); }
+@media (max-width: 820px) { .dx-calls { grid-template-columns: 1fr; } }
+.dx-call { padding: clamp(20px, 2.6vw, 30px); }
+.dx-call .num { font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .12em; text-transform: uppercase; color: var(--primary-deep); }
+.dx-call h3 { font-size: var(--fs-xl); margin: 4px 0 var(--sp-3); }
+.dx-call ul { margin: 0; padding-left: 1.1em; color: var(--muted-foreground); font-size: var(--fs-sm); display: flex; flex-direction: column; gap: 6px; }
+.dx-warn { margin-top: var(--sp-4); }
+.dx-tells { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-top: var(--sp-5); }
+
+/* Draw-the-curve */
+.dx-chartwrap svg { width: 100%; height: auto; display: block; }
+.dx-axis { stroke: hsl(var(--ink) / .3); stroke-width: 1.5; }
+.dx-goodline { stroke: hsl(var(--ink) / .4); stroke-width: 2; stroke-dasharray: 7 7; }
+.dx-incumbent { stroke: hsl(var(--ink) / .55); stroke-width: 3; fill: none; }
+.dx-lab { font-family: var(--font-mono); font-size: 12.5px; fill: hsl(var(--muted)); }
+.dx-lab--line { font-family: var(--font-display); font-weight: 700; font-size: 13.5px; fill: hsl(var(--ink) / .75); }
+.dx-disruptor { stroke: var(--primary-deep); stroke-width: 3.5; fill: none; }
+.dx-dot { cursor: pointer; }
+.dx-dot circle { fill: var(--surface-1-solid); stroke: hsl(var(--ink) / .45); stroke-width: 2.5; transition: fill var(--dur-fast), stroke var(--dur-fast); }
+.dx-dot text { font-family: var(--font-mono); font-weight: 600; font-size: 13px; fill: hsl(var(--ink) / .8); text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.dx-dot:hover circle, .dx-dot:focus-visible circle { stroke: var(--primary-deep); }
+.dx-dot.is-right circle { fill: var(--primary); stroke: hsl(var(--gold-deep)); }
+.dx-dot.is-wrong circle { stroke: var(--danger-fg); }
+.dx-crossring { fill: none; stroke: var(--primary-deep); stroke-width: 2; opacity: 0; transition: opacity var(--dur-base); }
+.dx-crossring.is-lit { opacity: 1; }
+.dx-shapes { display: flex; gap: var(--sp-3); flex-wrap: wrap; margin-top: var(--sp-4); }
+.dx-shape { display: flex; align-items: center; gap: 10px; text-align: left; padding: var(--sp-3) var(--sp-4); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-1-solid); cursor: pointer; font: inherit; color: var(--foreground); font-weight: 600; font-size: var(--fs-sm); transition: border-color var(--dur-fast), background var(--dur-fast); }
+.dx-shape:hover { border-color: hsl(var(--gold-deep) / .5); }
+.dx-shape svg { width: 64px; height: 40px; flex: none; }
+.dx-shape svg path { stroke: var(--primary-deep); stroke-width: 2.5; fill: none; }
+.dx-shape svg line { stroke: hsl(var(--ink) / .3); stroke-width: 1.5; stroke-dasharray: 4 4; }
+.dx-shape[aria-pressed="true"] { border-color: var(--primary-deep); background: hsl(var(--gold) / .1); }
+.dx-step2 { margin-top: var(--sp-4); }
+
+/* The deck */
+.dx-deckbar { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-4); flex-wrap: wrap; margin-bottom: var(--sp-4); }
+.dx-deckbar .metric__value { font-size: var(--fs-xl); }
+.dx-progress { display: flex; align-items: center; gap: var(--sp-4); }
+.dx-case-head { display: flex; justify-content: space-between; gap: var(--sp-3); font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .1em; text-transform: uppercase; color: var(--muted-foreground); margin-bottom: var(--sp-2); flex-wrap: wrap; }
+.dx-case-head .sector { color: var(--primary-deep); font-weight: 600; }
+#dxCompany { font-size: var(--fs-2xl); margin-bottom: var(--sp-2); }
+#dxVignette { color: var(--muted-foreground); max-width: 62ch; margin-bottom: var(--sp-5); }
+.dx-q { margin-bottom: var(--sp-4); }
+.dx-q .lbl { display: block; font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .1em; text-transform: uppercase; color: var(--muted-foreground); margin-bottom: var(--sp-2); }
+.dx-q .lbl b { color: var(--foreground); }
+.dx-choices { display: flex; gap: var(--sp-3); flex-wrap: wrap; }
+.dx-choice { padding: 10px 18px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-1-solid); cursor: pointer; font: inherit; font-weight: 600; font-size: var(--fs-sm); color: var(--foreground); transition: border-color var(--dur-fast), background var(--dur-fast); }
+.dx-choice:hover { border-color: hsl(var(--gold-deep) / .5); }
+.dx-choice[aria-pressed="true"] { border-color: var(--primary-deep); background: hsl(var(--gold) / .1); }
+.dx-choice.is-right[aria-pressed="true"] { border-color: var(--success-fg); background: var(--success-bg); }
+.dx-choice.is-wrong[aria-pressed="true"] { border-color: var(--danger-fg); background: var(--danger-bg); }
+.dx-choice:disabled { cursor: default; }
+.dx-actions { display: flex; gap: var(--sp-3); margin-top: var(--sp-4); flex-wrap: wrap; }
+.dx-fb p + p { margin-top: 8px; }
+.dx-final h3 { font-size: var(--fs-2xl); margin-bottom: var(--sp-2); }
+.dx-final p { color: var(--muted-foreground); max-width: 62ch; }
+.dx-final label { display: block; font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .1em; text-transform: uppercase; color: var(--muted-foreground); margin: var(--sp-4) 0 var(--sp-2); }
+.dx-final textarea { width: 100%; min-height: 74px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-1-solid); padding: var(--sp-3); font: inherit; font-size: var(--fs-sm); color: var(--foreground); resize: vertical; }
+.dx-final textarea:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
+.dx-stamp { display: inline-block; font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .16em; text-transform: uppercase; color: var(--success-fg); border: 2px solid var(--success-fg); border-radius: var(--radius-sm); padding: 4px 10px; transform: rotate(-3deg); margin-bottom: var(--sp-3); }
+
+/* Readiness */
+.dx-ready-row { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-4); padding: var(--sp-3) 0; border-bottom: 1px solid var(--border-soft); }
+.dx-ready-row:last-of-type { border-bottom: none; }
+.dx-ready-row .t { font-weight: 700; font-size: var(--fs-sm); }
+.dx-ready-row .t span { display: block; font-weight: 400; color: var(--muted-foreground); font-size: var(--fs-xs); margin-top: 2px; }
+
+.dx-closer { text-align: center; padding: clamp(50px, 8vh, 90px) 0 clamp(80px, 10vh, 120px); }
+.dx-closer h2 { font-size: var(--fs-3xl); max-width: 22ch; margin: 0 auto var(--sp-3); }
+.dx-closer p { color: var(--muted-foreground); max-width: 52ch; margin: 0 auto; }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="site-header__inner">
+    <a class="brand" href="#top"><span class="brand-ring" aria-hidden="true"></span>IS 311 <span class="brand-label">&middot; UW Oshkosh</span></a>
+    <div class="cluster">
+      <span class="badge">Module 2 &middot; Recap</span>
+      <span class="badge" data-tone="danger" id="clinicBadge">Final card &middot; locked</span>
+    </div>
+  </div>
+  <div class="header-progress" id="progress"></div>
+</header>
+
+<main id="top">
+
+<section class="dx-hero" id="hero">
+  <div class="wrap">
+    <span class="kicker">Module 2 &middot; Diagnosis clinic</span>
+    <h1>You're the exec now. Make the call.</h1>
+    <p class="lede">The exam will not ask you for the definition of disruptive technology. It will hand you a company and ask you to reason. This clinic drills the two calls until they're automatic.</p>
+    <div class="dx-memo card card--solid" data-reveal>
+      <div class="hd"><span><b>TO:</b> You &middot; the corner office</span><span><b>DATE:</b> Neenah, 1995</span><span><b>RE:</b> Customers experimenting with "electronic mail"</span></div>
+      <p>Everything you own is tied up in machines that make printing paper. This memo just landed on your desk. <em>What's your call?</em> You know how the movie ends — the question is whether you'd have called it without the ending spoiled.</p>
+    </div>
+  </div>
+</section>
+
+<section id="briefing">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">The wall chart</span>
+      <h2>Two calls decide every case.</h2>
+      <p>Everything in this module funnels into two questions you answer on sight. Defend call one with the business model, not the gadget. Defend call two by asking who takes the biggest hit.</p>
+    </div>
+    <div class="dx-calls" data-reveal>
+      <div class="dx-call card card--solid">
+        <span class="num">Call 01</span>
+        <h3>Sustaining — or disruptive?</h3>
+        <ul>
+          <li><strong>Sustaining:</strong> incremental improvement to an existing solution. Predictable; keeps the winners winning. A sharper phone camera.</li>
+          <li><strong>Disruptive:</strong> usually a new business model, aimed at an ignored market or one that doesn't exist yet. Starts below expectations, then displaces incumbents by changing what people expect.</li>
+        </ul>
+        <div class="feedback is-shown dx-warn" data-tone="danger"><span><strong>Warning label:</strong> high-tech is not the same as disruptive. A bank's slick mobile app is impressive engineering — and pure sustaining. Same bank, same accounts, same revenue.</span></div>
+      </div>
+      <div class="dx-call card card--solid">
+        <span class="num">Call 02</span>
+        <h3>Biggest impact level?</h3>
+        <ul>
+          <li><strong>Business:</strong> new revenue models, new competitors, shifted customer expectations.</li>
+          <li><strong>Individual:</strong> jobs lost or transformed, new skills required, lifelong learning.</li>
+          <li><strong>Society:</strong> infrastructure disrupted, regulators outpaced, benefits arriving unevenly — <em>society plays catch-up.</em></li>
+        </ul>
+        <div class="dx-tells">
+          <span class="badge" data-tone="primary">Redefines the problem</span>
+          <span class="badge" data-tone="primary">Changes who competes</span>
+          <span class="badge" data-tone="primary">Behavioral shift</span>
+        </div>
+        <p style="font-size:var(--fs-xs);color:var(--muted-foreground);margin-top:var(--sp-3)">Spot all three tells in a case and you're looking at a disruption, not an upgrade. Uber goes three for three. So does email against the Paper Valley.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="draw-curve">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Warm-up &middot; from memory</span>
+      <h2>Can you draw the curve without looking?</h2>
+      <p>Three beats: where the disruptor enters, how it moves, what happens at the line. The incumbent's line is drawn for you. Your pen does the rest.</p>
+    </div>
+    <div class="stage stage--pad stage--live" data-reveal>
+      <div class="dx-chartwrap">
+        <svg viewBox="0 0 700 380" role="img" aria-label="A performance-over-time chart. A dashed good-enough line crosses the middle; the incumbent's line rises slowly above it. Three labeled entry points ask where the disruptor starts: A above the incumbent, B just under the good-enough line, C far below in a niche. After the right choices, the disruptor's curve draws itself: entering far below, climbing steeply, crossing good enough, and overtaking.">
+          <line class="dx-axis" x1="50" y1="340" x2="660" y2="340"></line>
+          <line class="dx-axis" x1="50" y1="30" x2="50" y2="340"></line>
+          <text class="dx-lab" x="50" y="360">time &#8594;</text>
+          <text class="dx-lab" x="50" y="20">performance &#8593;</text>
+          <line class="dx-goodline" x1="50" y1="190" x2="660" y2="190"></line>
+          <text class="dx-lab" x="56" y="181">good enough — customer expectations</text>
+          <path class="dx-incumbent" d="M50,160 C250,148 500,138 660,130"></path>
+          <text class="dx-lab--line" x="508" y="120">the incumbents</text>
+          <path class="dx-disruptor" id="dxCurvePath" d="M92,325 C240,318 320,260 420,190 C480,148 560,110 660,72" style="opacity:0"></path>
+          <circle class="dx-crossring" id="dxCross" cx="420" cy="190" r="13"></circle>
+          <text class="dx-lab--line" id="dxCrossLab" x="432" y="214" style="opacity:0;fill:var(--primary-deep)">the crossing</text>
+          <g class="dx-dot" id="dotA" data-zone="A" tabindex="0" role="button" aria-label="Entry point A: above the incumbent's line"><circle cx="92" cy="105" r="15"></circle><text x="92" y="105">A</text></g>
+          <g class="dx-dot" id="dotB" data-zone="B" tabindex="0" role="button" aria-label="Entry point B: just under the good-enough line"><circle cx="92" cy="218" r="15"></circle><text x="92" y="218">B</text></g>
+          <g class="dx-dot" id="dotC" data-zone="C" tabindex="0" role="button" aria-label="Entry point C: far below, in a niche"><circle cx="92" cy="325" r="15"></circle><text x="92" y="325">C</text></g>
+        </svg>
+      </div>
+      <p class="text-muted" id="dxStep1Prompt" style="margin-top:var(--sp-3)"><strong>Beat one:</strong> where does the disruptor enter the chart? Click A, B, or C.</p>
+      <div class="dx-step2" id="dxStep2" hidden>
+        <p class="text-muted"><strong>Beat two:</strong> it's in the niche. Now — what path does it take?</p>
+        <div class="dx-shapes" role="group" aria-label="Choose the disruptor's path">
+          <button class="dx-shape" type="button" data-shape="parallel" aria-pressed="false"><svg viewBox="0 0 64 40" aria-hidden="true"><line x1="2" y1="16" x2="62" y2="16"></line><path d="M4,34 C24,33 44,31 60,29"></path></svg>Climbs, but stays below forever</button>
+          <button class="dx-shape" type="button" data-shape="cross" aria-pressed="false"><svg viewBox="0 0 64 40" aria-hidden="true"><line x1="2" y1="16" x2="62" y2="16"></line><path d="M4,36 C24,34 36,20 60,4"></path></svg>Steep climb — crosses, keeps going</button>
+          <button class="dx-shape" type="button" data-shape="jump" aria-pressed="false"><svg viewBox="0 0 64 40" aria-hidden="true"><line x1="2" y1="16" x2="62" y2="16"></line><path d="M4,36 L12,4 L60,4"></path></svg>Leaps straight to the top on day one</button>
+        </div>
+      </div>
+      <div class="feedback" id="dxCurveFb" role="status"></div>
+    </div>
+  </div>
+</section>
+
+<section id="deck">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">The centerpiece &middot; Disruption Diagnosis</span>
+      <h2>Seven cases. Two calls each. Build the streak.</h2>
+      <p>Each case lands on your desk; you make both calls and get the reasoning back immediately. A wrong call resets your streak and stays open for retry — the deck only moves on when your diagnosis is right. Clear all seven and the final card unlocks.</p>
+    </div>
+    <div class="stage stage--pad stage--live" data-reveal>
+      <div class="dx-deckbar">
+        <div class="dx-progress">
+          <div class="stepper" id="dxStepper" aria-hidden="true"></div>
+          <span class="badge" id="dxCount">Case 1 of 7</span>
+        </div>
+        <div class="dx-progress">
+          <div class="metric"><span class="metric__label">Streak</span><span class="metric__value" data-tone="primary" id="dxStreak">0</span></div>
+          <div class="metric"><span class="metric__label">Best</span><span class="metric__value" id="dxBest">0</span></div>
+        </div>
+      </div>
+      <div id="dxCase">
+        <div class="dx-case-head"><span id="dxIdx">Case 01</span><span class="sector" id="dxSector">Streaming</span></div>
+        <h3 id="dxCompany">—</h3>
+        <p id="dxVignette">—</p>
+        <div class="dx-q">
+          <span class="lbl">Call 1 &middot; <b>Sustaining or disruptive?</b> Defend it with the business model.</span>
+          <div class="dx-choices" id="dxQ1" role="group" aria-label="Sustaining or disruptive">
+            <button class="dx-choice" type="button" data-val="sus" aria-pressed="false">Sustaining</button>
+            <button class="dx-choice" type="button" data-val="dis" aria-pressed="false">Disruptive</button>
+          </div>
+        </div>
+        <div class="dx-q">
+          <span class="lbl">Call 2 &middot; <b>Biggest impact level?</b> Who takes the deepest hit?</span>
+          <div class="dx-choices" id="dxQ2" role="group" aria-label="Biggest impact level">
+            <button class="dx-choice" type="button" data-val="business" aria-pressed="false">Business</button>
+            <button class="dx-choice" type="button" data-val="individual" aria-pressed="false">Individual</button>
+            <button class="dx-choice" type="button" data-val="society" aria-pressed="false">Society</button>
+          </div>
+        </div>
+        <div class="feedback dx-fb" id="dxFb" role="status"></div>
+        <div class="dx-actions">
+          <button class="btn" data-variant="outline" id="dxRetry" type="button" hidden>Clear the card &amp; retry</button>
+          <button class="btn" data-variant="primary" id="dxNext" type="button" hidden>Next case &#8594;</button>
+        </div>
+      </div>
+      <div class="dx-final" id="dxFinal" hidden>
+        <span class="dx-stamp">Deck cleared &middot; final card unlocked</span>
+        <h3>Case 8 — your industry, 2030.</h3>
+        <p>The desk is yours for real this time. Somewhere in your future field there's a technology the experts are laughing at today. This card has no answer key — it's the memo the mill manager never got.</p>
+        <label for="dxDisrupt">One disruption coming for your field</label>
+        <textarea id="dxDisrupt" placeholder="e.g. A I agents drafting the first pass of every audit, contract, or lesson plan…"></textarea>
+        <label for="dxAdapt">One way you'll adapt</label>
+        <textarea id="dxAdapt" placeholder="e.g. become the person who reviews, judges, and directs the work — not the one it replaces…"></textarea>
+        <div class="feedback is-shown" data-tone="info" style="margin-top:var(--sp-4)"><span>This is exactly the reasoning your <strong>individual reflection assignment</strong> asks for — take your two answers there. Then run the deck again if the calls aren't automatic yet.</span></div>
+        <div class="dx-actions"><button class="btn" data-variant="outline" id="dxAgain" type="button">Run the deck again &#8635;</button></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="readiness">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Exit check</span>
+      <h2>Four skills, stone cold. Flip each one you can defend.</h2>
+      <p>Be honest — each switch names where on this page to drill it if you hesitated.</p>
+    </div>
+    <div class="stage stage--pad" data-reveal>
+      <div class="dx-ready-row">
+        <span class="t">Tell sustaining from disruptive on sight<span>Defended with the business model, not the gadget &middot; drill: the deck</span></span>
+        <button class="switch" aria-checked="false" aria-label="I can tell sustaining from disruptive on sight"></button>
+      </div>
+      <div class="dx-ready-row">
+        <span class="t">Draw the curve from memory<span>Below expectations &#8594; rapid growth &#8594; overtakes &middot; drill: the warm-up above</span></span>
+        <button class="switch" aria-checked="false" aria-label="I can draw the disruption curve from memory"></button>
+      </div>
+      <div class="dx-ready-row">
+        <span class="t">Spot the three characteristics in a novel case<span>Redefined problem &middot; new competitive rules &middot; behavioral shift &middot; drill: the wall chart</span></span>
+        <button class="switch" aria-checked="false" aria-label="I can spot the three characteristics in a case I have never seen"></button>
+      </div>
+      <div class="dx-ready-row">
+        <span class="t">Trace one disruption across all three levels<span>Business &middot; individual &middot; society — and why society plays catch-up &middot; drill: call 2, every card</span></span>
+        <button class="switch" aria-checked="false" aria-label="I can trace one disruption across business, individual, and society"></button>
+      </div>
+      <div class="feedback" id="dxReadyFb" role="status"></div>
+    </div>
+  </div>
+</section>
+
+<section class="dx-closer">
+  <div class="wrap">
+    <h2>The mill manager never got a warning memo. You just did.</h2>
+    <p>Name the disruption coming for your field, and name your move — that's the reflection, and the whole point of Module 2. Don't recite. Apply.</p>
+  </div>
+</section>
+
+</main>
+
+<script src="_system/interactions.js"></script>
+<script>
+(function(){
+  "use strict";
+  IS311.reveal("[data-reveal]");
+
+  var progress = document.getElementById("progress");
+  document.addEventListener("scroll", function(){
+    var h = document.documentElement;
+    progress.style.width = (h.scrollTop / (h.scrollHeight - h.clientHeight) * 100) + "%";
+  }, { passive: true });
+
+  /* ---------------- Draw the curve from memory ---------------- */
+  var dots = document.querySelectorAll(".dx-dot");
+  var step2 = document.getElementById("dxStep2");
+  var curveFb = document.getElementById("dxCurveFb");
+  var curveDone = false;
+  var dotWhy = {
+    A: "That's a frontal assault — launching a 'better product' straight at the incumbent's customers. Incumbents win that fight. Disruptors don't enter above the line; they enter where nobody bothers to fight back.",
+    B: "Close, but too generous. Just under the line means mainstream customers are already tempted — the incumbent would see it and respond. Real disruptors enter far below, where the leaders can safely laugh."
+  };
+  function fbShow(tone, html){ curveFb.setAttribute("data-tone", tone); curveFb.innerHTML = html; curveFb.classList.add("is-shown"); }
+  dots.forEach(function(dot){
+    function pick(){
+      if (curveDone || !step2.hidden) return;
+      var z = dot.getAttribute("data-zone");
+      if (z === "C") {
+        dot.classList.add("is-right");
+        dots.forEach(function(d){ d.classList.remove("is-wrong"); });
+        fbShow("success", "<b>Beat one: below expectations.</b> Down in a niche the leaders don't care about — that's the only place a disruptor can afford to be bad for a while.");
+        step2.hidden = false;
+        IS311.reveal(step2);
+        IS311.announce("Correct. The disruptor enters far below, in a niche. Now choose its path.");
+      } else {
+        dot.classList.add("is-wrong");
+        fbShow("danger", "<b>Not there.</b> " + dotWhy[z] + " Try another entry point.");
+        IS311.announce("Not there. " + dotWhy[z]);
+      }
+    }
+    dot.addEventListener("click", pick);
+    dot.addEventListener("keydown", function(e){ if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } });
+  });
+  var shapeWhy = {
+    parallel: "Then it's just a cheap product, not a disruption — a permanent bargain bin. The whole story of this module is the crossing; without it, the incumbents were right to ignore it.",
+    jump: "That's a hype-cycle fantasy. Disruption is patient — it looks harmless for years while its slope does the work. Nothing real leaps the line on day one."
+  };
+  document.querySelectorAll(".dx-shape").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      if (curveDone) return;
+      document.querySelectorAll(".dx-shape").forEach(function(b){ b.setAttribute("aria-pressed", "false"); });
+      btn.setAttribute("aria-pressed", "true");
+      var s = btn.getAttribute("data-shape");
+      if (s !== "cross") {
+        fbShow("danger", "<b>Not that path.</b> " + shapeWhy[s]);
+        IS311.announce("Not that path. " + shapeWhy[s]);
+        return;
+      }
+      curveDone = true;
+      var path = document.getElementById("dxCurvePath");
+      path.style.opacity = 1;
+      var drawn = false;
+      function finishDraw(){
+        if (drawn) return;
+        drawn = true;
+        path.style.strokeDashoffset = 0;
+        document.getElementById("dxCross").classList.add("is-lit");
+        document.getElementById("dxCrossLab").style.opacity = 1;
+      }
+      if (IS311.reduceMotion || document.hidden) {
+        finishDraw();
+      } else {
+        var L = path.getTotalLength();
+        path.style.strokeDasharray = L + " " + L;
+        path.style.strokeDashoffset = L;
+        setTimeout(finishDraw, 2400);
+        var start = null;
+        function frame(ts){
+          if (start === null) start = ts;
+          var p = Math.min(1, (ts - start) / 1600);
+          if (drawn) return;
+          path.style.strokeDashoffset = L * (1 - p);
+          if (p >= 0.55) { document.getElementById("dxCross").classList.add("is-lit"); document.getElementById("dxCrossLab").style.opacity = 1; }
+          if (p < 1) requestAnimationFrame(frame);
+          else finishDraw();
+        }
+        requestAnimationFrame(frame);
+      }
+      fbShow("success", "<b>Below expectations &#8594; rapid growth &#8594; overtakes the leaders.</b> Three beats. If you can draw that on the back of a napkin, half the module is yours — now go make calls with it.");
+      IS311.announce("Correct. Below expectations, rapid growth, overtakes the leaders. The curve is drawn.");
+    });
+  });
+
+  /* ---------------- The Disruption Diagnosis deck ---------------- */
+  var CASES = [
+    { sector: "Streaming", company: "Netflix vs. Blockbuster",
+      vignette: "Netflix mails DVDs, then streams them — skipping stores, late fees, and shelves entirely. Blockbuster keeps optimizing its store network. Within years, the stores are gone.",
+      model: "dis",
+      modelWhy: "New delivery, new pricing (no late fees), new customer relationship — a rewritten business model aimed past the stores, not a better store.",
+      modelWrong: "If this were sustaining, it would be a better video store. It skipped stores entirely — that's a rewritten business model, not a refinement.",
+      impact: "business", impactWhy: "The killing blow landed on how the incumbent made money: store networks and late fees stopped working as a model.",
+      impactNot: { individual: "Store jobs disappeared, but nothing like a whole occupation vanishing — the model died first; the jobs were the aftershock.", society: "No city rewrote its laws over DVDs by mail. The blast radius stayed mostly inside the industry." } },
+    { sector: "Smartphones", company: "A phone maker ships a sharper camera",
+      vignette: "An established brand's flagship arrives with a noticeably better camera and a faster chip. Reviewers approve; loyal customers upgrade. The competitive lineup barely moves.",
+      model: "sus",
+      modelWhy: "Same product, same customers, same way of making money — just better. Predictable improvement that keeps the current leader ahead: the definition of sustaining.",
+      modelWrong: "It feels cutting-edge, but run the model test: same product, same customers, same revenue. High-tech is not the same as disruptive.",
+      impact: "business", impactWhy: "Modest and business-level — a bump in sales and competitive position. No new market, no behavioral shift, no societal ripple.",
+      impactNot: { individual: "Nobody's job or skill set changes because this year's camera is sharper.", society: "No regulator anywhere is rewriting rules over megapixels." } },
+    { sector: "Mobility", company: "Uber",
+      vignette: "Anyone's car and phone becomes a taxi. Riders tap instead of hailing; drivers work without a medallion. Cities and the taxi industry scramble to respond.",
+      model: "dis",
+      modelWhy: "It redefined the problem as matching riders and drivers through an app, opened competition to anyone with a car, and changed how everyone gets a ride. Three tells for three.",
+      modelWrong: "A better taxi would be sustaining. Uber didn't improve the taxi — it redefined the problem and let anyone with a car compete. That's a new model, not a refinement.",
+      impact: "society", impactWhy: "Licensing, insurance, employment law, curb space — whole cities had to respond. When regulators scramble, you're watching society play catch-up.",
+      impactNot: { business: "Taxi companies took the hit, but the ripples went far past one industry's model — into laws and how cities work.", individual: "Drivers' work changed, but driving didn't vanish. The deeper story is the rules of the city changing." } },
+    { sector: "Logistics", company: "Autonomous trucks",
+      vignette: "Self-driving freight trucks begin running highway routes with no driver in the cab. Freight gets cheaper and runs around the clock — and millions of driving jobs are suddenly in question.",
+      model: "dis",
+      modelWhy: "It doesn't make a better truck for the same driver — it removes the driver, rewrites freight economics, and changes who can compete.",
+      modelWrong: "It's not a better truck for the same driver — it removes the driver entirely and rewrites freight economics. That's a redefined problem, not an upgrade.",
+      impact: "individual", impactWhy: "Driving is one of the most common jobs in the country. The first and heaviest impact is jobs lost or transformed and skills forced to change.",
+      impactNot: { business: "Freight companies adapt — many even profit. The people in the cab can't adapt by buying the same technology.", society: "Rules will change eventually, but the impact that arrives first, and cuts deepest, lands on individual livelihoods." } },
+    { sector: "Higher education", company: "Accredited online degrees",
+      vignette: "A university offers a fully online, lower-cost accredited degree. Working adults who could never attend in person enroll by the thousands. Traditional campuses feel the pressure.",
+      model: "dis",
+      modelWhy: "A new delivery model serving a market the incumbents ignored — working adults who could never come to campus. Classic entry from the low end.",
+      modelWrong: "A nicer lecture hall would be sustaining. A degree that reaches people who could never attend campus is a new market with a new delivery model — disruption from the ignored edge.",
+      impact: "individual", impactWhy: "The biggest shift is who gets access to education and the skills and careers that follow — individual lives changed at scale.",
+      impactNot: { business: "Campuses feel pressure, but tuition models bend rather than break — the deeper change lands person by person.", society: "There are ripples, but no city rewrote its ordinances over online classes. The change arrives one student at a time." } },
+    { sector: "Banking", company: "A bank ships a mobile app",
+      vignette: "A traditional bank launches a polished app: deposit checks, move money, skip the branch. Branch visits dip; customers are happier.",
+      model: "sus",
+      modelWhy: "Same bank, same accounts, same revenue — existing customers served a little better. Digital, yes. Disruptive, no.",
+      modelWrong: "It feels disruptive because it's digital — but it's the same bank, the same accounts, the same revenue, serving existing customers a bit better. That's the warning label from the wall chart.",
+      impact: "business", impactWhy: "Modest and business-level: happier customers, cheaper channels, a small competitive edge.",
+      impactNot: { individual: "Teller roles shift slowly, but no occupation disappears because deposits moved to an app.", society: "Society barely notices a smoother bank app — no catch-up required." } },
+    { sector: "The Fox Valley", company: "Email vs. the Paper Valley",
+      vignette: "It's the 1990s, and the Fox River valley makes the world's printing and writing paper. Email, then e-billing, then screens quietly gut demand for the product itself. Century-old mills close; the towns around them have to reinvent.",
+      model: "dis",
+      modelWhy: "Nobody built a better paper machine. Email redefined the problem — moving information without moving paper — and put mills in competition with screens, run by companies that never made a sheet.",
+      modelWrong: "Nobody out-papered the Valley — no better paper machine ever showed up. Email redefined the problem itself: moving information without moving paper. That's disruption, not sustaining improvement.",
+      impact: "society", impactWhy: "When an anchor industry fades, the hit reaches past any company or worker: tax bases, main streets, whole towns built around mills had to reinvent. That's societal — and it's why the packaging rebound mattered to more than shareholders.",
+      impactNot: { business: "Individual mills lost their model, yes — but the Valley's story is bigger than any one company's revenue. A whole region had to adjust.", individual: "Thousands of jobs were lost, and that's real — but the impact reached past the workers to everything their towns were built on." } }
+  ];
+  var els = {
+    idx: document.getElementById("dxIdx"), sector: document.getElementById("dxSector"),
+    company: document.getElementById("dxCompany"), vignette: document.getElementById("dxVignette"),
+    fb: document.getElementById("dxFb"), retry: document.getElementById("dxRetry"), next: document.getElementById("dxNext"),
+    count: document.getElementById("dxCount"), streak: document.getElementById("dxStreak"), best: document.getElementById("dxBest"),
+    stepper: document.getElementById("dxStepper"), caseWrap: document.getElementById("dxCase"), final: document.getElementById("dxFinal"),
+    badge: document.getElementById("clinicBadge")
+  };
+  var q1Btns = Array.prototype.slice.call(document.querySelectorAll("#dxQ1 .dx-choice"));
+  var q2Btns = Array.prototype.slice.call(document.querySelectorAll("#dxQ2 .dx-choice"));
+  var levelNames = { business: "Business", individual: "Individual", society: "Society" };
+  var i = 0, streak = 0, best = 0, pick = { q1: null, q2: null };
+
+  CASES.forEach(function(){ var d = document.createElement("span"); d.className = "stepper__dot"; els.stepper.appendChild(d); });
+  var stepDots = Array.prototype.slice.call(els.stepper.children);
+
+  function resetChoices(){
+    pick = { q1: null, q2: null };
+    q1Btns.concat(q2Btns).forEach(function(b){
+      b.setAttribute("aria-pressed", "false");
+      b.classList.remove("is-right", "is-wrong");
+      b.disabled = false;
+      b.textContent = b.textContent.replace(/ [✓✕]$/, "");
+    });
+    els.fb.classList.remove("is-shown");
+    els.retry.hidden = true; els.next.hidden = true;
+  }
+  function renderCase(){
+    var c = CASES[i];
+    els.idx.textContent = "Case 0" + (i + 1);
+    els.sector.textContent = c.sector;
+    els.company.textContent = c.company;
+    els.vignette.textContent = c.vignette;
+    els.count.textContent = "Case " + (i + 1) + " of " + CASES.length;
+    stepDots.forEach(function(d, k){
+      d.classList.toggle("is-done", k < i);
+      d.classList.toggle("is-active", k === i);
+    });
+    resetChoices();
+  }
+  function updateBadge(cleared){
+    if (cleared >= CASES.length) {
+      els.badge.textContent = "Final card · unlocked";
+      els.badge.setAttribute("data-tone", "success");
+      IS311.pulseOnce(els.badge);
+    } else {
+      els.badge.textContent = "Final card · locked (" + cleared + "/" + CASES.length + ")";
+    }
+  }
+  function mark(btns, chosen, correct){
+    btns.forEach(function(b){
+      var v = b.getAttribute("data-val");
+      b.disabled = true;
+      if (v === chosen) {
+        b.classList.add(v === correct ? "is-right" : "is-wrong");
+        b.textContent = b.textContent + (v === correct ? " ✓" : " ✕");
+      }
+    });
+  }
+  function grade(){
+    var c = CASES[i];
+    var okModel = pick.q1 === c.model;
+    var okImpact = pick.q2 === c.impact;
+    mark(q1Btns, pick.q1, c.model);
+    mark(q2Btns, pick.q2, c.impact);
+    var modelName = c.model === "dis" ? "Disruptive" : "Sustaining";
+    var lines = "";
+    lines += "<p><strong>Call 1 — " + modelName + ".</strong> " + (okModel ? c.modelWhy : c.modelWrong) + "</p>";
+    lines += "<p><strong>Call 2 — " + levelNames[c.impact] + ".</strong> " + (okImpact ? c.impactWhy : c.impactNot[pick.q2]) + "</p>";
+    if (okModel && okImpact) {
+      streak++; best = Math.max(best, streak);
+      els.streak.textContent = streak; els.best.textContent = best;
+      els.fb.setAttribute("data-tone", "success");
+      els.fb.innerHTML = "<div>" + lines + "</div>";
+      els.fb.classList.add("is-shown");
+      els.next.hidden = false;
+      els.next.textContent = i === CASES.length - 1 ? "Unlock the final card →" : "Next case →";
+      updateBadge(i + 1);
+      IS311.pulseOnce(els.streak);
+      IS311.announce("Both calls right. " + modelName + ", biggest impact " + levelNames[c.impact] + ". Streak " + streak + ".");
+    } else {
+      streak = 0; els.streak.textContent = "0";
+      els.fb.setAttribute("data-tone", "danger");
+      els.fb.innerHTML = "<div>" + lines + "<p><em>Streak reset. Clear the card and make both calls again — the deck moves only on a right diagnosis.</em></p></div>";
+      els.fb.classList.add("is-shown");
+      els.retry.hidden = false;
+      IS311.announce("Not yet. Read the reasoning, then retry the card.");
+    }
+  }
+  function bindChoices(btns, slot){
+    btns.forEach(function(b){
+      b.addEventListener("click", function(){
+        if (b.disabled || els.next.hidden === false) return;
+        btns.forEach(function(o){ o.setAttribute("aria-pressed", "false"); });
+        b.setAttribute("aria-pressed", "true");
+        pick[slot] = b.getAttribute("data-val");
+        if (pick.q1 && pick.q2) grade();
+        else IS311.announce(slot === "q1" ? "Call one made. Now the impact level." : "Impact level picked. Now sustaining or disruptive.");
+      });
+    });
+  }
+  bindChoices(q1Btns, "q1");
+  bindChoices(q2Btns, "q2");
+  els.retry.addEventListener("click", resetChoices);
+  els.next.addEventListener("click", function(){
+    if (i === CASES.length - 1) {
+      els.caseWrap.hidden = true;
+      els.final.hidden = false;
+      IS311.reveal(els.final);
+      stepDots.forEach(function(d){ d.classList.add("is-done"); d.classList.remove("is-active"); });
+      IS311.announce("Deck cleared. The final card is yours: your industry, 2030.");
+      return;
+    }
+    i++; renderCase();
+  });
+  document.getElementById("dxAgain").addEventListener("click", function(){
+    i = 0; streak = 0; els.streak.textContent = "0";
+    els.final.hidden = true; els.caseWrap.hidden = false;
+    updateBadge(0);
+    renderCase();
+    IS311.announce("Deck reshuffled to case one.");
+  });
+  renderCase();
+  updateBadge(0);
+
+  /* ---------------- Readiness switches ---------------- */
+  var readySwitches = document.querySelectorAll("#readiness .switch");
+  var readyFb = document.getElementById("dxReadyFb");
+  readySwitches.forEach(function(sw){
+    IS311.initSwitch(sw, function(){
+      var on = Array.prototype.filter.call(readySwitches, function(s){ return s.getAttribute("aria-checked") === "true"; }).length;
+      if (on === readySwitches.length) {
+        readyFb.setAttribute("data-tone", "success");
+        readyFb.innerHTML = "<span><strong>That's the four.</strong> You're ready for the exam — now do the thing that matters more than the exam: name the disruption coming for your field, and your move. Don't recite. Apply.</span>";
+        readyFb.classList.add("is-shown");
+        IS311.pulseOnce(readyFb);
+        IS311.announce("All four skills checked. Ready.");
+      } else {
+        readyFb.classList.remove("is-shown");
+      }
+    });
+  });
+})();
+</script>
+<!-- IS311_TUTOR_START -->
+<style>
+  .ist311-fab{position:fixed;right:24px;bottom:24px;z-index:2147482000;display:inline-flex;align-items:center;gap:10px;
+    padding:12px 18px 12px 15px;border:0;cursor:pointer;border-radius:var(--radius-full,999px);
+    font-family:var(--font-display,system-ui);font-weight:700;font-size:15px;color:hsl(var(--ink,240 6% 10%));
+    background:linear-gradient(135deg,hsl(var(--gold,48 100% 51%)),hsl(var(--gold-deep,44 100% 44%)));
+    box-shadow:var(--shadow-lg,0 16px 40px -12px rgba(20,20,24,.22));
+    transition:transform var(--dur-fast,200ms) var(--ease-out,ease),box-shadow var(--dur-fast,200ms) var(--ease-out,ease)}
+  .ist311-fab:hover{transform:translateY(-2px);box-shadow:var(--shadow-lg),var(--shadow-gold,0 8px 24px -8px rgba(196,158,0,.45))}
+  .ist311-fab:focus-visible{outline:3px solid var(--ring,rgba(196,158,0,.55));outline-offset:3px}
+  .ist311-fab svg{width:22px;height:22px;display:block}
+  .ist311-fab .ist311-dot{width:9px;height:9px;border-radius:50%;background:hsl(var(--ink,240 6% 10%));animation:ist311pulse 2.6s infinite}
+  @keyframes ist311pulse{0%{box-shadow:0 0 0 0 hsl(var(--ink,240 6% 10%) / .45)}70%{box-shadow:0 0 0 10px transparent}100%{box-shadow:0 0 0 0 transparent}}
+  .ist311-scrim{position:fixed;inset:0;z-index:2147482050;background:hsl(var(--ink,240 6% 10%) / .34);
+    -webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity var(--dur-base,320ms)}
+  .ist311-panel{position:fixed;right:0;top:0;height:100dvh;height:100vh;width:min(440px,100vw);z-index:2147482100;
+    display:flex;flex-direction:column;transform:translateX(104%);transition:transform var(--dur-slow,520ms) var(--ease-out,ease);
+    background:hsl(var(--bone,42 45% 97%) / .88);-webkit-backdrop-filter:blur(22px) saturate(1.4);backdrop-filter:blur(22px) saturate(1.4);
+    border-left:1px solid var(--border,rgba(20,20,24,.12));box-shadow:-24px 0 60px hsl(var(--ink,240 6% 10%) / .28)}
+  .ist311-panel[hidden],.ist311-scrim[hidden]{display:none}
+  .ist311-open .ist311-panel{transform:translateX(0)}
+  .ist311-open .ist311-scrim{opacity:1;pointer-events:auto}
+  .ist311-head{display:flex;align-items:center;gap:12px;padding:15px 15px 13px;border-bottom:1px solid var(--border,rgba(20,20,24,.12));
+    font-family:var(--font-display,system-ui)}
+  .ist311-ring{width:34px;height:34px;flex:0 0 auto;border-radius:50%;border:3px solid hsl(var(--gold,48 100% 51%));display:grid;place-items:center;
+    font-weight:800;font-size:11px;color:hsl(var(--ink,240 6% 10%));background:var(--surface-2,rgba(255,255,255,.86))}
+  .ist311-title{font-weight:800;font-size:15px;color:hsl(var(--ink,240 6% 10%));line-height:1.15}
+  .ist311-sub{font-size:11.5px;color:var(--muted-foreground,#5A5A62);font-family:var(--font-mono,monospace);letter-spacing:.01em;margin-top:1px}
+  .ist311-x{margin-left:auto;width:34px;height:34px;border:0;border-radius:var(--radius-sm,8px);cursor:pointer;background:hsl(var(--ink,240 6% 10%) / .06);
+    color:hsl(var(--ink,240 6% 10%));font-size:21px;line-height:1;display:grid;place-items:center;transition:background var(--dur-instant,120ms)}
+  .ist311-x:hover{background:hsl(var(--ink,240 6% 10%) / .13)}
+  .ist311-x:focus-visible{outline:3px solid var(--ring,rgba(196,158,0,.55));outline-offset:2px}
+  .ist311-body{flex:1;min-height:0;position:relative;background:#fff}
+  .ist311-body iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+  .ist311-load{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;
+    color:var(--muted-foreground,#5A5A62);font-family:var(--font-mono,monospace);font-size:13px}
+  @media (prefers-reduced-motion:reduce){.ist311-fab,.ist311-panel,.ist311-scrim{transition:none}.ist311-fab .ist311-dot{animation:none}}
+</style>
+<button class="ist311-fab" type="button" id="ist311-fab" aria-haspopup="dialog" aria-expanded="false" aria-controls="ist311-panel">
+  <span class="ist311-dot" aria-hidden="true"></span>
+  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4.2 5.6A2.4 2.4 0 0 1 6.6 3.2h10.8A2.4 2.4 0 0 1 19.8 5.6v6.6a2.4 2.4 0 0 1-2.4 2.4H10l-4.1 3.3a.55.55 0 0 1-.9-.43V14.6a2.4 2.4 0 0 1-.6-1.6z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="9" cy="9" r="1" fill="currentColor"/><circle cx="12.4" cy="9" r="1" fill="currentColor"/><circle cx="15.8" cy="9" r="1" fill="currentColor"/></svg>
+  Ask the AI Tutor
+</button>
+<div class="ist311-scrim" id="ist311-scrim" hidden></div>
+<aside class="ist311-panel" id="ist311-panel" role="dialog" aria-modal="true" aria-label="IS 311 AI Tutor" hidden>
+  <div class="ist311-head">
+    <span class="ist311-ring" aria-hidden="true">311</span>
+    <div>
+      <div class="ist311-title">IS 311 AI Tutor</div>
+      <div class="ist311-sub">Module 2 &middot; ask about this lesson</div>
+    </div>
+    <button class="ist311-x" type="button" id="ist311-close" aria-label="Close AI Tutor">&times;</button>
+  </div>
+  <div class="ist311-body">
+    <div class="ist311-load" id="ist311-load">Loading the tutor&hellip;</div>
+    <iframe id="ist311-frame" title="IS 311 AI Tutor" data-src="https://www.playlab.ai/embedded/cmt33u8fa1jz7m50x1e9ayc7e" allow="clipboard-write" loading="lazy"></iframe>
+  </div>
+</aside>
+<script>
+(function(){
+  // b-roll capture guard: the capture fitter loads pages with ?cap=N and only
+  // hides sections inside <main>; a fixed pill would land in every frame.
+  if (new URLSearchParams(location.search).has('cap')) {
+    ['ist311-fab','ist311-panel','ist311-scrim'].forEach(function(id){
+      var n=document.getElementById(id); if(n&&n.parentNode){n.parentNode.removeChild(n);}
+    });
+    return;
+  }
+  var root=document.documentElement,
+      fab=document.getElementById('ist311-fab'),
+      panel=document.getElementById('ist311-panel'),
+      scrim=document.getElementById('ist311-scrim'),
+      closeBtn=document.getElementById('ist311-close'),
+      frame=document.getElementById('ist311-frame'),
+      load=document.getElementById('ist311-load'),
+      lastFocus=null, loaded=false;
+  function openPanel(){
+    if(!loaded){ loaded=true; frame.src=frame.getAttribute('data-src');
+      frame.addEventListener('load',function(){ load.style.display='none'; }); }
+    lastFocus=document.activeElement;
+    panel.hidden=false; scrim.hidden=false;
+    requestAnimationFrame(function(){ root.classList.add('ist311-open'); });
+    fab.setAttribute('aria-expanded','true');
+    closeBtn.focus();
+    document.addEventListener('keydown',onKey);
+  }
+  function closePanel(){
+    root.classList.remove('ist311-open');
+    fab.setAttribute('aria-expanded','false');
+    document.removeEventListener('keydown',onKey);
+    setTimeout(function(){ panel.hidden=true; scrim.hidden=true; },400);
+    if(lastFocus&&lastFocus.focus){lastFocus.focus();}else{fab.focus();}
+  }
+  function onKey(e){ if(e.key==='Escape'||e.key==='Esc'){ closePanel(); } }
+  fab.addEventListener('click',openPanel);
+  closeBtn.addEventListener('click',closePanel);
+  scrim.addEventListener('click',closePanel);
+})();
+</script>
+<!-- IS311_TUTOR_END -->
+</body>
+</html>

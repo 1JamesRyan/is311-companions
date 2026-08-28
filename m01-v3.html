@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>IS 311 · Module 01 · Video 3 — Systems Inside the Organization</title>
+<meta name="description" content="Interactive companion to UW Oshkosh IS 311 Module 1, Video 3: run the input-process-output loop, classify single- vs multi-user software, ripple an address change through a siloed org vs an enterprise system, and try the keys to the locked rooms of role-based access." />
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="_system/theme.css" />
+<link rel="stylesheet" href="_system/components.css" />
+
+<style>
+/* Page-specific styling only — everything else comes from _system. */
+
+.hero { padding: clamp(96px, 14vh, 150px) 0 clamp(50px, 7vh, 80px); }
+.hero h1 { font-size: var(--fs-4xl); line-height: .98; max-width: 16ch; margin: .6rem 0 1rem; }
+.hero p.lede { font-size: var(--fs-lg); color: var(--muted-foreground); max-width: 48ch; margin-bottom: var(--sp-6); }
+
+.case-file__setup { font-size: var(--fs-xl); font-weight: 600; margin: var(--sp-3) 0 var(--sp-2); max-width: 48ch; letter-spacing: -.01em; }
+.thread-note { border-left: 3px solid var(--primary-deep); background: hsl(var(--gold) / .06); padding: var(--sp-3) var(--sp-4); border-radius: 0 var(--radius) var(--radius) 0; font-size: var(--fs-sm); color: var(--muted-foreground); opacity: 0; max-height: 0; overflow: hidden; margin-top: 0; transition: opacity var(--dur-base), max-height var(--dur-base) var(--ease-out), margin-top var(--dur-base); }
+.thread-note.is-shown { opacity: 1; max-height: 220px; margin-top: var(--sp-5); }
+.thread-note .thread-tag { display: block; font-family: var(--font-mono); font-size: .62rem; letter-spacing: .14em; text-transform: uppercase; color: var(--primary-deep); margin-bottom: 4px; }
+.predict-row { display: flex; gap: var(--sp-3); margin: var(--sp-4) 0; flex-wrap: wrap; }
+.predict-row .btn[aria-pressed="true"] { background: var(--primary); border-color: hsl(var(--gold-deep)); }
+
+/* ---- Act 1: input-process-output engine ---- */
+.ipo { display: grid; grid-template-columns: 1fr auto 1fr auto 1.1fr; gap: var(--sp-3); align-items: stretch; margin-top: var(--sp-4); }
+@media (max-width: 860px) { .ipo { grid-template-columns: 1fr; } .ipo__arrow { transform: rotate(90deg); justify-self: center; } }
+.ipo__panel { border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface-1); padding: var(--sp-4); }
+.ipo__panel h3 { font-size: var(--fs-base); margin-bottom: 2px; }
+.ipo__panel .sub { font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .1em; text-transform: uppercase; color: var(--muted-foreground); display: block; margin-bottom: var(--sp-3); }
+.ipo__arrow { align-self: center; font-size: var(--fs-xl); color: var(--subtle-foreground); }
+.ipo-chips { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.ipo-chip { font-family: var(--font-mono); font-size: var(--fs-xs); font-weight: 600; background: var(--surface-1-solid); border: 1px solid var(--border); border-radius: var(--radius-full); padding: 6px 12px; transition: opacity var(--dur-slow) var(--ease-out), transform var(--dur-slow) var(--ease-out); }
+.ipo.is-running .ipo-chip { opacity: .25; transform: translateX(14px); }
+.ipo__process { border-style: dashed; }
+.ipo__process .verbs { display: flex; flex-direction: column; gap: var(--sp-2); font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--muted-foreground); }
+.ipo__process .verbs span { opacity: .4; transition: opacity var(--dur-fast), color var(--dur-fast); }
+.ipo__process .verbs span.is-on { opacity: 1; color: var(--primary-deep); font-weight: 600; }
+.ipo-report { border: 1px dashed var(--border); border-radius: var(--radius); padding: var(--sp-4); min-height: 130px; display: flex; flex-direction: column; gap: 6px; justify-content: center; color: var(--subtle-foreground); font-size: var(--fs-sm); transition: border-color var(--dur-base), background var(--dur-base); }
+.ipo-report.is-out { border-style: solid; border-color: var(--success-bd); background: var(--success-bg); color: var(--foreground); }
+.ipo-report .rpt-title { font-weight: 800; font-size: var(--fs-base); }
+.ipo-report .rpt-line { font-family: var(--font-mono); font-size: var(--fs-xs); }
+.ipo-report .rpt-line b { color: var(--success-fg); }
+
+/* ---- Act 2: single vs multi deck ---- */
+.sw-deck { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--sp-4); }
+@media (max-width: 780px) { .sw-deck { grid-template-columns: 1fr; } }
+.sw-card h3 { font-size: var(--fs-base); }
+.sw-card .hint { font-size: var(--fs-xs); color: var(--muted-foreground); margin: 2px 0 var(--sp-3); }
+.sw-card .row { display: flex; gap: var(--sp-2); }
+.sw-card.is-solved .btn { pointer-events: none; opacity: .55; }
+.sw-card.is-solved .btn[data-good="1"] { opacity: 1; border-color: var(--success-fg); background: var(--success-bg); color: var(--success-fg); }
+
+/* ---- Act 3: two maps ---- */
+.map-stage { margin-top: var(--sp-4); }
+.map { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-4); position: relative; padding: var(--sp-4) 0; }
+.map--ent { grid-template-rows: auto auto; }
+.map__db-row { grid-column: 1 / -1; display: flex; justify-content: center; }
+.dept { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-1-solid); padding: var(--sp-3) var(--sp-4); text-align: center; }
+.dept h4 { margin: 0 0 4px; font-size: var(--fs-sm); }
+.dept .addr { font-family: var(--font-mono); font-size: var(--fs-2xs); padding: 5px 8px; border-radius: var(--radius-sm); background: hsl(var(--ink) / .05); border: 1px solid var(--border-soft); transition: background var(--dur-base), border-color var(--dur-base), color var(--dur-base); }
+.dept .addr[data-state="new"] { background: var(--success-bg); border-color: var(--success-bd); color: var(--success-fg); font-weight: 600; }
+.dept .addr[data-state="old"] { background: var(--danger-bg); border-color: var(--danger-bd); color: var(--danger-fg); text-decoration: line-through; }
+.dept .db-tag { display: inline-block; margin-top: 6px; font-family: var(--font-mono); font-size: .6rem; letter-spacing: .1em; text-transform: uppercase; color: var(--muted-foreground); }
+.shared-db { border: 2px solid var(--primary-deep); border-radius: var(--radius-lg); background: hsl(var(--gold) / .08); padding: var(--sp-3) var(--sp-6); text-align: center; font-family: var(--font-mono); font-size: var(--fs-xs); font-weight: 600; }
+.shared-db .addr { display: block; margin-top: 4px; font-weight: 400; }
+.map-controls { display: flex; align-items: center; gap: var(--sp-3); flex-wrap: wrap; margin-top: var(--sp-2); }
+
+/* ---- Act 4: locked rooms ---- */
+.rooms { display: grid; grid-template-columns: auto 1fr; gap: clamp(20px, 3vw, 44px); align-items: start; }
+@media (max-width: 780px) { .rooms { grid-template-columns: 1fr; } }
+.rooms__roles { display: flex; flex-direction: column; gap: var(--sp-2); }
+.role-btn { text-align: left; font: inherit; font-weight: 700; font-size: var(--fs-sm); color: var(--foreground); background: var(--surface-1-solid); border: 1px solid var(--border); border-radius: var(--radius); padding: var(--sp-3) var(--sp-5); cursor: pointer; min-width: 190px; transition: border-color var(--dur-fast), background var(--dur-fast); }
+.role-btn span { display: block; font-weight: 400; font-size: var(--fs-2xs); font-family: var(--font-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted-foreground); margin-top: 2px; }
+.role-btn[aria-pressed="true"] { border-color: var(--primary-deep); background: hsl(var(--gold) / .1); }
+.record-card { max-width: 560px; }
+.record-card .rec-head { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-3); margin-bottom: var(--sp-3); }
+.record-card .rec-head h3 { font-size: var(--fs-lg); }
+.perm-row { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); padding: var(--sp-3) 0; border-bottom: 1px solid var(--border-soft); }
+.perm-row:last-of-type { border-bottom: none; }
+.perm-row .what { font-size: var(--fs-sm); }
+.perm-row .what b { display: block; }
+.perm-row .what span { color: var(--muted-foreground); font-family: var(--font-mono); font-size: var(--fs-2xs); }
+.lock-tag { font-family: var(--font-mono); font-size: .62rem; letter-spacing: .1em; text-transform: uppercase; padding: 3px 9px; border-radius: var(--radius-full); border: 1px solid var(--border); }
+.lock-tag[data-ok="true"] { color: var(--success-fg); border-color: var(--success-bd); background: var(--success-bg); }
+.lock-tag[data-ok="false"] { color: var(--danger-fg); border-color: var(--danger-bd); background: var(--danger-bg); }
+@keyframes rec-shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-5px)} 75%{transform:translateX(5px)} }
+.record-card.is-denied { animation: rec-shake 300ms var(--ease-out) 1; }
+
+.closer { text-align: center; padding: clamp(50px, 8vh, 90px) 0 clamp(80px, 10vh, 120px); }
+.closer h2 { font-size: var(--fs-3xl); max-width: 22ch; margin: 0 auto var(--sp-3); }
+.closer p { color: var(--muted-foreground); max-width: 52ch; margin: 0 auto; }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="site-header__inner">
+    <a class="brand" href="#top"><span class="brand-ring" aria-hidden="true"></span>IS 311 <span class="brand-label">&middot; UW Oshkosh</span></a>
+    <div class="cluster">
+      <span class="badge">Module 1 &middot; Video 3 of 5</span>
+      <span class="badge" data-tone="danger" id="caseBadge">Case open &middot; exhibit B missing</span>
+    </div>
+  </div>
+  <div class="header-progress" id="progress"></div>
+</header>
+
+<main id="top">
+
+<section class="hero">
+  <div class="wrap">
+    <span class="kicker">Case file &middot; the trail</span>
+    <h1>Where did the wisdom get stuck?</h1>
+    <p class="lede">The advising system's number climbed all the way to a decision — and went nowhere. The suspect this time isn't a person. It's the shape of the organization itself.</p>
+  </div>
+</section>
+
+<section id="the-stall">
+  <div class="wrap">
+    <div class="stage stage--pad" data-reveal>
+      <span class="badge" data-tone="danger">The detail held back</span>
+      <p class="case-file__setup">The advising system wasn't the only system on campus. The registrar ran one. Financial aid ran another. Half the departments kept their own spreadsheets on the side.</p>
+      <p class="text-muted">Same students &mdash; four different versions of the truth about them. To see why that kills a decision, you first have to see how any system actually runs. It's the same simple loop, everywhere.</p>
+    </div>
+  </div>
+</section>
+
+<section id="act1">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Act 1 &middot; The loop</span>
+      <h2>Five scattered facts walk into a machine. Where is the value added?</h2>
+      <p>Every information system &mdash; manual or digital, hospital or bank or university &mdash; runs the same three steps: input, process, output. Commit to a guess first, then run the loop.</p>
+    </div>
+    <div class="stage stage--pad stage--live" data-reveal>
+      <div class="predict-row" role="group" aria-label="Where is the value added?">
+        <button class="btn" data-size="lg" data-ipo-guess="input" data-why="Raw facts are nearly free — the pile was sitting right there, and it told you nothing. Value isn't collected; it's added.">At input &mdash; the data itself</button>
+        <button class="btn" data-size="lg" data-ipo-guess="process" data-good="1">In the middle &mdash; the transform</button>
+        <button class="btn" data-size="lg" data-ipo-guess="output" data-why="The report is where the value shows UP, not where it's added — by the time anything is displayed, the analyzing, combining, and formatting is already done.">At output &mdash; the report</button>
+      </div>
+      <div class="ipo" id="ipo">
+        <div class="ipo__panel">
+          <h3>Input</h3><span class="sub">raw data &middot; no meaning yet</span>
+          <div class="ipo-chips">
+            <span class="ipo-chip">47</span>
+            <span class="ipo-chip">quarter 3</span>
+            <span class="ipo-chip">$1,200</span>
+            <span class="ipo-chip">region: fox valley</span>
+            <span class="ipo-chip">88%</span>
+          </div>
+        </div>
+        <span class="ipo__arrow" aria-hidden="true">&rarr;</span>
+        <div class="ipo__panel ipo__process">
+          <h3>Process</h3><span class="sub">the transform step</span>
+          <div class="verbs" id="ipoVerbs">
+            <span>analyze&hellip;</span>
+            <span>combine&hellip;</span>
+            <span>format&hellip;</span>
+          </div>
+        </div>
+        <span class="ipo__arrow" aria-hidden="true">&rarr;</span>
+        <div class="ipo__panel">
+          <h3>Output</h3><span class="sub">the information product</span>
+          <div class="ipo-report" id="ipoReport">
+            <span>Run the loop to produce the report&hellip;</span>
+          </div>
+        </div>
+      </div>
+      <div class="map-controls">
+        <button class="btn" data-variant="primary" id="ipoRun" disabled>Run the loop &#9654;</button>
+        <span class="text-subtle mono" style="font-size:var(--fs-2xs)" id="ipoHint">Commit to a guess first.</span>
+      </div>
+      <div class="feedback" id="ipoVerdict" role="status"></div>
+    </div>
+    <div class="thread-note" id="thread1"><span class="thread-tag">&#8618; the case</span>The advising system ran this loop flawlessly: student records in, patterns found, at-risk flags out. The loop was never the problem &mdash; which is exactly what makes the stall interesting.</div>
+  </div>
+</section>
+
+<section id="act2">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Act 2 &middot; Who else is in here?</span>
+      <h2>Does your change become everyone's reality?</h2>
+      <p>That single question splits all software in two: a private workspace, or a shared space with one common record. Classify each of these &mdash; the test is the ripple.</p>
+    </div>
+    <div class="sw-deck" data-reveal>
+      <div class="card card--pad sw-card" data-kind="single">
+        <h3>Web browser</h3>
+        <p class="hint">You reorganize your bookmarks.</p>
+        <div class="row" role="group" aria-label="Classify this software">
+          <button class="btn" data-pick="single" data-good="1">Single-user</button>
+          <button class="btn" data-pick="multi" data-why="Your bookmarks and tabs live with you. Close the laptop and nobody else's browser moved an inch — a private workspace. Single-user.">Multi-user</button>
+        </div>
+        <div class="feedback" role="status"></div>
+      </div>
+      <div class="card card--pad sw-card" data-kind="multi">
+        <h3>Email</h3>
+        <p class="hint">You hit send on a message.</p>
+        <div class="row" role="group" aria-label="Classify this software">
+          <button class="btn" data-pick="single" data-why="Hit send and it becomes someone else's reality — the system keeps one common record of the thread that every inbox reflects. Shared space: multi-user.">Single-user</button>
+          <button class="btn" data-pick="multi" data-good="1">Multi-user</button>
+        </div>
+        <div class="feedback" role="status"></div>
+      </div>
+      <div class="card card--pad sw-card" data-kind="single">
+        <h3>Local photo editor</h3>
+        <p class="hint">You crop a photo on your laptop.</p>
+        <div class="row" role="group" aria-label="Classify this software">
+          <button class="btn" data-pick="single" data-good="1">Single-user</button>
+          <button class="btn" data-pick="multi" data-why="Your crop changes your file on your disk. Nobody else's copy of anything moves. The data lives with you — single-user.">Multi-user</button>
+        </div>
+        <div class="feedback" role="status"></div>
+      </div>
+      <div class="card card--pad sw-card" data-kind="multi">
+        <h3>E R P system</h3>
+        <p class="hint">You post an inventory adjustment.</p>
+        <div class="row" role="group" aria-label="Classify this software">
+          <button class="btn" data-pick="single" data-why="An ERP keeps one common record for the whole company. Your posting is instantly everyone's posting — purchasing, finance, the warehouse. The definition of multi-user.">Single-user</button>
+          <button class="btn" data-pick="multi" data-good="1">Multi-user</button>
+        </div>
+        <div class="feedback" role="status"></div>
+      </div>
+      <div class="card card--pad sw-card" data-kind="multi">
+        <h3>Shared calendar</h3>
+        <p class="hint">You drag Tuesday's meeting to 3pm.</p>
+        <div class="row" role="group" aria-label="Classify this software">
+          <button class="btn" data-pick="single" data-why="Move the meeting and everyone's Tuesday changes with it — one shared record of the event, many people's reality. Multi-user.">Single-user</button>
+          <button class="btn" data-pick="multi" data-good="1">Multi-user</button>
+        </div>
+        <div class="feedback" role="status"></div>
+      </div>
+      <div class="card card--pad sw-card" data-kind="multi">
+        <h3>Bank account system</h3>
+        <p class="hint">You deposit a check at an ATM.</p>
+        <div class="row" role="group" aria-label="Classify this software">
+          <button class="btn" data-pick="single" data-why="Your deposit updates the one balance that every teller, app, and ATM sees. One common record — your change is everyone's. Multi-user.">Single-user</button>
+          <button class="btn" data-pick="multi" data-good="1">Multi-user</button>
+        </div>
+        <div class="feedback" role="status"></div>
+      </div>
+    </div>
+    <div class="feedback" data-tone="success" id="swPayoff" role="status">Six for six. That's the whole distinction: <strong>does your change stay local, or propagate to everyone?</strong> Hold onto the ripple test &mdash; it's about to decide whether an organization thrives or quietly falls apart.</div>
+  </div>
+</section>
+
+<section id="act3">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Act 3 &middot; Exhibit B: two maps</span>
+      <h2>One customer moves. What happens to the truth?</h2>
+      <p>Northwind Company moves from 415 Main St to 982 Harbor Rd, and someone in Sales updates it. Predict what Accounting's next invoice shows &mdash; then run the change through both maps.</p>
+    </div>
+    <div class="stage stage--pad stage--live" data-reveal>
+      <div class="predict-row" role="group" aria-label="In the siloed org, what does Accounting's next invoice show?">
+        <button class="btn" data-map-guess="sync" data-why="Sync through what? In a siloed org each functional area runs its OWN separate software with its own copy of the customer. There is no shared anything for the new address to travel across — it's trapped inside Sales.">The new address &mdash; it syncs over</button>
+        <button class="btn" data-map-guess="old" data-good="1">The old address</button>
+        <button class="btn" data-map-guess="error" data-why="Nothing errors — that's what makes silos quietly dangerous. Each department's system happily serves its own version of the truth, and the numbers simply never reconcile.">An error flag</button>
+      </div>
+      <div class="map-stage">
+        <div role="tablist" class="tablist" aria-label="Choose a map">
+          <button class="tab" role="tab" id="tabSilo" aria-controls="mapSilo" aria-selected="true">Map 1 &middot; Functional silos</button>
+          <button class="tab" role="tab" id="tabEnt" aria-controls="mapEnt" aria-selected="false">Map 2 &middot; Enterprise system</button>
+        </div>
+        <div class="tabpanel" id="mapSilo" role="tabpanel" aria-labelledby="tabSilo">
+          <div class="map" id="siloMap">
+            <div class="dept"><h4>Sales</h4><div class="addr" data-role="silo-sales">415 Main St</div><span class="db-tag">own software &middot; own data</span></div>
+            <div class="dept"><h4>Accounting</h4><div class="addr" data-role="silo-acct">415 Main St</div><span class="db-tag">own software &middot; own data</span></div>
+            <div class="dept"><h4>Marketing</h4><div class="addr" data-role="silo-mkt">415 Main St</div><span class="db-tag">own software &middot; own data</span></div>
+          </div>
+          <div class="map-controls">
+            <button class="btn" data-variant="primary" id="runSilo" disabled>Sales updates the address &#9654;</button>
+            <span class="text-subtle mono" style="font-size:var(--fs-2xs)" id="siloHint">Predict first.</span>
+          </div>
+          <div class="feedback" id="siloVerdict" role="status"></div>
+        </div>
+        <div class="tabpanel" id="mapEnt" role="tabpanel" aria-labelledby="tabEnt" hidden>
+          <div class="map map--ent">
+            <div class="dept"><h4>Sales</h4><div class="addr" data-role="ent-sales">415 Main St</div><span class="db-tag">reads shared db</span></div>
+            <div class="dept"><h4>Accounting</h4><div class="addr" data-role="ent-acct">415 Main St</div><span class="db-tag">reads shared db</span></div>
+            <div class="dept"><h4>Marketing</h4><div class="addr" data-role="ent-mkt">415 Main St</div><span class="db-tag">reads shared db</span></div>
+            <div class="map__db-row"><div class="shared-db" id="sharedDb">ONE SHARED DATABASE<span class="addr" id="entDbAddr">Northwind &middot; 415 Main St</span></div></div>
+          </div>
+          <div class="map-controls">
+            <button class="btn" data-variant="primary" id="runEnt" disabled>Sales updates the address &#9654;</button>
+            <span class="text-subtle mono" style="font-size:var(--fs-2xs)">One update &middot; everyone's truth</span>
+          </div>
+          <div class="feedback" id="entVerdict" role="status"></div>
+        </div>
+      </div>
+    </div>
+    <div class="thread-note" id="thread3"><span class="thread-tag">&#8618; the case</span>Exhibit B, filed: two maps of the same campus. The $2M advising system <em>was</em> map 2 &mdash; one shared database for the whole university. But most advisors stayed in their departmental spreadsheets, so the silos never came down. The single source of truth existed; the campus kept living in map 1.</div>
+  </div>
+</section>
+
+<section id="act4">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Act 4 &middot; Locked rooms</span>
+      <h2>One shared truth &mdash; so can Marketing edit it?</h2>
+      <p>Sharing data doesn't mean everyone can do everything. Pick a role, then try the door: the same record, three different sets of keys.</p>
+    </div>
+    <div class="stage stage--pad rooms" data-reveal>
+      <div class="rooms__roles" role="group" aria-label="Choose your role">
+        <button class="role-btn" data-role="sales" aria-pressed="true">Sales<span>account owner</span></button>
+        <button class="role-btn" data-role="acct" aria-pressed="false">Accounting<span>invoices &amp; billing</span></button>
+        <button class="role-btn" data-role="mkt" aria-pressed="false">Marketing<span>campaigns</span></button>
+      </div>
+      <div class="card card--solid card--pad record-card" id="recordCard">
+        <div class="rec-head">
+          <h3>Customer record &middot; Northwind Co.</h3>
+          <span class="badge" data-tone="primary">shared db</span>
+        </div>
+        <div class="perm-row">
+          <div class="what"><b>Read the record</b><span>address &middot; orders &middot; balance</span></div>
+          <span class="lock-tag" id="readTag" data-ok="true">read &middot; open</span>
+        </div>
+        <div class="perm-row">
+          <div class="what"><b>Edit the address</b><span>currently: 982 Harbor Rd</span></div>
+          <span class="lock-tag" id="editTag" data-ok="true">edit &middot; open</span>
+        </div>
+        <div class="map-controls">
+          <button class="btn" data-variant="primary" id="tryEdit">Try to edit the address</button>
+        </div>
+        <div class="feedback" id="roomVerdict" role="status"></div>
+      </div>
+    </div>
+    <div class="thread-note" id="thread4"><span class="thread-tag">&#8618; the goal, delivered</span>Everyone works from the same shared truth; each role sees and touches only what the job requires. That's the whole course's goal in practice: <strong>the right information, to the right person, at the right time.</strong></div>
+  </div>
+</section>
+
+<section id="recall">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Before you go &middot; the video in one breath</span>
+      <h2>Say each answer out loud. Then check.</h2>
+      <p>Four lines, in the video's own words. If one stalls, that's the act to replay.</p>
+    </div>
+    <ol class="recall" id="recallList" data-reveal>
+      <li>
+        <button type="button"><span class="recall__q">Every information system, manual or digital, runs the same loop:&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;<strong>input, process, output</strong> — and the value is added in the middle: analyze, combine, format. Hospital, bank, factory, university: <strong>all</strong> information systems follow this pattern, regardless of industry or technology.</div>
+      </li>
+      <li>
+        <button type="button"><span class="recall__q">The single-user vs multi-user test is&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;<strong>the ripple</strong>: does your change stay local (private workspace), or become everyone's reality because the system keeps <strong>one common record</strong>? Browser and photo editor stay local; email, ERP, shared calendar, and the bank's system ripple.</div>
+      </li>
+      <li>
+        <button type="button"><span class="recall__q">Functional silos happen when&hellip; and the cure is&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;every department runs its <strong>own functional-area software</strong> and holds a different truth. The cure is the <strong>enterprise system</strong>: one shared database, one <strong>single source of truth</strong> — a phrase you must be able to define and defend.</div>
+      </li>
+      <li>
+        <button type="button"><span class="recall__q">One shared truth doesn't mean everyone edits it, because&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;enterprise systems use <strong>role-based access</strong> — a house with locked rooms. Everyone reads the same record; only the right role holds the edit key. That's the course's goal in practice: <strong>right information, right person, right time</strong>.</div>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section class="closer">
+  <div class="wrap">
+    <h2 id="closerTitle">Two maps are still waiting upstairs.</h2>
+    <p id="closerText">Run the address change through both maps to file Exhibit B — then take the one-breath recap with you. Next video, the sharpest question in the case lands on you: whose job was it to make the campus actually move?</p>
+  </div>
+</section>
+
+</main>
+
+<script src="_system/interactions.js"></script>
+<script>
+(function(){
+  "use strict";
+  IS311.reveal("[data-reveal]");
+
+  var progress = document.getElementById("progress");
+  document.addEventListener("scroll", function(){
+    var h = document.documentElement;
+    progress.style.width = (h.scrollTop / (h.scrollHeight - h.clientHeight) * 100) + "%";
+  }, { passive: true });
+
+  /* ---------------- Act 1: IPO engine ---------------- */
+  var ipoGuessBtns = document.querySelectorAll("[data-ipo-guess]");
+  var ipoRun = document.getElementById("ipoRun");
+  var ipoHint = document.getElementById("ipoHint");
+  var ipoVerdict = document.getElementById("ipoVerdict");
+  var ipoGuess = null, ipoDone = false;
+
+  ipoGuessBtns.forEach(function(btn){
+    btn.addEventListener("click", function(){
+      ipoGuessBtns.forEach(function(b){ b.setAttribute("aria-pressed", "false"); });
+      btn.setAttribute("aria-pressed", "true");
+      if (!ipoDone) ipoGuess = btn;
+      ipoRun.disabled = false;
+      ipoHint.textContent = "Locked in. Now run it.";
+      IS311.announce("Guess locked. Run the loop to check it.");
+    });
+  });
+
+  ipoRun.addEventListener("click", function(){
+    var ipo = document.getElementById("ipo");
+    var verbs = document.getElementById("ipoVerbs").querySelectorAll("span");
+    var report = document.getElementById("ipoReport");
+    var step = IS311.reduceMotion ? 0 : 520;
+    ipoRun.disabled = true;
+    ipo.classList.add("is-running");
+    verbs.forEach(function(v, i){
+      window.setTimeout(function(){
+        verbs.forEach(function(x){ x.classList.remove("is-on"); });
+        v.classList.add("is-on");
+      }, step * (i + 1));
+    });
+    window.setTimeout(function(){
+      report.classList.add("is-out");
+      report.innerHTML = '<span class="rpt-title">Quarter 3 Sales Report</span>' +
+        '<span class="rpt-line">Region: <b>Fox Valley</b></span>' +
+        '<span class="rpt-line">Units sold: <b>47</b> &middot; Revenue: <b>$1,200</b></span>' +
+        '<span class="rpt-line">Progress to goal: <b>88%</b></span>';
+      var correct = ipoGuess && ipoGuess.getAttribute("data-good") === "1";
+      ipoVerdict.setAttribute("data-tone", correct ? "success" : "danger");
+      ipoVerdict.innerHTML = (correct
+        ? "You called it. Raw facts went in, a usable product came out — and <strong>the middle step is where all the value was added</strong>: analyze, combine, format."
+        : ipoGuess.getAttribute("data-why") + " The value was added in the middle — <strong>the process step</strong>: analyze, combine, format.")
+        + " And this pattern is universal: hospital, bank, factory, university — <strong>all information systems follow input, process, output, regardless of industry or technology.</strong>";
+      ipoVerdict.classList.add("is-shown");
+      document.getElementById("thread1").classList.add("is-shown");
+      ipoDone = true;
+      ipoRun.disabled = false;
+      ipoRun.textContent = "Run it again ↺";
+      ipo.classList.remove("is-running");
+      IS311.announce("The loop produced the quarter three sales report. The value is added in the process step.");
+    }, step * 4);
+  });
+
+  /* ---------------- Act 2: single vs multi deck ---------------- */
+  var swCards = Array.prototype.slice.call(document.querySelectorAll(".sw-card"));
+  var swSolved = 0;
+  swCards.forEach(function(cardEl){
+    var fb = cardEl.querySelector(".feedback");
+    cardEl.querySelectorAll(".btn").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        if (btn.getAttribute("data-good") === "1") {
+          if (!cardEl.classList.contains("is-solved")) { cardEl.classList.add("is-solved"); swSolved++; }
+          fb.setAttribute("data-tone", "success");
+          fb.textContent = cardEl.getAttribute("data-kind") === "single"
+            ? "Single-user: your change stays with you. Nobody else's copy moves."
+            : "Multi-user: one common record — your change ripples out to everyone.";
+          fb.classList.add("is-shown");
+          IS311.announce("Correct. " + fb.textContent);
+          if (swSolved === swCards.length) {
+            document.getElementById("swPayoff").classList.add("is-shown");
+            IS311.announce("All six classified. The test is whether your change propagates to everyone.");
+          }
+        } else {
+          fb.setAttribute("data-tone", "danger");
+          fb.textContent = btn.getAttribute("data-why");
+          fb.classList.add("is-shown");
+          IS311.announce("Not quite. " + btn.getAttribute("data-why"));
+        }
+      });
+    });
+  });
+
+  /* ---------------- Act 3: two maps ---------------- */
+  IS311.tabs(document.getElementById("act3"));
+  var mapGuessBtns = document.querySelectorAll("[data-map-guess]");
+  var runSilo = document.getElementById("runSilo"), runEnt = document.getElementById("runEnt");
+  var mapGuess = null, siloRan = false, entRan = false, exhibitFiled = false;
+  var NEW_ADDR = "982 Harbor Rd";
+
+  mapGuessBtns.forEach(function(btn){
+    btn.addEventListener("click", function(){
+      mapGuessBtns.forEach(function(b){ b.setAttribute("aria-pressed", "false"); });
+      btn.setAttribute("aria-pressed", "true");
+      if (!siloRan) mapGuess = btn;
+      runSilo.disabled = false; runEnt.disabled = false;
+      document.getElementById("siloHint").textContent = "Locked in. Run the update.";
+      IS311.announce("Prediction locked. Run the address change in either map.");
+    });
+  });
+
+  function setAddr(role, state){
+    var el = document.querySelector('[data-role="' + role + '"]');
+    el.textContent = state === "new" ? NEW_ADDR : "415 Main St";
+    el.setAttribute("data-state", state);
+  }
+
+  runSilo.addEventListener("click", function(){
+    var step = IS311.reduceMotion ? 0 : 600;
+    setAddr("silo-sales", "new");
+    window.setTimeout(function(){ setAddr("silo-acct", "old"); setAddr("silo-mkt", "old"); }, step);
+    window.setTimeout(function(){
+      var correct = mapGuess && mapGuess.getAttribute("data-good") === "1";
+      var v = document.getElementById("siloVerdict");
+      v.setAttribute("data-tone", correct ? "success" : "danger");
+      v.innerHTML = (correct
+        ? "Exactly — <strong>the old address.</strong> "
+        : mapGuess.getAttribute("data-why") + " ")
+        + "The new address is trapped inside Sales' functional-area software. Accounting invoices 415 Main St; Marketing mails 415 Main St. Everyone now holds a different version of the truth, and the numbers never reconcile. That's <strong>functional silos.</strong> Now run the same change in map 2.";
+      v.classList.add("is-shown");
+      siloRan = true;
+      maybeFile();
+      IS311.announce("In the siloed map, only Sales shows the new address. Accounting and Marketing keep the old one.");
+    }, step * 2);
+  });
+
+  runEnt.addEventListener("click", function(){
+    var step = IS311.reduceMotion ? 0 : 600;
+    var db = document.getElementById("sharedDb");
+    document.getElementById("entDbAddr").textContent = "Northwind · " + NEW_ADDR;
+    IS311.pulseOnce(db);
+    window.setTimeout(function(){ setAddr("ent-sales", "new"); setAddr("ent-acct", "new"); setAddr("ent-mkt", "new"); }, step);
+    window.setTimeout(function(){
+      var v = document.getElementById("entVerdict");
+      v.setAttribute("data-tone", "success");
+      v.innerHTML = "One update to the shared database and it is instantly <strong>everyone's truth</strong> — Accounting sees it, Marketing sees it. One shared database means <strong>one single source of truth</strong>. That phrase is the payoff of the enterprise system, and it is the cure for silos.";
+      v.classList.add("is-shown");
+      entRan = true;
+      maybeFile();
+      IS311.announce("In the enterprise map, all three departments update instantly. Single source of truth.");
+    }, step * 2);
+  });
+
+  function maybeFile(){
+    if (siloRan && entRan && !exhibitFiled) {
+      exhibitFiled = true;
+      var badge = document.getElementById("caseBadge");
+      badge.textContent = "Exhibit B filed · two maps";
+      badge.setAttribute("data-tone", "success");
+      IS311.pulseOnce(badge);
+      document.getElementById("thread3").classList.add("is-shown");
+      document.getElementById("closerTitle").textContent = "The university bought map 2 — and kept living in map 1.";
+      document.getElementById("closerText").textContent = "Every system runs input, process, output. Your change either stays local or becomes everyone's. And an organization either traps its truth in silos or shares one database. Which leaves the sharpest question in the case: whose job was it to make the campus actually move? Next video, that lands on you.";
+      IS311.announce("Exhibit B filed: two maps of the same organization.");
+    }
+  }
+
+  /* ---------------- Act 4: locked rooms ---------------- */
+  var roleBtns = Array.prototype.slice.call(document.querySelectorAll(".role-btn"));
+  var perms = {
+    sales: { read: true, edit: true, name: "Sales" },
+    acct:  { read: true, edit: false, name: "Accounting" },
+    mkt:   { read: true, edit: false, name: "Marketing" }
+  };
+  var currentRole = "sales";
+  var editTag = document.getElementById("editTag");
+  var recordCard = document.getElementById("recordCard");
+  var roomVerdict = document.getElementById("roomVerdict");
+
+  function renderRole(){
+    var p = perms[currentRole];
+    editTag.setAttribute("data-ok", String(p.edit));
+    editTag.textContent = p.edit ? "edit · open" : "edit · locked";
+    roomVerdict.classList.remove("is-shown");
+  }
+  roleBtns.forEach(function(btn){
+    btn.addEventListener("click", function(){
+      roleBtns.forEach(function(b){ b.setAttribute("aria-pressed", String(b === btn)); });
+      currentRole = btn.getAttribute("data-role");
+      renderRole();
+      IS311.announce("Role: " + perms[currentRole].name + ". Edit is " + (perms[currentRole].edit ? "allowed." : "locked."));
+    });
+  });
+  document.getElementById("tryEdit").addEventListener("click", function(){
+    var p = perms[currentRole];
+    if (p.edit) {
+      roomVerdict.setAttribute("data-tone", "success");
+      roomVerdict.textContent = "Saved. And because this is one shared database, your edit just became everyone's truth — Accounting's next invoice and Marketing's next campaign both pick it up automatically.";
+      IS311.pulseOnce(recordCard);
+    } else {
+      recordCard.classList.remove("is-denied");
+      void recordCard.offsetWidth;
+      recordCard.classList.add("is-denied");
+      roomVerdict.setAttribute("data-tone", "danger");
+      roomVerdict.textContent = "Locked. " + p.name + " can read this record but only Sales holds the edit key. Same shared truth, different keys — each role touches only what the job requires.";
+    }
+    roomVerdict.classList.add("is-shown");
+    document.getElementById("thread4").classList.add("is-shown");
+    IS311.announce(roomVerdict.textContent);
+  });
+  renderRole();
+
+  /* ---------------- Recall: the video in one breath ---------------- */
+  IS311.recall(document.getElementById("recallList"));
+})();
+</script>
+<!-- IS311_TUTOR_START -->
+<style>
+  .ist311-fab{position:fixed;right:24px;bottom:24px;z-index:2147482000;display:inline-flex;align-items:center;gap:10px;
+    padding:12px 18px 12px 15px;border:0;cursor:pointer;border-radius:var(--radius-full,999px);
+    font-family:var(--font-display,system-ui);font-weight:700;font-size:15px;color:hsl(var(--ink,240 6% 10%));
+    background:linear-gradient(135deg,hsl(var(--gold,48 100% 51%)),hsl(var(--gold-deep,44 100% 44%)));
+    box-shadow:var(--shadow-lg,0 16px 40px -12px rgba(20,20,24,.22));
+    transition:transform var(--dur-fast,200ms) var(--ease-out,ease),box-shadow var(--dur-fast,200ms) var(--ease-out,ease)}
+  .ist311-fab:hover{transform:translateY(-2px);box-shadow:var(--shadow-lg),var(--shadow-gold,0 8px 24px -8px rgba(196,158,0,.45))}
+  .ist311-fab:focus-visible{outline:3px solid var(--ring,rgba(196,158,0,.55));outline-offset:3px}
+  .ist311-fab svg{width:22px;height:22px;display:block}
+  .ist311-fab .ist311-dot{width:9px;height:9px;border-radius:50%;background:hsl(var(--ink,240 6% 10%));animation:ist311pulse 2.6s infinite}
+  @keyframes ist311pulse{0%{box-shadow:0 0 0 0 hsl(var(--ink,240 6% 10%) / .45)}70%{box-shadow:0 0 0 10px transparent}100%{box-shadow:0 0 0 0 transparent}}
+  .ist311-scrim{position:fixed;inset:0;z-index:2147482050;background:hsl(var(--ink,240 6% 10%) / .34);
+    -webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity var(--dur-base,320ms)}
+  .ist311-panel{position:fixed;right:0;top:0;height:100dvh;height:100vh;width:min(440px,100vw);z-index:2147482100;
+    display:flex;flex-direction:column;transform:translateX(104%);transition:transform var(--dur-slow,520ms) var(--ease-out,ease);
+    background:hsl(var(--bone,42 45% 97%) / .88);-webkit-backdrop-filter:blur(22px) saturate(1.4);backdrop-filter:blur(22px) saturate(1.4);
+    border-left:1px solid var(--border,rgba(20,20,24,.12));box-shadow:-24px 0 60px hsl(var(--ink,240 6% 10%) / .28)}
+  .ist311-panel[hidden],.ist311-scrim[hidden]{display:none}
+  .ist311-open .ist311-panel{transform:translateX(0)}
+  .ist311-open .ist311-scrim{opacity:1;pointer-events:auto}
+  .ist311-head{display:flex;align-items:center;gap:12px;padding:15px 15px 13px;border-bottom:1px solid var(--border,rgba(20,20,24,.12));
+    font-family:var(--font-display,system-ui)}
+  .ist311-ring{width:34px;height:34px;flex:0 0 auto;border-radius:50%;border:3px solid hsl(var(--gold,48 100% 51%));display:grid;place-items:center;
+    font-weight:800;font-size:11px;color:hsl(var(--ink,240 6% 10%));background:var(--surface-2,rgba(255,255,255,.86))}
+  .ist311-title{font-weight:800;font-size:15px;color:hsl(var(--ink,240 6% 10%));line-height:1.15}
+  .ist311-sub{font-size:11.5px;color:var(--muted-foreground,#5A5A62);font-family:var(--font-mono,monospace);letter-spacing:.01em;margin-top:1px}
+  .ist311-x{margin-left:auto;width:34px;height:34px;border:0;border-radius:var(--radius-sm,8px);cursor:pointer;background:hsl(var(--ink,240 6% 10%) / .06);
+    color:hsl(var(--ink,240 6% 10%));font-size:21px;line-height:1;display:grid;place-items:center;transition:background var(--dur-instant,120ms)}
+  .ist311-x:hover{background:hsl(var(--ink,240 6% 10%) / .13)}
+  .ist311-x:focus-visible{outline:3px solid var(--ring,rgba(196,158,0,.55));outline-offset:2px}
+  .ist311-body{flex:1;min-height:0;position:relative;background:#fff}
+  .ist311-body iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+  .ist311-load{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;
+    color:var(--muted-foreground,#5A5A62);font-family:var(--font-mono,monospace);font-size:13px}
+  @media (prefers-reduced-motion:reduce){.ist311-fab,.ist311-panel,.ist311-scrim{transition:none}.ist311-fab .ist311-dot{animation:none}}
+</style>
+<button class="ist311-fab" type="button" id="ist311-fab" aria-haspopup="dialog" aria-expanded="false" aria-controls="ist311-panel">
+  <span class="ist311-dot" aria-hidden="true"></span>
+  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4.2 5.6A2.4 2.4 0 0 1 6.6 3.2h10.8A2.4 2.4 0 0 1 19.8 5.6v6.6a2.4 2.4 0 0 1-2.4 2.4H10l-4.1 3.3a.55.55 0 0 1-.9-.43V14.6a2.4 2.4 0 0 1-.6-1.6z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="9" cy="9" r="1" fill="currentColor"/><circle cx="12.4" cy="9" r="1" fill="currentColor"/><circle cx="15.8" cy="9" r="1" fill="currentColor"/></svg>
+  Ask the AI Tutor
+</button>
+<div class="ist311-scrim" id="ist311-scrim" hidden></div>
+<aside class="ist311-panel" id="ist311-panel" role="dialog" aria-modal="true" aria-label="IS 311 AI Tutor" hidden>
+  <div class="ist311-head">
+    <span class="ist311-ring" aria-hidden="true">311</span>
+    <div>
+      <div class="ist311-title">IS 311 AI Tutor</div>
+      <div class="ist311-sub">Module 1 &middot; ask about this lesson</div>
+    </div>
+    <button class="ist311-x" type="button" id="ist311-close" aria-label="Close AI Tutor">&times;</button>
+  </div>
+  <div class="ist311-body">
+    <div class="ist311-load" id="ist311-load">Loading the tutor&hellip;</div>
+    <iframe id="ist311-frame" title="IS 311 AI Tutor" data-src="https://www.playlab.ai/embedded/cmt33u8fa1jz7m50x1e9ayc7e" allow="clipboard-write" loading="lazy"></iframe>
+  </div>
+</aside>
+<script>
+(function(){
+  // b-roll capture guard: the capture fitter loads pages with ?cap=N and only
+  // hides sections inside <main>; a fixed pill would land in every frame.
+  if (new URLSearchParams(location.search).has('cap')) {
+    ['ist311-fab','ist311-panel','ist311-scrim'].forEach(function(id){
+      var n=document.getElementById(id); if(n&&n.parentNode){n.parentNode.removeChild(n);}
+    });
+    return;
+  }
+  var root=document.documentElement,
+      fab=document.getElementById('ist311-fab'),
+      panel=document.getElementById('ist311-panel'),
+      scrim=document.getElementById('ist311-scrim'),
+      closeBtn=document.getElementById('ist311-close'),
+      frame=document.getElementById('ist311-frame'),
+      load=document.getElementById('ist311-load'),
+      lastFocus=null, loaded=false;
+  function openPanel(){
+    if(!loaded){ loaded=true; frame.src=frame.getAttribute('data-src');
+      frame.addEventListener('load',function(){ load.style.display='none'; }); }
+    lastFocus=document.activeElement;
+    panel.hidden=false; scrim.hidden=false;
+    requestAnimationFrame(function(){ root.classList.add('ist311-open'); });
+    fab.setAttribute('aria-expanded','true');
+    closeBtn.focus();
+    document.addEventListener('keydown',onKey);
+  }
+  function closePanel(){
+    root.classList.remove('ist311-open');
+    fab.setAttribute('aria-expanded','false');
+    document.removeEventListener('keydown',onKey);
+    setTimeout(function(){ panel.hidden=true; scrim.hidden=true; },400);
+    if(lastFocus&&lastFocus.focus){lastFocus.focus();}else{fab.focus();}
+  }
+  function onKey(e){ if(e.key==='Escape'||e.key==='Esc'){ closePanel(); } }
+  fab.addEventListener('click',openPanel);
+  closeBtn.addEventListener('click',closePanel);
+  scrim.addEventListener('click',closePanel);
+})();
+</script>
+<!-- IS311_TUTOR_END -->
+</body>
+</html>

@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>IS 311 · Module 10 · Video 2 — The Internet: Nobody Owns It</title>
+<meta name="description" content="Interactive companion to UW Oshkosh IS 311 Module 10, Video 2: click every segment of one photo's route to find its owner, break a bus network vs a mesh, match the internet's rule-makers, and bend the network-effects curve." />
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="_system/theme.css" />
+<link rel="stylesheet" href="_system/components.css" />
+
+<style>
+/* Page-specific styling only. Namespace: rt- (m09 road-trip motif), v2- (this page). */
+
+.hero { padding: clamp(88px, 12vh, 140px) 0 clamp(44px, 6vh, 70px); }
+.hero h1 { font-size: var(--fs-4xl); line-height: .98; max-width: 16ch; margin: .6rem 0 1rem; }
+.hero p.lede { font-size: var(--fs-lg); color: var(--muted-foreground); max-width: 52ch; margin-bottom: var(--sp-6); }
+.def-quote { border-left: 3px solid var(--primary-deep); padding: var(--sp-5) var(--sp-6); background: var(--surface-1); border-radius: 0 var(--radius-lg) var(--radius-lg) 0; margin-bottom: var(--sp-6); }
+.def-quote p { font-size: var(--fs-xl); font-weight: 500; line-height: 1.5; letter-spacing: -.01em; }
+.def-quote em { font-style: normal; color: var(--primary-deep); font-weight: 700; }
+.def-quote .cite { display: block; margin-top: var(--sp-3); font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .1em; text-transform: uppercase; color: var(--muted-foreground); }
+
+/* ---- m09 route map (shared motif) ---- */
+.rt-map { margin-top: var(--sp-2); }
+.rt-odo { display: inline-flex; align-items: center; gap: 8px; font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .12em; text-transform: uppercase; color: var(--primary-deep); font-weight: 600; margin-bottom: var(--sp-4); }
+.rt-odo::before { content: ""; width: 10px; height: 10px; border-radius: 50%; border: 3px solid var(--primary-deep); }
+.rt-strip { display: flex; align-items: flex-start; }
+.rt-node { width: 20px; height: 20px; border-radius: 50%; border: 3px solid hsl(var(--ink) / .28); background: var(--surface-1-solid); flex: none; position: relative; }
+.rt-node--dot { background: var(--foreground); border-color: var(--foreground); }
+.rt-node.is-done { border-color: var(--primary-deep); background: hsl(var(--gold) / .25); }
+.rt-node.is-here { border-color: var(--primary-deep); background: var(--primary); box-shadow: 0 0 0 6px hsl(var(--gold) / .22); }
+.rt-node .rt-stoplab { position: absolute; top: 26px; left: 50%; transform: translateX(-50%); font-family: var(--font-mono); font-size: .58rem; letter-spacing: .07em; text-transform: uppercase; color: var(--subtle-foreground); white-space: nowrap; }
+.rt-leg { flex: 1; display: flex; flex-direction: column; gap: 7px; padding: 0 4px; }
+.rt-bar { height: 3px; margin-top: 8.5px; border-radius: var(--radius-full); background: repeating-linear-gradient(90deg, hsl(var(--ink) / .2) 0 7px, transparent 7px 14px); }
+.rt-leg.is-done .rt-bar { background: var(--primary-deep); }
+.rt-leg.is-current .rt-bar { background: linear-gradient(90deg, var(--primary-deep), hsl(var(--gold) / .35)); }
+.rt-leglab { font-family: var(--font-mono); font-size: .62rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted-foreground); text-align: center; }
+.rt-leg.is-current .rt-leglab { color: var(--primary-deep); font-weight: 600; }
+.rt-cap { margin-top: calc(var(--sp-6) + 10px); font-size: var(--fs-xs); color: var(--subtle-foreground); }
+
+.trip-note { border-left: 3px solid var(--primary-deep); background: hsl(var(--gold) / .06); padding: var(--sp-3) var(--sp-4); border-radius: 0 var(--radius) var(--radius) 0; font-size: var(--fs-sm); color: var(--muted-foreground); opacity: 0; max-height: 0; overflow: hidden; margin-top: 0; transition: opacity var(--dur-base), max-height var(--dur-base) var(--ease-out), margin-top var(--dur-base); }
+.trip-note.is-shown { opacity: 1; max-height: 220px; margin-top: var(--sp-5); }
+.trip-note .trip-tag { display: block; font-family: var(--font-mono); font-size: .62rem; letter-spacing: .14em; text-transform: uppercase; color: var(--primary-deep); margin-bottom: 4px; }
+
+.setup-line { font-size: var(--fs-xl); font-weight: 600; margin: var(--sp-3) 0 var(--sp-2); max-width: 48ch; letter-spacing: -.01em; }
+.predict-row { display: flex; gap: var(--sp-3); margin: var(--sp-5) 0 0; flex-wrap: wrap; }
+.predict-row .btn[aria-pressed="true"] { background: var(--primary); border-color: hsl(var(--gold-deep)); }
+
+/* ---- Act 1: who-owns-it route ---- */
+.own-route { display: grid; grid-template-columns: repeat(5, 1fr); gap: var(--sp-3); margin-bottom: var(--sp-4); }
+@media (max-width: 900px) { .own-route { grid-template-columns: repeat(2, 1fr); } }
+.own-seg { text-align: left; padding: var(--sp-4); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-1-solid); cursor: pointer; font: inherit; transition: border-color var(--dur-fast), background var(--dur-fast); }
+.own-seg:hover:not(.is-revealed) { border-color: hsl(var(--gold-deep) / .5); }
+.own-seg strong { display: block; font-size: var(--fs-sm); margin-bottom: 4px; }
+.own-seg .own-q { font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .08em; text-transform: uppercase; color: var(--muted-foreground); }
+.own-seg .own-owner { display: none; font-size: var(--fs-xs); color: var(--primary-deep); font-weight: 600; margin-top: 4px; }
+.own-seg.is-revealed { border-color: var(--primary-deep); background: hsl(var(--gold) / .08); cursor: default; }
+.own-seg.is-revealed .own-q { display: none; }
+.own-seg.is-revealed .own-owner { display: block; }
+.own-punchline { display: none; align-items: center; gap: var(--sp-3); padding: var(--sp-4) var(--sp-5); border-radius: var(--radius); background: var(--surface-inverse); color: var(--foreground-inverse); font-weight: 700; font-size: var(--fs-lg); letter-spacing: -.01em; }
+.own-punchline.is-shown { display: flex; }
+.own-punchline .mono { font-size: var(--fs-2xs); letter-spacing: .12em; text-transform: uppercase; color: hsl(var(--bone) / .6); }
+
+/* ---- Act 2: bus vs mesh ---- */
+.resil { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(20px, 3vw, 40px); }
+@media (max-width: 860px) { .resil { grid-template-columns: 1fr; } }
+.board { padding: var(--sp-5); }
+.board h3 { font-size: var(--fs-lg); margin-bottom: 2px; }
+.board .board-sub { font-size: var(--fs-xs); color: var(--muted-foreground); margin-bottom: var(--sp-5); }
+.bus-row { display: flex; align-items: center; justify-content: center; padding: var(--sp-4) 0; }
+.bus-wire { flex: 1; max-width: 40px; height: 3px; background: var(--foreground); transition: opacity var(--dur-base); }
+.nnode { width: 34px; height: 34px; border-radius: 50%; border: 2.5px solid var(--foreground); background: hsl(var(--gold) / .35); cursor: pointer; flex: none; padding: 0; transition: background var(--dur-base), border-color var(--dur-base), opacity var(--dur-base); }
+.nnode:hover { background: var(--primary); }
+.nnode.is-dead { background: var(--danger-bg); border-color: var(--danger-fg); position: relative; }
+.nnode.is-dead::after { content: "\2715"; color: var(--danger-fg); font-weight: 700; display: grid; place-items: center; height: 100%; }
+.nnode.is-dark { background: hsl(var(--ink) / .1); border-color: hsl(var(--ink) / .3); opacity: .45; }
+.bus-row .bus-wire.is-dark { opacity: .2; }
+.mesh-grid { position: relative; display: grid; grid-template-columns: repeat(3, max-content); justify-content: space-between; gap: var(--sp-8) 0; padding: var(--sp-4) var(--sp-3); }
+.mesh-lines { position: absolute; inset: 0; z-index: 0; }
+.mesh-lines .ml { position: absolute; height: 2.5px; background: hsl(var(--ink) / .45); transform-origin: 0 50%; transition: opacity var(--dur-base); }
+.mesh-lines .ml.is-dark { opacity: .15; }
+.mesh-grid .nnode { position: relative; z-index: 1; }
+.board-readout { margin-top: var(--sp-4); display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); }
+.board-readout .metric__value { font-size: var(--fs-xl); }
+.board-note { font-size: var(--fs-xs); color: var(--muted-foreground); min-height: 48px; margin-top: var(--sp-3); }
+
+/* ---- Act 3: rule-maker matcher ---- */
+.match-rules { display: flex; gap: var(--sp-3); flex-wrap: wrap; margin-bottom: var(--sp-5); }
+.chip.is-matched { opacity: .45; cursor: default; border-color: var(--success-bd); }
+.org-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-3); }
+@media (max-width: 780px) { .org-grid { grid-template-columns: 1fr; } }
+.org-card { text-align: left; padding: var(--sp-4); border: 1px dashed var(--border); border-radius: var(--radius); background: var(--surface-1); cursor: pointer; font: inherit; min-height: 128px; transition: border-color var(--dur-fast), background var(--dur-fast); }
+.org-card:hover { border-color: hsl(var(--gold-deep) / .6); }
+.org-card strong { display: block; font-size: var(--fs-base); }
+.org-card em { display: block; font-style: normal; font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .06em; text-transform: uppercase; color: var(--muted-foreground); margin: 2px 0 8px; }
+.org-card .org-slot { font-size: var(--fs-xs); color: var(--success-fg); font-weight: 600; }
+
+/* ---- Act 4: network effects ---- */
+.fx-grid { display: grid; grid-template-columns: 1.1fr .9fr; gap: clamp(20px, 3vw, 44px); align-items: end; }
+@media (max-width: 860px) { .fx-grid { grid-template-columns: 1fr; } }
+.fx-bars { display: flex; align-items: flex-end; gap: 5px; height: 190px; }
+.fx-bar { flex: 1; background: hsl(var(--ink) / .14); border-radius: 3px 3px 0 0; min-height: 3px; transition: height var(--dur-slow) var(--ease-out), background var(--dur-fast); }
+.fx-bar.is-lit { background: var(--primary-deep); }
+.fx-bar.is-cap { background: var(--danger-fg); }
+.fx-axis { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: .6rem; color: var(--subtle-foreground); margin-top: 6px; }
+.fx-panel .metric + .metric { margin-top: var(--sp-4); }
+.fx-note { font-size: var(--fs-sm); color: var(--muted-foreground); margin-top: var(--sp-4); min-height: 66px; }
+.fx-slider { margin-top: var(--sp-5); }
+
+.closer { text-align: center; padding: clamp(50px, 8vh, 90px) 0 clamp(80px, 10vh, 120px); }
+.closer h2 { font-size: var(--fs-3xl); max-width: 22ch; margin: 0 auto var(--sp-3); }
+.closer p { color: var(--muted-foreground); max-width: 52ch; margin: 0 auto; }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="site-header__inner">
+    <a class="brand" href="#top"><span class="brand-ring" aria-hidden="true"></span>IS 311 <span class="brand-label">&middot; UW Oshkosh</span></a>
+    <div class="cluster">
+      <span class="badge">Module 10 &middot; Video 2 of 5</span>
+      <span class="badge" data-tone="danger" id="tripBadge">Photo in transit &middot; leg 2</span>
+    </div>
+  </div>
+  <div class="header-progress" id="progress"></div>
+</header>
+
+<main id="top">
+
+<section class="hero">
+  <div class="wrap">
+    <span class="kicker">One message's road trip</span>
+    <h1>The highway nobody owns.</h1>
+    <p class="lede">Your photo just cleared the campus roundabout. Ahead: a telecom backbone, an exchange point, a tech giant's network, Madison's edge — machines owned by strangers who never talked to each other tonight. So who negotiated the crossing?</p>
+    <div class="def-quote card" data-reveal>
+      <p>The internet is <em>the network of networks</em> — every piece owned by someone, the whole owned by no one, held together by rules everyone chose to follow.</p>
+      <span class="cite">Plain-English translation of the book definition</span>
+    </div>
+    <div class="stage stage--pad rt-map" data-reveal aria-label="Route map: leg two of five, campus edge onto the open internet">
+      <span class="rt-odo">Trip odometer &middot; leg 2 of 5 &middot; campus edge &rarr; the open internet</span>
+      <div class="rt-strip" aria-hidden="true">
+        <div class="rt-node rt-node--dot"><span class="rt-stoplab">Dorm</span></div>
+        <div class="rt-leg is-done"><div class="rt-bar"></div><div class="rt-leglab">the building</div></div>
+        <div class="rt-node is-done"><span class="rt-stoplab">Campus edge</span></div>
+        <div class="rt-leg is-current"><div class="rt-bar"></div><div class="rt-leglab">the highway</div></div>
+        <div class="rt-node is-here"></div>
+        <div class="rt-leg"><div class="rt-bar"></div><div class="rt-leglab">the address</div></div>
+        <div class="rt-node"></div>
+        <div class="rt-leg"><div class="rt-bar"></div><div class="rt-leglab">the name</div></div>
+        <div class="rt-node"></div>
+        <div class="rt-leg"><div class="rt-bar"></div><div class="rt-leglab">the seal</div></div>
+        <div class="rt-node rt-node--dot"><span class="rt-stoplab">Her phone &middot; Madison</span></div>
+      </div>
+      <p class="rt-cap">Merging onto the backbone — picture the on-ramp to Highway 41, except no one owns the whole highway.</p>
+    </div>
+  </div>
+</section>
+
+<section id="premise">
+  <div class="wrap">
+    <div class="stage stage--pad" data-reveal>
+      <span class="badge" data-tone="danger">Commit before you click</span>
+      <p class="setup-line">Who owns the internet?</p>
+      <p class="text-muted">Lock in your answer, then walk your photo's route below, segment by segment, and check the deed on every stretch of road.</p>
+      <div class="predict-row" role="group" aria-label="Your prediction">
+        <button class="btn" data-guess="gov" aria-pressed="false">The U S government</button>
+        <button class="btn" data-guess="telecom" aria-pressed="false">The telecoms, together</button>
+        <button class="btn" data-guess="intl" aria-pressed="false">An international agency</button>
+        <button class="btn" data-guess="nobody" aria-pressed="false">Nobody</button>
+      </div>
+      <div class="feedback" data-tone="info" id="predictFeedback" role="status"></div>
+    </div>
+  </div>
+</section>
+
+<section id="act1">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Check the deed</span>
+      <h2>Five stretches of tonight's road. Click each one: who owns it?</h2>
+      <p>Every segment of your photo's route has an owner on file. Turn over all five deeds and see if a pattern shows up.</p>
+    </div>
+    <div class="stage stage--pad stage--live" data-reveal>
+      <div class="own-route" id="ownRoute">
+        <button class="own-seg" type="button" data-owner="U W Oshkosh"><strong>Campus network</strong><span class="own-q">owner: tap to reveal</span><span class="own-owner">Owner: U W Oshkosh</span></button>
+        <button class="own-seg" type="button" data-owner="A T and T / Spectrum"><strong>Telecom backbone</strong><span class="own-q">owner: tap to reveal</span><span class="own-owner">Owner: a telecom — A T &amp; T, Spectrum</span></button>
+        <button class="own-seg" type="button" data-owner="the exchange operator"><strong>Exchange point</strong><span class="own-q">owner: tap to reveal</span><span class="own-owner">Owner: the exchange operator</span></button>
+        <button class="own-seg" type="button" data-owner="the app company"><strong>The app's servers</strong><span class="own-q">owner: tap to reveal</span><span class="own-owner">Owner: the messaging company</span></button>
+        <button class="own-seg" type="button" data-owner="U W Madison"><strong>Madison's network</strong><span class="own-q">owner: tap to reveal</span><span class="own-owner">Owner: U W Madison</span></button>
+      </div>
+      <div class="own-punchline" id="ownPunchline" role="status">
+        <span>Owner of the whole thing:&nbsp;<u>nobody.</u></span>
+        <span class="mono">five deeds &middot; five owners &middot; zero landlords</span>
+      </div>
+      <div class="feedback" data-tone="success" id="ownFeedback" role="status"></div>
+    </div>
+    <div class="trip-note" id="note1"><span class="trip-tag">&#8618; mile marker</span>Like the Fox Valley itself: the campus owns its streets, every business along Highway 41 owns its own lot, and the road connects them — but owning the road between two towns has never meant owning the towns.</div>
+  </div>
+</section>
+
+<section id="act2">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">DARPA's nightmare, 1950s</span>
+      <h2>Knock out one site. Do the rest go dark?</h2>
+      <p>Cold-war planners realized their network worked like old Christmas tree lights: one dead bulb, whole string dark — and mutually assured destruction doesn't work if one strike silences every missile site. Try both layouts. Click any node to knock it out.</p>
+    </div>
+    <div class="resil" data-reveal>
+      <div class="board card card--solid">
+        <h3>The bus network</h3>
+        <p class="board-sub">how it actually was &middot; one shared line</p>
+        <div class="bus-row" id="busRow" role="group" aria-label="Bus network: six nodes on one line. Click a node to knock it out.">
+          <button class="nnode" type="button" aria-label="Bus node 1"></button><span class="bus-wire"></span>
+          <button class="nnode" type="button" aria-label="Bus node 2"></button><span class="bus-wire"></span>
+          <button class="nnode" type="button" aria-label="Bus node 3"></button><span class="bus-wire"></span>
+          <button class="nnode" type="button" aria-label="Bus node 4"></button><span class="bus-wire"></span>
+          <button class="nnode" type="button" aria-label="Bus node 5"></button><span class="bus-wire"></span>
+          <button class="nnode" type="button" aria-label="Bus node 6"></button>
+        </div>
+        <div class="board-readout">
+          <div class="metric"><span class="metric__label">Sites still online</span><span class="metric__value" id="busCount">6 of 6</span></div>
+          <button class="btn" data-variant="outline" data-size="sm" id="busReset" type="button">Restring the lights ↺</button>
+        </div>
+        <p class="board-note" id="busNote">Every node depends on the one line. Christmas-light rules: one bulb out, string out — now go find the dead bulb.</p>
+      </div>
+      <div class="board card card--solid">
+        <h3>The mesh network</h3>
+        <p class="board-sub">what DARPA ordered &middot; many paths</p>
+        <div class="mesh-grid" id="meshGrid" role="group" aria-label="Mesh network: six interconnected nodes. Click a node to knock it out.">
+          <div class="mesh-lines" id="meshLines" aria-hidden="true"></div>
+          <button class="nnode" type="button" aria-label="Mesh node 1"></button>
+          <button class="nnode" type="button" aria-label="Mesh node 2"></button>
+          <button class="nnode" type="button" aria-label="Mesh node 3"></button>
+          <button class="nnode" type="button" aria-label="Mesh node 4"></button>
+          <button class="nnode" type="button" aria-label="Mesh node 5"></button>
+          <button class="nnode" type="button" aria-label="Mesh node 6"></button>
+        </div>
+        <div class="board-readout">
+          <div class="metric"><span class="metric__label">Sites still online</span><span class="metric__value" id="meshCount">6 of 6</span></div>
+          <button class="btn" data-variant="outline" data-size="sm" id="meshReset" type="button">Repair the node ↺</button>
+        </div>
+        <p class="board-note" id="meshNote">Every node has several ways to reach every other. Lose one and traffic routes around the hole.</p>
+      </div>
+    </div>
+    <div class="trip-note" id="note2"><span class="trip-tag">&#8618; mile marker</span>Meanwhile, academics were mailing punch cards across oceans to share research — and the universities doing DARPA's defense work (U W Madison among them) were the same places dreaming of connected computers. Two problems, one network.</div>
+  </div>
+</section>
+
+<section id="act3">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">The rule-makers</span>
+      <h2>If nobody owns it, who writes the rules? Match each rule to its author.</h2>
+      <p>Pick up a rule, then click the organization you think wrote it. Careful — none of the three is a government.</p>
+    </div>
+    <div class="stage stage--pad" data-reveal>
+      <div class="match-rules" id="matchRules" role="group" aria-label="Rules to assign">
+        <button class="chip" type="button" data-rule="ieee" aria-pressed="false">U T P cable: connector shape, eight wires, twist counts</button>
+        <button class="chip" type="button" data-rule="ietf" aria-pressed="false">T C P I P — the language of the internet</button>
+        <button class="chip" type="button" data-rule="icann" aria-pressed="false">Who gets espn dot com &amp; which numbers are whose</button>
+      </div>
+      <div class="org-grid" role="group" aria-label="Rule-making organizations">
+        <button class="org-card" type="button" data-org="ieee"><strong>I triple E</strong><em>Institute of Electrical and Electronics Engineers</em><span class="org-slot" id="slot-ieee"></span></button>
+        <button class="org-card" type="button" data-org="ietf"><strong>I E T F</strong><em>Internet Engineering Task Force</em><span class="org-slot" id="slot-ietf"></span></button>
+        <button class="org-card" type="button" data-org="icann"><strong>ICANN + I A N A</strong><em>names &amp; assigned numbers</em><span class="org-slot" id="slot-icann"></span></button>
+      </div>
+      <div class="feedback" data-tone="info" id="matchFeedback" role="status"></div>
+    </div>
+    <div class="trip-note" id="note3"><span class="trip-tag">&#8618; mile marker</span>ICANN and I A N A hand out the addresses and names your photo depends on — which is exactly where legs 3 and 4 of this trip are headed.</div>
+  </div>
+</section>
+
+<section id="act4">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Why everyone follows rules nobody enforces</span>
+      <h2>A better Facebook, capped at twenty users. What's it worth?</h2>
+      <p>Nobody is forced to follow the I triple E, the I E T F, or ICANN. So why does everyone? First, predict: as users join a network, how does its value grow?</p>
+    </div>
+    <div class="stage stage--pad stage--live" data-reveal>
+      <div class="predict-row" role="group" aria-label="Predict the shape of the value curve" style="margin-top:0">
+        <button class="btn" data-shape="line" aria-pressed="false">A straight line</button>
+        <button class="btn" data-shape="flat" aria-pressed="false">It flattens out</button>
+        <button class="btn" data-shape="bend" aria-pressed="false">It bends upward</button>
+      </div>
+      <div class="feedback" data-tone="info" id="fxPredict" role="status"></div>
+      <div class="fx-grid" style="margin-top: var(--sp-6)">
+        <div>
+          <div class="fx-bars" id="fxBars" role="img" aria-label="Bar chart of possible connections as users grow"></div>
+          <div class="fx-axis"><span>2 users</span><span>20 &middot; the cap</span><span>50 users</span></div>
+        </div>
+        <div class="fx-panel">
+          <div class="metric"><span class="metric__label">Users on the network</span><span class="metric__value" data-tone="primary" id="fxUsers">20</span></div>
+          <div class="metric"><span class="metric__label">Possible connections</span><span class="metric__value" id="fxConns">190</span></div>
+          <p class="fx-note" id="fxNote">Drag the slider. Same app, same features — watch what the headcount alone does.</p>
+          <div class="fx-slider">
+            <label class="sr-only" for="fxRange">Number of users</label>
+            <input type="range" id="fxRange" min="2" max="50" value="20" />
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="trip-note" id="note4"><span class="trip-tag">&#8618; mile marker</span>That's network effects — and it's why every handoff on tonight's route "just worked." The value of following the shared rules grew with every network that joined. Nobody has to follow them; everybody does.</div>
+  </div>
+</section>
+
+<section id="recall">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Before you go &middot; the video in one breath</span>
+      <h2>Say each answer out loud. Then check.</h2>
+      <p>Four lines, in the video's own words. If one stalls, that's the leg to re-drive.</p>
+    </div>
+    <ol class="recall" id="recallList" data-reveal>
+      <li>
+        <button type="button"><span class="recall__q">The internet, in plain English, is&hellip; and who owns it?&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;<strong>the network of networks</strong> — your photo hops network to network like a driver crossing county lines. And the owner of the whole thing <strong>simply doesn't exist</strong>: the owner changed at every handoff. Owning the road between two towns has never meant owning the towns.</div>
+      </li>
+      <li>
+        <button type="button"><span class="recall__q">Two problems collided to create it:&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;<strong>DARPA needed a network that survives losing a piece</strong> (the old bus networks failed like Christmas-tree lights — one bulb, whole string dark), and <strong>academics needed to stop mailing punch cards</strong>. Defense money met research dreams at the same universities, and the efforts merged.</div>
+      </li>
+      <li>
+        <button type="button"><span class="recall__q">The rule makers are&hellip; and none of them are&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;the <strong>IEEE</strong> (hardware and wireless — the shape of that UTP connector), the <strong>IETF</strong> (the protocols — TCP/IP), and <strong>ICANN/IANA</strong> (addresses and names). None of them are governments — they're <strong>NGOs</strong>, engineers who wrote their own standards.</div>
+      </li>
+      <li>
+        <button type="button"><span class="recall__q">Nobody has to follow the rules &mdash; so why does everyone?&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;<strong>network effects</strong>: the more people who follow the rules, the more valuable following them becomes — the same reason Facebook is worth something and a twenty-user clone is worth almost nothing. Everyone agreed to carry your photo <strong>decades ago</strong>, when they adopted the same rules.</div>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section class="closer">
+  <div class="wrap">
+    <h2>Carried 90 miles by strangers, under rules everyone volunteered for.</h2>
+    <p>Your photo is deep in foreign territory now, and it needs a return address that works everywhere — which is a problem, because the internet officially ran out of addresses in 2011. Next video: leg 3, the numbers.</p>
+  </div>
+</section>
+
+</main>
+
+<script src="_system/interactions.js"></script>
+<script>
+(function(){
+  "use strict";
+  IS311.reveal("[data-reveal]");
+
+  var progress = document.getElementById("progress");
+  document.addEventListener("scroll", function(){
+    var h = document.documentElement;
+    progress.style.width = (h.scrollTop / (h.scrollHeight - h.clientHeight) * 100) + "%";
+  }, { passive: true });
+
+  /* ---------------- Premise: who owns it (predict) ---------------- */
+  var predictButtons = document.querySelectorAll("#premise [data-guess]");
+  var predictFeedback = document.getElementById("predictFeedback");
+  var userGuess = null;
+  var guessWhy = {
+    gov: "On record: it doesn't. DARPA money helped build the early pieces, but no government owns or runs the internet — the U S doesn't set its rules, and neither does anyone else. Now check the deeds below.",
+    telecom: "They own the connections — the highway between networks. But owning the road between towns isn't owning the towns. Check the deeds below and see whose name is on each one.",
+    intl: "There are organizations that write the rules — you'll meet them further down — but they're N G Os. Engineers' clubs. They own nothing. Check the deeds below.",
+    nobody: "Bold answer. Most people can't believe it. Check the deeds below and see if the route backs you up."
+  };
+  predictButtons.forEach(function(btn){
+    btn.addEventListener("click", function(){
+      predictButtons.forEach(function(b){ b.setAttribute("aria-pressed", "false"); });
+      btn.setAttribute("aria-pressed", "true");
+      if (userGuess === null) userGuess = btn.getAttribute("data-guess");
+      var g = btn.getAttribute("data-guess");
+      predictFeedback.setAttribute("data-tone", "info");
+      predictFeedback.textContent = guessWhy[g];
+      predictFeedback.classList.add("is-shown");
+      IS311.announce(guessWhy[g]);
+    });
+  });
+
+  /* ---------------- Act 1: deeds ---------------- */
+  var segs = Array.prototype.slice.call(document.querySelectorAll("#ownRoute .own-seg"));
+  var revealed = 0;
+  var ownFeedback = document.getElementById("ownFeedback");
+  var tripBadge = document.getElementById("tripBadge");
+  segs.forEach(function(seg){
+    seg.addEventListener("click", function(){
+      if (seg.classList.contains("is-revealed")) return;
+      seg.classList.add("is-revealed");
+      revealed++;
+      IS311.announce(seg.querySelector(".own-owner").textContent);
+      if (revealed === segs.length) {
+        var punch = document.getElementById("ownPunchline");
+        punch.classList.add("is-shown");
+        IS311.pulseOnce(punch);
+        var lead = userGuess === "nobody"
+          ? "Your instinct said nobody — and five deeds later, that's exactly what the route shows. Five segments, five different owners, zero owners of the whole."
+          : "Five segments, five different owners — and the owner changed at every handoff your photo made tonight. Whatever you guessed up top, the deeds say: the whole thing belongs to no one.";
+        ownFeedback.textContent = lead + " Each entity runs its portion; telecoms just connect the portions.";
+        ownFeedback.classList.add("is-shown");
+        document.getElementById("note1").classList.add("is-shown");
+        tripBadge.textContent = "Leg 2 · nobody's in charge";
+        tripBadge.setAttribute("data-tone", "success");
+        IS311.pulseOnce(tripBadge);
+        IS311.announce("All five revealed. Owner of the whole thing: nobody.");
+      }
+    });
+  });
+
+  /* ---------------- Act 2: bus vs mesh ---------------- */
+  var busRow = document.getElementById("busRow");
+  var busNodes = Array.prototype.slice.call(busRow.querySelectorAll(".nnode"));
+  var busWires = Array.prototype.slice.call(busRow.querySelectorAll(".bus-wire"));
+  var busCount = document.getElementById("busCount");
+  var busNote = document.getElementById("busNote");
+  var busDead = false;
+  busNodes.forEach(function(node, i){
+    node.addEventListener("click", function(){
+      if (busDead) return;
+      busDead = true;
+      node.classList.add("is-dead");
+      busNodes.forEach(function(n){ if (n !== node) n.classList.add("is-dark"); });
+      busWires.forEach(function(w){ w.classList.add("is-dark"); });
+      busCount.textContent = "0 of 6";
+      busNote.textContent = "One node down — the entire string went dark, including every site nowhere near the failure. This is the flaw that could have broken mutually assured destruction.";
+      IS311.announce("Bus network: zero of five sites reachable. One failure took down the whole line.");
+    });
+  });
+  document.getElementById("busReset").addEventListener("click", function(){
+    busDead = false;
+    busNodes.forEach(function(n){ n.classList.remove("is-dead", "is-dark"); });
+    busWires.forEach(function(w){ w.classList.remove("is-dark"); });
+    busCount.textContent = "6 of 6";
+    busNote.textContent = "Every node depends on the one line. Christmas-light rules: one bulb out, string out — now go find the dead bulb.";
+    IS311.announce("Bus network restored.");
+  });
+
+  var meshGrid = document.getElementById("meshGrid");
+  var meshNodes = Array.prototype.slice.call(meshGrid.querySelectorAll(".nnode"));
+  var meshLines = document.getElementById("meshLines");
+  var meshCount = document.getElementById("meshCount");
+  var meshNote = document.getElementById("meshNote");
+  var meshDead = false;
+  var meshPairs = [[0,1],[1,2],[3,4],[4,5],[0,3],[1,4],[2,5],[0,4],[2,4],[1,3],[1,5]];
+  function drawMesh(){
+    meshLines.innerHTML = "";
+    var gRect = meshGrid.getBoundingClientRect();
+    meshPairs.forEach(function(pair){
+      var a = meshNodes[pair[0]].getBoundingClientRect();
+      var b = meshNodes[pair[1]].getBoundingClientRect();
+      var x1 = a.left - gRect.left + a.width / 2, y1 = a.top - gRect.top + a.height / 2;
+      var x2 = b.left - gRect.left + b.width / 2, y2 = b.top - gRect.top + b.height / 2;
+      var len = Math.hypot(x2 - x1, y2 - y1);
+      var ang = Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI;
+      var el = document.createElement("div");
+      el.className = "ml";
+      el.setAttribute("data-a", pair[0]);
+      el.setAttribute("data-b", pair[1]);
+      el.style.left = x1 + "px"; el.style.top = y1 + "px";
+      el.style.width = len + "px"; el.style.transform = "rotate(" + ang + "deg)";
+      meshLines.appendChild(el);
+    });
+  }
+  drawMesh();
+  window.addEventListener("resize", drawMesh);
+  meshNodes.forEach(function(node, i){
+    node.addEventListener("click", function(){
+      if (meshDead) return;
+      meshDead = true;
+      node.classList.add("is-dead");
+      Array.prototype.forEach.call(meshLines.children, function(l){
+        if (parseInt(l.getAttribute("data-a"), 10) === i || parseInt(l.getAttribute("data-b"), 10) === i) l.classList.add("is-dark");
+      });
+      meshCount.textContent = "5 of 6";
+      meshNote.textContent = "One node down — the other five just route around the hole. Lose a piece, keep the network. This resilience is the internet's founding requirement.";
+      document.getElementById("note2").classList.add("is-shown");
+      IS311.announce("Mesh network: five of six sites still online. Traffic routed around the failure.");
+    });
+  });
+  document.getElementById("meshReset").addEventListener("click", function(){
+    meshDead = false;
+    meshNodes.forEach(function(n){ n.classList.remove("is-dead"); });
+    Array.prototype.forEach.call(meshLines.children, function(l){ l.classList.remove("is-dark"); });
+    meshCount.textContent = "6 of 6";
+    meshNote.textContent = "Every node has several ways to reach every other. Lose one and traffic routes around the hole.";
+    IS311.announce("Mesh network restored.");
+  });
+
+  /* ---------------- Act 3: rule-maker matcher ---------------- */
+  var ruleChips = Array.prototype.slice.call(document.querySelectorAll("#matchRules .chip"));
+  var orgCards = Array.prototype.slice.call(document.querySelectorAll("#act3 .org-card"));
+  var matchFeedback = document.getElementById("matchFeedback");
+  var activeChip = null;
+  var matched = 0;
+  var whyWrong = {
+    "ieee>ietf": "The I E T F writes protocols — the conversation, not the copper. Connector shapes and twist counts come from the hardware engineers at the I triple E.",
+    "ieee>icann": "ICANN hands out names and numbers. Nobody at ICANN cares how many times your cable twists — that spec belongs to the I triple E.",
+    "ietf>ieee": "The I triple E does hardware and wireless. T C P I P is a protocol — the actual conversation between computers — and protocols are the I E T F's beat.",
+    "ietf>icann": "ICANN assigns names and numbers; it doesn't write the language the machines speak. T C P I P comes from the I E T F.",
+    "icann>ieee": "No wires involved in this one. Who gets which name and number is ICANN's job, with its subdivision I A N A.",
+    "icann>ietf": "The I E T F defines how machines talk, not who gets which name. Names and numbers belong to ICANN and I A N A."
+  };
+  var slotText = { ieee: "✓ hardware & wireless specs", ietf: "✓ protocols — T C P I P", icann: "✓ names & numbers" };
+  ruleChips.forEach(function(chip){
+    chip.addEventListener("click", function(){
+      if (chip.classList.contains("is-matched")) return;
+      ruleChips.forEach(function(c){ c.setAttribute("aria-pressed", "false"); });
+      chip.setAttribute("aria-pressed", "true");
+      activeChip = chip;
+      IS311.announce("Picked up: " + chip.textContent + ". Now choose its author.");
+    });
+  });
+  orgCards.forEach(function(card){
+    card.addEventListener("click", function(){
+      if (!activeChip) {
+        matchFeedback.setAttribute("data-tone", "info");
+        matchFeedback.textContent = "Pick up a rule first, then click the organization you think wrote it.";
+        matchFeedback.classList.add("is-shown");
+        return;
+      }
+      var rule = activeChip.getAttribute("data-rule");
+      var org = card.getAttribute("data-org");
+      if (rule === org) {
+        activeChip.classList.add("is-matched");
+        activeChip.setAttribute("aria-pressed", "false");
+        document.getElementById("slot-" + org).textContent = slotText[org];
+        matched++;
+        activeChip = null;
+        if (matched === 3) {
+          matchFeedback.setAttribute("data-tone", "success");
+          matchFeedback.textContent = "Three rule-makers, zero governments. All N G Os — the I triple E is literally a trade association of engineers who wrote their own standards, and the whole internet runs on them.";
+          document.getElementById("note3").classList.add("is-shown");
+        } else {
+          matchFeedback.setAttribute("data-tone", "success");
+          matchFeedback.textContent = "Right author. " + (3 - matched) + " to go.";
+        }
+        matchFeedback.classList.add("is-shown");
+        IS311.announce("Correct match.");
+      } else {
+        matchFeedback.setAttribute("data-tone", "danger");
+        matchFeedback.textContent = whyWrong[rule + ">" + org];
+        matchFeedback.classList.add("is-shown");
+        IS311.announce("Not that one. " + whyWrong[rule + ">" + org]);
+      }
+    });
+  });
+
+  /* ---------------- Act 4: network effects ---------------- */
+  var fxBarsEl = document.getElementById("fxBars");
+  var samples = [];
+  for (var u = 2; u <= 50; u += 2) samples.push(u);
+  var maxVal = 50 * 49 / 2;
+  samples.forEach(function(u){
+    var bar = document.createElement("div");
+    bar.className = "fx-bar";
+    bar.setAttribute("data-u", u);
+    bar.style.height = Math.max(2, (u * (u - 1) / 2) / maxVal * 100) + "%";
+    if (u === 20) bar.classList.add("is-cap");
+    fxBarsEl.appendChild(bar);
+  });
+  var fxRange = document.getElementById("fxRange");
+  var fxUsers = document.getElementById("fxUsers");
+  var fxConns = document.getElementById("fxConns");
+  var fxNote = document.getElementById("fxNote");
+  var fxPredict = document.getElementById("fxPredict");
+  var shapeButtons = document.querySelectorAll("#act4 [data-shape]");
+  var shapeGuess = null;
+  var lastConns = 190;
+  shapeButtons.forEach(function(btn){
+    btn.addEventListener("click", function(){
+      shapeButtons.forEach(function(b){ b.setAttribute("aria-pressed", "false"); });
+      btn.setAttribute("aria-pressed", "true");
+      shapeGuess = btn.getAttribute("data-shape");
+      fxPredict.setAttribute("data-tone", "info");
+      fxPredict.textContent = "Locked in. Now drag the slider and watch the bars — the curve will answer you.";
+      fxPredict.classList.add("is-shown");
+      IS311.announce("Prediction locked. Drag the slider to test it.");
+    });
+  });
+  function fxUpdate(){
+    var n = parseInt(fxRange.value, 10);
+    var conns = n * (n - 1) / 2;
+    fxUsers.textContent = n;
+    IS311.countUp(fxConns, conns, { from: lastConns });
+    lastConns = conns;
+    Array.prototype.forEach.call(fxBarsEl.children, function(bar){
+      bar.classList.toggle("is-lit", parseInt(bar.getAttribute("data-u"), 10) <= n);
+    });
+    if (n <= 20) {
+      fxNote.textContent = "Capped at " + n + " users, your better-than-Facebook app offers " + conns.toLocaleString() + " possible connections. Unless you happen to know those exact people, there's nothing here for you.";
+    } else {
+      fxNote.textContent = n + " users now — " + conns.toLocaleString() + " possible connections. Every new user makes the network more valuable for everyone already on it. That's why everyone is on the big one.";
+    }
+    if (n >= 45 && shapeGuess) {
+      var right = shapeGuess === "bend";
+      fxPredict.setAttribute("data-tone", right ? "success" : "danger");
+      fxPredict.textContent = right
+        ? "You called it: the curve bends upward. Connections grow with the square of users — value compounds, straight lines don't."
+        : (shapeGuess === "line"
+          ? "Not a straight line — look at the bars. Connections grow with the square of users, so the curve bends upward and value compounds."
+          : "It never flattens — the opposite. Connections grow with the square of users, so each new user is worth more than the last.");
+      fxPredict.classList.add("is-shown");
+      document.getElementById("note4").classList.add("is-shown");
+    }
+  }
+  fxRange.addEventListener("input", fxUpdate);
+  fxUpdate();
+
+  /* ---------------- Recall: the video in one breath ---------------- */
+  IS311.recall(document.getElementById("recallList"));
+})();
+</script>
+<!-- IS311_TUTOR_START -->
+<style>
+  .ist311-fab{position:fixed;right:24px;bottom:24px;z-index:2147482000;display:inline-flex;align-items:center;gap:10px;
+    padding:12px 18px 12px 15px;border:0;cursor:pointer;border-radius:var(--radius-full,999px);
+    font-family:var(--font-display,system-ui);font-weight:700;font-size:15px;color:hsl(var(--ink,240 6% 10%));
+    background:linear-gradient(135deg,hsl(var(--gold,48 100% 51%)),hsl(var(--gold-deep,44 100% 44%)));
+    box-shadow:var(--shadow-lg,0 16px 40px -12px rgba(20,20,24,.22));
+    transition:transform var(--dur-fast,200ms) var(--ease-out,ease),box-shadow var(--dur-fast,200ms) var(--ease-out,ease)}
+  .ist311-fab:hover{transform:translateY(-2px);box-shadow:var(--shadow-lg),var(--shadow-gold,0 8px 24px -8px rgba(196,158,0,.45))}
+  .ist311-fab:focus-visible{outline:3px solid var(--ring,rgba(196,158,0,.55));outline-offset:3px}
+  .ist311-fab svg{width:22px;height:22px;display:block}
+  .ist311-fab .ist311-dot{width:9px;height:9px;border-radius:50%;background:hsl(var(--ink,240 6% 10%));animation:ist311pulse 2.6s infinite}
+  @keyframes ist311pulse{0%{box-shadow:0 0 0 0 hsl(var(--ink,240 6% 10%) / .45)}70%{box-shadow:0 0 0 10px transparent}100%{box-shadow:0 0 0 0 transparent}}
+  .ist311-scrim{position:fixed;inset:0;z-index:2147482050;background:hsl(var(--ink,240 6% 10%) / .34);
+    -webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity var(--dur-base,320ms)}
+  .ist311-panel{position:fixed;right:0;top:0;height:100dvh;height:100vh;width:min(440px,100vw);z-index:2147482100;
+    display:flex;flex-direction:column;transform:translateX(104%);transition:transform var(--dur-slow,520ms) var(--ease-out,ease);
+    background:hsl(var(--bone,42 45% 97%) / .88);-webkit-backdrop-filter:blur(22px) saturate(1.4);backdrop-filter:blur(22px) saturate(1.4);
+    border-left:1px solid var(--border,rgba(20,20,24,.12));box-shadow:-24px 0 60px hsl(var(--ink,240 6% 10%) / .28)}
+  .ist311-panel[hidden],.ist311-scrim[hidden]{display:none}
+  .ist311-open .ist311-panel{transform:translateX(0)}
+  .ist311-open .ist311-scrim{opacity:1;pointer-events:auto}
+  .ist311-head{display:flex;align-items:center;gap:12px;padding:15px 15px 13px;border-bottom:1px solid var(--border,rgba(20,20,24,.12));
+    font-family:var(--font-display,system-ui)}
+  .ist311-ring{width:34px;height:34px;flex:0 0 auto;border-radius:50%;border:3px solid hsl(var(--gold,48 100% 51%));display:grid;place-items:center;
+    font-weight:800;font-size:11px;color:hsl(var(--ink,240 6% 10%));background:var(--surface-2,rgba(255,255,255,.86))}
+  .ist311-title{font-weight:800;font-size:15px;color:hsl(var(--ink,240 6% 10%));line-height:1.15}
+  .ist311-sub{font-size:11.5px;color:var(--muted-foreground,#5A5A62);font-family:var(--font-mono,monospace);letter-spacing:.01em;margin-top:1px}
+  .ist311-x{margin-left:auto;width:34px;height:34px;border:0;border-radius:var(--radius-sm,8px);cursor:pointer;background:hsl(var(--ink,240 6% 10%) / .06);
+    color:hsl(var(--ink,240 6% 10%));font-size:21px;line-height:1;display:grid;place-items:center;transition:background var(--dur-instant,120ms)}
+  .ist311-x:hover{background:hsl(var(--ink,240 6% 10%) / .13)}
+  .ist311-x:focus-visible{outline:3px solid var(--ring,rgba(196,158,0,.55));outline-offset:2px}
+  .ist311-body{flex:1;min-height:0;position:relative;background:#fff}
+  .ist311-body iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+  .ist311-load{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;
+    color:var(--muted-foreground,#5A5A62);font-family:var(--font-mono,monospace);font-size:13px}
+  @media (prefers-reduced-motion:reduce){.ist311-fab,.ist311-panel,.ist311-scrim{transition:none}.ist311-fab .ist311-dot{animation:none}}
+</style>
+<button class="ist311-fab" type="button" id="ist311-fab" aria-haspopup="dialog" aria-expanded="false" aria-controls="ist311-panel">
+  <span class="ist311-dot" aria-hidden="true"></span>
+  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4.2 5.6A2.4 2.4 0 0 1 6.6 3.2h10.8A2.4 2.4 0 0 1 19.8 5.6v6.6a2.4 2.4 0 0 1-2.4 2.4H10l-4.1 3.3a.55.55 0 0 1-.9-.43V14.6a2.4 2.4 0 0 1-.6-1.6z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="9" cy="9" r="1" fill="currentColor"/><circle cx="12.4" cy="9" r="1" fill="currentColor"/><circle cx="15.8" cy="9" r="1" fill="currentColor"/></svg>
+  Ask the AI Tutor
+</button>
+<div class="ist311-scrim" id="ist311-scrim" hidden></div>
+<aside class="ist311-panel" id="ist311-panel" role="dialog" aria-modal="true" aria-label="IS 311 AI Tutor" hidden>
+  <div class="ist311-head">
+    <span class="ist311-ring" aria-hidden="true">311</span>
+    <div>
+      <div class="ist311-title">IS 311 AI Tutor</div>
+      <div class="ist311-sub">Module 10 &middot; ask about this lesson</div>
+    </div>
+    <button class="ist311-x" type="button" id="ist311-close" aria-label="Close AI Tutor">&times;</button>
+  </div>
+  <div class="ist311-body">
+    <div class="ist311-load" id="ist311-load">Loading the tutor&hellip;</div>
+    <iframe id="ist311-frame" title="IS 311 AI Tutor" data-src="https://www.playlab.ai/embedded/cmt33u8fa1jz7m50x1e9ayc7e" allow="clipboard-write" loading="lazy"></iframe>
+  </div>
+</aside>
+<script>
+(function(){
+  // b-roll capture guard: the capture fitter loads pages with ?cap=N and only
+  // hides sections inside <main>; a fixed pill would land in every frame.
+  if (new URLSearchParams(location.search).has('cap')) {
+    ['ist311-fab','ist311-panel','ist311-scrim'].forEach(function(id){
+      var n=document.getElementById(id); if(n&&n.parentNode){n.parentNode.removeChild(n);}
+    });
+    return;
+  }
+  var root=document.documentElement,
+      fab=document.getElementById('ist311-fab'),
+      panel=document.getElementById('ist311-panel'),
+      scrim=document.getElementById('ist311-scrim'),
+      closeBtn=document.getElementById('ist311-close'),
+      frame=document.getElementById('ist311-frame'),
+      load=document.getElementById('ist311-load'),
+      lastFocus=null, loaded=false;
+  function openPanel(){
+    if(!loaded){ loaded=true; frame.src=frame.getAttribute('data-src');
+      frame.addEventListener('load',function(){ load.style.display='none'; }); }
+    lastFocus=document.activeElement;
+    panel.hidden=false; scrim.hidden=false;
+    requestAnimationFrame(function(){ root.classList.add('ist311-open'); });
+    fab.setAttribute('aria-expanded','true');
+    closeBtn.focus();
+    document.addEventListener('keydown',onKey);
+  }
+  function closePanel(){
+    root.classList.remove('ist311-open');
+    fab.setAttribute('aria-expanded','false');
+    document.removeEventListener('keydown',onKey);
+    setTimeout(function(){ panel.hidden=true; scrim.hidden=true; },400);
+    if(lastFocus&&lastFocus.focus){lastFocus.focus();}else{fab.focus();}
+  }
+  function onKey(e){ if(e.key==='Escape'||e.key==='Esc'){ closePanel(); } }
+  fab.addEventListener('click',openPanel);
+  closeBtn.addEventListener('click',closePanel);
+  scrim.addEventListener('click',closePanel);
+})();
+</script>
+<!-- IS311_TUTOR_END -->
+</body>
+</html>

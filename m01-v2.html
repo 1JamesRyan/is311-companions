@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>IS 311 · Module 01 · Video 2 — From Data to Wisdom</title>
+<meta name="description" content="Interactive companion to UW Oshkosh IS 311 Module 1, Video 2: place the case file's number on the data-information-knowledge-wisdom pyramid, call HIPPO vs data-driven decisions, find what the own-nothing giants actually own, and beat a gumball jar with the wisdom of crowds." />
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="_system/theme.css" />
+<link rel="stylesheet" href="_system/components.css" />
+
+<style>
+/* Page-specific styling only — everything else comes from _system. */
+
+.hero { padding: clamp(96px, 14vh, 150px) 0 clamp(50px, 7vh, 80px); }
+.hero h1 { font-size: var(--fs-4xl); line-height: .98; max-width: 17ch; margin: .6rem 0 1rem; }
+.hero p.lede { font-size: var(--fs-lg); color: var(--muted-foreground); max-width: 48ch; margin-bottom: var(--sp-6); }
+
+.case-file__setup { font-size: var(--fs-xl); font-weight: 600; margin: var(--sp-3) 0 var(--sp-2); max-width: 48ch; letter-spacing: -.01em; }
+.thread-note { border-left: 3px solid var(--primary-deep); background: hsl(var(--gold) / .06); padding: var(--sp-3) var(--sp-4); border-radius: 0 var(--radius) var(--radius) 0; font-size: var(--fs-sm); color: var(--muted-foreground); opacity: 0; max-height: 0; overflow: hidden; margin-top: 0; transition: opacity var(--dur-base), max-height var(--dur-base) var(--ease-out), margin-top var(--dur-base); }
+.thread-note.is-shown { opacity: 1; max-height: 220px; margin-top: var(--sp-5); }
+.thread-note .thread-tag { display: block; font-family: var(--font-mono); font-size: .62rem; letter-spacing: .14em; text-transform: uppercase; color: var(--primary-deep); margin-bottom: 4px; }
+
+/* ---- Act 1: pyramid climber ---- */
+.pyr-grid { display: grid; grid-template-columns: .9fr 1.1fr; gap: clamp(20px, 3vw, 44px); align-items: start; }
+@media (max-width: 860px) { .pyr-grid { grid-template-columns: 1fr; } }
+.pyr-tray { display: flex; flex-direction: column; gap: var(--sp-3); }
+.pyr-tray__label { font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .12em; text-transform: uppercase; color: var(--muted-foreground); }
+.pyr-card { text-align: left; font: inherit; font-weight: 600; font-size: var(--fs-sm); color: var(--foreground); background: var(--surface-1-solid); border: 1px solid var(--border); border-radius: var(--radius); padding: var(--sp-3) var(--sp-4); cursor: pointer; box-shadow: var(--shadow-sm); transition: transform var(--dur-fast) var(--ease-out), border-color var(--dur-fast), background var(--dur-fast), opacity var(--dur-fast); }
+.pyr-card:hover { transform: translateY(-1px); }
+.pyr-card[aria-pressed="true"] { border-color: var(--primary-deep); background: hsl(var(--gold) / .12); }
+.pyr-card.is-placed { opacity: 0; pointer-events: none; height: 0; padding-top: 0; padding-bottom: 0; margin: 0; border-width: 0; overflow: hidden; }
+.pyr-stack { display: flex; flex-direction: column-reverse; align-items: center; gap: var(--sp-2); }
+.pyr-level { width: var(--w, 100%); min-height: 74px; border: 1px dashed var(--border); border-radius: var(--radius); background: var(--surface-1); padding: var(--sp-2) var(--sp-4); cursor: pointer; font: inherit; color: var(--foreground); text-align: center; transition: border-color var(--dur-fast), background var(--dur-fast), box-shadow var(--dur-fast); }
+.pyr-level:hover { border-color: hsl(var(--gold-deep) / .6); }
+.pyr-level__name { font-weight: 800; letter-spacing: .04em; font-size: var(--fs-sm); text-transform: uppercase; }
+.pyr-level__cap { display: block; font-size: var(--fs-2xs); color: var(--muted-foreground); font-family: var(--font-mono); letter-spacing: .04em; }
+.pyr-level__slot { display: none; font-size: var(--fs-xs); font-weight: 600; margin-top: 4px; color: var(--primary-deep); }
+.pyr-level.is-filled { border-style: solid; border-color: var(--primary-deep); background: hsl(var(--gold) / .08); cursor: default; }
+.pyr-level.is-filled .pyr-level__slot { display: block; }
+.pyr-level.is-wrong { border-color: var(--danger-fg); background: var(--danger-bg); }
+.pyr-level.is-lit { border-color: var(--primary-deep); background: hsl(var(--gold) / .2); box-shadow: var(--shadow-gold); }
+.pyr-meter { margin-top: var(--sp-6); display: none; }
+.pyr-meter.is-on { display: block; }
+.pyr-meter .row { display: grid; grid-template-columns: 130px 1fr 64px; align-items: center; gap: var(--sp-3); margin-top: var(--sp-2); }
+.pyr-meter .row .metric__label { letter-spacing: .08em; }
+.pyr-meter .val { font-family: var(--font-mono); font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+.pyr-cross { margin-top: var(--sp-3); font-size: var(--fs-sm); color: var(--muted-foreground); }
+
+/* ---- Act 2: HIPPO deck ---- */
+.hip-deck { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-4); }
+@media (max-width: 780px) { .hip-deck { grid-template-columns: 1fr; } }
+.hip-card { display: flex; flex-direction: column; gap: var(--sp-3); }
+.hip-card blockquote { margin: 0; font-size: var(--fs-base); font-weight: 500; line-height: 1.5; }
+.hip-card blockquote footer { font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .1em; text-transform: uppercase; color: var(--muted-foreground); margin-top: 6px; }
+.hip-card .row { display: flex; gap: var(--sp-2); }
+.hip-card .btn[aria-pressed="true"] { border-color: var(--primary-deep); }
+.hip-card.is-solved { border-color: var(--success-bd); }
+.hip-card.is-solved .btn { pointer-events: none; opacity: .55; }
+.hip-card.is-solved .btn[data-good="1"] { opacity: 1; border-color: var(--success-fg); background: var(--success-bg); color: var(--success-fg); }
+
+/* ---- Act 3: own-nothing pattern ---- */
+.own-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--sp-4); }
+@media (max-width: 860px) { .own-grid { grid-template-columns: 1fr; } }
+.own-card h3 { font-size: var(--fs-lg); }
+.own-card .claim { font-size: var(--fs-sm); color: var(--muted-foreground); margin: 4px 0 var(--sp-3); }
+.own-card .opt { display: block; width: 100%; text-align: left; font: inherit; font-size: var(--fs-sm); font-weight: 600; color: var(--foreground); background: var(--surface-1-solid); border: 1px solid var(--border); border-radius: var(--radius); padding: var(--sp-3) var(--sp-4); cursor: pointer; margin-top: var(--sp-2); transition: border-color var(--dur-fast), background var(--dur-fast); }
+.own-card .opt:hover { border-color: hsl(var(--gold-deep) / .5); }
+.own-card .opt[data-state="right"] { border-color: var(--success-fg); background: var(--success-bg); color: var(--success-fg); }
+.own-card .opt[data-state="wrong"] { border-color: var(--danger-fg); background: var(--danger-bg); }
+.own-payoff { margin-top: var(--sp-6); display: none; gap: var(--sp-8); flex-wrap: wrap; align-items: center; }
+.own-payoff.is-on { display: flex; }
+
+/* ---- Act 4: gumball jar ---- */
+.jar-grid { display: grid; grid-template-columns: .75fr 1.25fr; gap: clamp(20px, 3vw, 44px); align-items: start; }
+@media (max-width: 860px) { .jar-grid { grid-template-columns: 1fr; } }
+.jar-fig { display: flex; flex-direction: column; align-items: center; gap: var(--sp-3); padding: var(--sp-5); }
+.jar-fig svg { width: 100%; max-width: 230px; height: auto; }
+.jar-cap { font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .1em; text-transform: uppercase; color: var(--muted-foreground); text-align: center; }
+.jar-steps { display: flex; flex-direction: column; gap: var(--sp-5); }
+.jar-step__label { font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .12em; text-transform: uppercase; color: var(--primary-deep); font-weight: 600; margin-bottom: var(--sp-2); display: block; }
+.jar-guessrow { display: flex; gap: var(--sp-2); flex-wrap: wrap; }
+.jar-input { font-family: var(--font-mono); font-size: var(--fs-base); padding: 10px 14px; width: 130px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-1-solid); color: var(--foreground); }
+.jar-crowdrow { display: flex; gap: var(--sp-2); flex-wrap: wrap; }
+.jar-crowdrow .btn[aria-pressed="true"] { border-color: var(--primary-deep); background: hsl(var(--gold) / .12); }
+.numline { position: relative; height: 96px; border-bottom: 2px solid var(--border); margin: var(--sp-4) 0 var(--sp-6); }
+.numline .tick { position: absolute; bottom: -22px; transform: translateX(-50%); font-family: var(--font-mono); font-size: var(--fs-2xs); color: var(--subtle-foreground); }
+.numline .dot { position: absolute; width: 5px; height: 5px; border-radius: 50%; background: hsl(var(--ink) / .28); transform: translate(-50%, 0); }
+.numline .dot--herd { background: hsl(var(--danger) / .45); }
+.numline .marker { position: absolute; bottom: 0; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 2px; transition: left var(--dur-slow) var(--ease-out); }
+.numline .marker .pin { width: 3px; height: 34px; border-radius: 2px; }
+.numline .marker .tag { font-family: var(--font-mono); font-size: .6rem; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; padding: 2px 7px; border-radius: var(--radius-full); border: 1px solid var(--border); background: var(--surface-1-solid); }
+.numline .marker[hidden] { display: none; }
+.marker--you .pin { background: hsl(var(--ink)); }
+.marker--truth .pin { background: var(--primary-deep); height: 56px; }
+.marker--truth .tag { border-color: hsl(var(--gold-deep) / .5); color: var(--primary-deep); }
+.marker--wise .pin { background: var(--success-fg); height: 44px; }
+.marker--wise .tag { color: var(--success-fg); border-color: var(--success-bd); }
+.marker--herd .pin { background: var(--danger-fg); height: 44px; }
+.marker--herd .tag { color: var(--danger-fg); border-color: var(--danger-bd); }
+.jar-conditions { display: none; margin-top: var(--sp-4); }
+.jar-conditions.is-on { display: block; }
+.jar-conditions .cluster { margin-top: var(--sp-3); }
+
+.closer { text-align: center; padding: clamp(50px, 8vh, 90px) 0 clamp(80px, 10vh, 120px); }
+.closer h2 { font-size: var(--fs-3xl); max-width: 22ch; margin: 0 auto var(--sp-3); }
+.closer p { color: var(--muted-foreground); max-width: 52ch; margin: 0 auto; }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="site-header__inner">
+    <a class="brand" href="#top"><span class="brand-ring" aria-hidden="true"></span>IS 311 <span class="brand-label">&middot; UW Oshkosh</span></a>
+    <div class="cluster">
+      <span class="badge">Module 1 &middot; Video 2 of 5</span>
+      <span class="badge" data-tone="danger" id="caseBadge">Case reopened &middot; exhibit A missing</span>
+    </div>
+  </div>
+  <div class="header-progress" id="progress"></div>
+</header>
+
+<main id="top">
+
+<section class="hero">
+  <div class="wrap">
+    <span class="kicker">Case file &middot; reopened</span>
+    <h1>The decision nobody made</h1>
+    <p class="lede">When the $2M advising system flopped, everyone blamed the people, the processes, the rollout. Nobody ever asked about the data. So let's ask.</p>
+  </div>
+</section>
+
+<section id="the-loose-end">
+  <div class="wrap">
+    <div class="stage stage--pad" data-reveal>
+      <span class="badge" data-tone="danger">The loose end</span>
+      <p class="case-file__setup">The data was excellent. Buried in the system was one tiny number that knew exactly which students were about to fall behind &mdash; and nobody acted on it.</p>
+      <p class="text-muted">That number is <span class="mono">3.14</span>. Today it climbs a pyramid: data, information, knowledge, wisdom. By the top it isn't a number anymore &mdash; it's the decision nobody made. Your first job: build the climb yourself.</p>
+    </div>
+  </div>
+</section>
+
+<section id="act1">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Act 1 &middot; Exhibit A: the pyramid</span>
+      <h2>Four forms of the same number. Where does each one live?</h2>
+      <p>All four cards below are <span class="mono">3.14</span> in disguise. Place each one on the pyramid level it belongs to &mdash; the level definitions are your only clues. The climb only runs once every card is home.</p>
+    </div>
+    <div class="stage stage--pad stage--live" data-reveal>
+      <div class="pyr-grid">
+        <div class="pyr-tray" id="pyrTray" role="group" aria-label="Evidence cards to place on the pyramid">
+          <span class="pyr-tray__label">Evidence &middot; pick a card, then pick its level</span>
+          <button class="pyr-card mono" data-card="knowledge" data-why="Look closer &mdash; this one isn't about a single student anymore. It's a pattern across many students that explains what tends to happen. Which level lives on patterns?" aria-pressed="false">90% of juniors at a 3.14 GPA go on to graduate</button>
+          <button class="pyr-card mono" data-card="data" data-why="This one has had nothing added to it &mdash; no context, no pattern, no judgment. It could be a price, a temperature, the start of pi. There's only one level that raw." aria-pressed="false">3.14</button>
+          <button class="pyr-card mono" data-card="wisdom" data-why="This card doesn't describe anything &mdash; it acts. It says when and where to move resources before something happens. Judgment plus foresight lives at exactly one level." aria-pressed="false">Shift advising resources toward the at-risk students &mdash; before they fall behind</button>
+          <button class="pyr-card mono" data-card="information" data-why="This is one student's number with context attached &mdash; a scale and a meaning. It's more than a raw fact, but there's no pattern and no judgment in it yet." aria-pressed="false">GPA: 3.14 out of 4.00</button>
+        </div>
+        <div>
+          <div class="pyr-stack" id="pyrStack" role="group" aria-label="The pyramid: data, information, knowledge, wisdom">
+            <button class="pyr-level" data-level="data" style="--w:100%"><span class="pyr-level__name">Data</span><span class="pyr-level__cap">raw facts &middot; no context</span><span class="pyr-level__slot"></span></button>
+            <button class="pyr-level" data-level="information" style="--w:82%"><span class="pyr-level__name">Information</span><span class="pyr-level__cap">data + context</span><span class="pyr-level__slot"></span></button>
+            <button class="pyr-level" data-level="knowledge" style="--w:64%"><span class="pyr-level__name">Knowledge</span><span class="pyr-level__cap">patterns that explain</span><span class="pyr-level__slot"></span></button>
+            <button class="pyr-level" data-level="wisdom" style="--w:46%"><span class="pyr-level__name">Wisdom</span><span class="pyr-level__cap">judgment that acts</span><span class="pyr-level__slot"></span></button>
+          </div>
+          <div class="feedback" data-tone="danger" id="pyrFeedback" role="status"></div>
+          <div class="pyr-meter" id="pyrMeter">
+            <div class="row">
+              <span class="metric__label">Amount of data</span>
+              <div class="bar"><div class="bar__fill" data-tone="muted" id="amtFill" style="width:100%"></div></div>
+              <span class="val" id="amtVal">100%</span>
+            </div>
+            <div class="row">
+              <span class="metric__label">Value</span>
+              <div class="bar"><div class="bar__fill" id="valFill" style="width:12%"></div></div>
+              <span class="val" id="valVal">12%</span>
+            </div>
+            <p class="pyr-cross" id="pyrCross"></p>
+            <p style="margin-top:var(--sp-3)"><button class="btn" data-variant="outline" data-size="sm" id="climbAgain">Run the climb again &#8635;</button></p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="thread-note" id="thread1"><span class="thread-tag">&#8618; the case</span>Exhibit A, filed: the pyramid. The university's number reached the top &mdash; <em>shift the advising resources</em> &mdash; fully formed, inside a system that worked. So the mystery isn't whether the wisdom existed. It's why nobody moved on it.</div>
+  </div>
+</section>
+
+<section id="act2">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Act 2 &middot; Who makes the call?</span>
+      <h2>The wisdom existed. Whose judgment gets to act on it?</h2>
+      <p>Every real decision gets made one of two ways: by the HIPPO &mdash; the <strong>hi</strong>ghest <strong>p</strong>aid <strong>p</strong>erson's <strong>o</strong>pinion &mdash; or data-driven. Call each of these four moments. One of them is a trap.</p>
+    </div>
+    <div class="hip-deck" data-reveal>
+      <div class="card card--pad hip-card" data-answer="hippo">
+        <blockquote>&ldquo;Twenty years I've run advising my way. We're not changing it for a spreadsheet.&rdquo;<footer>a senior dean</footer></blockquote>
+        <div class="row" role="group" aria-label="Your call">
+          <button class="btn" data-pick="hippo" data-good="1">HIPPO</button>
+          <button class="btn" data-pick="data" data-why="No evidence requested, no audit trail, no way to challenge it &mdash; just tenure. However hard-won the experience, an opinion unaccountable to evidence is the HIPPO.">Data-driven</button>
+        </div>
+        <div class="feedback" role="status"></div>
+      </div>
+      <div class="card card--pad hip-card" data-answer="data">
+        <blockquote>&ldquo;The dashboard flagged 212 at-risk juniors. I reviewed the pattern, and I'm reallocating two advisors.&rdquo;<footer>an associate dean</footer></blockquote>
+        <div class="row" role="group" aria-label="Your call">
+          <button class="btn" data-pick="hippo" data-why="Tempting &mdash; a senior person made the final call. But that's the nuance: data-driven does not mean no human in the loop. The decision is grounded in evidence, traceable, and challengeable. A human deciding WITH the data is still data-driven.">HIPPO</button>
+          <button class="btn" data-pick="data" data-good="1">Data-driven</button>
+        </div>
+        <div class="feedback" role="status"></div>
+      </div>
+      <div class="card card--pad hip-card" data-answer="data">
+        <blockquote>&ldquo;We sent both outreach emails to a thousand students each, measured the replies, and kept the winner.&rdquo;<footer>the advising office</footer></blockquote>
+        <div class="row" role="group" aria-label="Your call">
+          <button class="btn" data-pick="hippo" data-why="People ran the test &mdash; but the call is measured, tested, and explainable. Anyone can retrace it and challenge it. That's the definition of data-driven.">HIPPO</button>
+          <button class="btn" data-pick="data" data-good="1">Data-driven</button>
+        </div>
+        <div class="feedback" role="status"></div>
+      </div>
+      <div class="card card--pad hip-card" data-answer="hippo">
+        <blockquote>&ldquo;The loudest voice in the meeting won. Nobody asked for numbers.&rdquo;<footer>every organization, some days</footer></blockquote>
+        <div class="row" role="group" aria-label="Your call">
+          <button class="btn" data-pick="hippo" data-good="1">HIPPO</button>
+          <button class="btn" data-pick="data" data-why="If it can't be traced, tested, or challenged, it isn't data-driven &mdash; it's gut with a job title. Bias and blind spots ride along for free.">Data-driven</button>
+        </div>
+        <div class="feedback" role="status"></div>
+      </div>
+    </div>
+    <div class="feedback" data-tone="success" id="hipPayoff" role="status">Four for four &mdash; and you caught the trap. Data-driven doesn't remove the human who decides; it informs them. The best organizations combine the two: <strong>HIPPO plus data beats HIPPO alone, every single time.</strong></div>
+    <div class="thread-note" id="thread2"><span class="thread-tag">&#8618; the case</span>At our university, the dashboard made its call &mdash; and the humans never picked it up. Evidence with no one accountable to it is just decoration.</div>
+  </div>
+</section>
+
+<section id="act3">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Act 3 &middot; The pattern</span>
+      <h2>The most valuable companies on earth own almost nothing. So what's the asset?</h2>
+      <p>Four giants of the last two decades. For each one, pick what it <em>actually</em> owns. Your gut will reach for the physical answer &mdash; check it.</p>
+    </div>
+    <div class="own-grid" data-reveal>
+      <div class="card card--pad own-card" data-firm="Google">
+        <h3>Google</h3>
+        <p class="claim">Looks like a search box. What's the asset?</p>
+        <button class="opt" data-good="0" data-why="The web's pages aren't Google's &mdash; it just indexes them. The uncomfortable truth from the video: you are the data it sells. Your searches and clicks are the product advertisers pay for.">The world's websites, indexed and owned</button>
+        <button class="opt" data-good="1">You &mdash; your searches and clicks, sold to advertisers</button>
+        <div class="feedback" role="status"></div>
+      </div>
+      <div class="card card--pad own-card" data-firm="Uber">
+        <h3>Uber</h3>
+        <p class="claim">The world's largest taxi company. What's the asset?</p>
+        <button class="opt" data-good="0" data-why="Uber owns no cabs. Not a fleet, not one. The asset is the matching &mdash; knowing who needs a ride, who's driving, and pairing them in seconds.">A fleet of hundreds of thousands of cabs</button>
+        <button class="opt" data-good="1">The matching &mdash; who needs a ride, who's driving</button>
+        <div class="feedback" role="status"></div>
+      </div>
+      <div class="card card--pad own-card" data-firm="Airbnb">
+        <h3>Airbnb</h3>
+        <p class="claim">One of the largest accommodation providers on earth. The asset?</p>
+        <button class="opt" data-good="0" data-why="Airbnb owns no property. The asset is information: knowing who has a spare room and who needs one, and matching the two.">Hundreds of thousands of properties</button>
+        <button class="opt" data-good="1">Knowing who has a spare room &mdash; and who needs one</button>
+        <div class="feedback" role="status"></div>
+      </div>
+      <div class="card card--pad own-card" data-firm="Amazon &amp; Alibaba">
+        <h3>Amazon &amp; Alibaba</h3>
+        <p class="claim">Among the largest retailers in the world. The asset?</p>
+        <button class="opt" data-good="0" data-why="Much of what sells on them, they hold no inventory for at all. What they run &mdash; and own &mdash; is the marketplace everything sells through.">Warehouses holding everything they sell</button>
+        <button class="opt" data-good="1">The marketplace it all sells through</button>
+        <div class="feedback" role="status"></div>
+      </div>
+    </div>
+    <div class="own-payoff" id="ownPayoff">
+      <div class="metric"><span class="metric__label">Cabs Uber owns</span><span class="metric__value" id="ownZero1">&nbsp;</span></div>
+      <div class="metric"><span class="metric__label">Rooms Airbnb owns</span><span class="metric__value" id="ownZero2">&nbsp;</span></div>
+      <div class="metric"><span class="metric__label">The real asset</span><span class="metric__value" data-tone="primary" style="font-size:var(--fs-xl)">Information</span></div>
+      <p class="text-muted" style="max-width:38ch">The asset was never the cab, the room, or the warehouse. It's knowing who wants what, and when &mdash; and matching the two.</p>
+    </div>
+    <div class="thread-note" id="thread3"><span class="thread-tag">&#8618; the case</span>The university had exactly this kind of asset: it knew which students were about to fall behind. Companies in this act built empires on less &mdash; and our campus let it sit in a database.</div>
+  </div>
+</section>
+
+<section id="act4">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Act 4 &middot; The gumball jar</span>
+      <h2>Who counts a jar better &mdash; one expert, or a crowd of strangers?</h2>
+      <p>Nobody in the crowd knows the answer. Together, they do &mdash; but only under two conditions. Guess the jar, back a crowd, then run it and see whether your crowd wins.</p>
+    </div>
+    <div class="stage stage--pad stage--live" data-reveal>
+      <div class="jar-grid">
+        <figure class="jar-fig card">
+          <svg viewBox="0 0 240 300" role="img" aria-label="A glass jar densely filled with small gumballs.">
+            <defs><clipPath id="jarClip"><path d="M60 70 h120 v190 a20 20 0 0 1 -20 20 h-80 a20 20 0 0 1 -20 -20 z"/></clipPath></defs>
+            <path d="M60 70 h120 v190 a20 20 0 0 1 -20 20 h-80 a20 20 0 0 1 -20 -20 z" fill="none" stroke="currentColor" stroke-width="3" opacity=".55"/>
+            <rect x="78" y="40" width="84" height="26" rx="6" fill="none" stroke="currentColor" stroke-width="3" opacity=".55"/>
+            <g id="gumballs" clip-path="url(#jarClip)"></g>
+          </svg>
+          <figcaption class="jar-cap">One jar &middot; true count hidden &middot; <b id="jarTruth">?</b></figcaption>
+        </figure>
+        <div class="jar-steps">
+          <div>
+            <span class="jar-step__label">Step 1 &middot; your solo guess</span>
+            <div class="jar-guessrow">
+              <input class="jar-input" id="guessInput" type="number" inputmode="numeric" min="1" max="2000" placeholder="e.g. 250" aria-label="Your guess for the number of gumballs" />
+              <button class="btn" data-variant="primary" id="guessBtn">Lock it in</button>
+            </div>
+          </div>
+          <div>
+            <span class="jar-step__label">Step 2 &middot; back a crowd</span>
+            <div class="jar-crowdrow" role="group" aria-label="Which crowd's average lands closer to the truth?">
+              <button class="btn" id="pickWise" aria-pressed="false">100 random, diverse strangers</button>
+              <button class="btn" id="pickHerd" aria-pressed="false">100 like-minded experts who confer first</button>
+            </div>
+          </div>
+          <div>
+            <span class="jar-step__label">Step 3 &middot; run it</span>
+            <button class="btn" data-variant="primary" data-size="lg" id="runCrowd" disabled>Ask the crowds &#9654;</button>
+          </div>
+          <div class="numline" id="numline" aria-label="Number line from 0 to 800 where guesses and averages are plotted.">
+            <span class="tick" style="left:0%">0</span><span class="tick" style="left:25%">200</span><span class="tick" style="left:50%">400</span><span class="tick" style="left:75%">600</span><span class="tick" style="left:100%">800</span>
+            <div class="marker marker--you" id="mkYou" hidden><span class="pin"></span><span class="tag">You</span></div>
+            <div class="marker marker--wise" id="mkWise" hidden><span class="pin"></span><span class="tag">Diverse avg</span></div>
+            <div class="marker marker--herd" id="mkHerd" hidden><span class="pin"></span><span class="tag">Like-minded avg</span></div>
+            <div class="marker marker--truth" id="mkTruth" hidden><span class="pin"></span><span class="tag">Truth</span></div>
+          </div>
+          <div class="feedback" id="jarVerdict" role="status"></div>
+          <div class="jar-conditions" id="jarConditions">
+            <p class="text-muted" style="font-size:var(--fs-sm)"><strong>Why it works &mdash; and when it doesn't.</strong> The crowd only beats the expert under two conditions: it must be <strong>random</strong> (no selection bias) and <strong>diverse</strong> (independent perspectives). Then highs and lows offset, and the errors cancel. Stack the room with like minds and the errors <em>stack</em> instead &mdash; that's groupthink, and the average drifts off the truth. Like the blind men and the elephant: rope, tree, wall &mdash; each wrong alone. Pool their independent reports, and the whole elephant appears.</p>
+            <div class="cluster">
+              <span class="badge" data-tone="success">Condition 1 &middot; random</span>
+              <span class="badge" data-tone="success">Condition 2 &middot; diverse</span>
+              <span class="badge" data-tone="danger">Groupthink &middot; errors stack</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="thread-note" id="thread4"><span class="thread-tag">&#8618; the case</span>One more entry for the file: the wisest calls rarely come from the loudest expert. A diverse, independent crowd &mdash; advisors, registrar, students &mdash; saw pieces of the advising problem all along. Nobody pooled them.</div>
+  </div>
+</section>
+
+<section id="recall">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Before you go &middot; the video in one breath</span>
+      <h2>Say each answer out loud. Then check.</h2>
+      <p>Four lines, in the video's own words. If one stalls, that's the act to replay.</p>
+    </div>
+    <ol class="recall" id="recallList" data-reveal>
+      <li>
+        <button type="button"><span class="recall__q">Data becomes information with&hellip; information becomes knowledge with&hellip; knowledge becomes wisdom with&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;<strong>context</strong>, then <strong>pattern</strong>, then <strong>judgment</strong>. That's the whole pyramid in one breath: 3.14 &rarr; GPA 3.14/4.00 &rarr; 90% of juniors at 3.14 graduate &rarr; shift the advising resources.</div>
+      </li>
+      <li>
+        <button type="button"><span class="recall__q">As you climb the pyramid, the amount of data&hellip; and the value&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;<strong>drops</strong> while the value <strong>soars</strong> — a mountain of raw data at the bottom, a single wise decision at the top. And that decision is the root of <strong>competitive advantage</strong>.</div>
+      </li>
+      <li>
+        <button type="button"><span class="recall__q">HIPPO stands for&hellip; and the best organizations&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;the <strong>highest paid person's opinion</strong> — fast sometimes, but unaccountable to evidence. The best organizations combine the two: <strong>HIPPO plus data beats HIPPO alone</strong>. Data-driven still has a human deciding — informed, traceable, challengeable.</div>
+      </li>
+      <li>
+        <button type="button"><span class="recall__q">The wisdom of crowds only works when the crowd is&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;<strong>random</strong> (no selection bias) and <strong>diverse</strong> (independent errors cancel). Stack the room with like minds and errors <strong>stack</strong> instead — that's groupthink, and the average drifts off the truth.</div>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section class="closer">
+  <div class="wrap">
+    <h2 id="closerTitle">Exhibit A is still sitting in the tray.</h2>
+    <p id="closerText">Build the pyramid above and run the climb — then take the one-breath recap with you. Next: inside the organization, to find exactly where the decision got stuck.</p>
+  </div>
+</section>
+
+</main>
+
+<script src="_system/interactions.js"></script>
+<script>
+(function(){
+  "use strict";
+  IS311.reveal("[data-reveal]");
+
+  var progress = document.getElementById("progress");
+  document.addEventListener("scroll", function(){
+    var h = document.documentElement;
+    progress.style.width = (h.scrollTop / (h.scrollHeight - h.clientHeight) * 100) + "%";
+  }, { passive: true });
+
+  /* ---------------- Act 1: pyramid climber ---------------- */
+  var cards = Array.prototype.slice.call(document.querySelectorAll(".pyr-card"));
+  var levels = Array.prototype.slice.call(document.querySelectorAll(".pyr-level"));
+  var pyrFeedback = document.getElementById("pyrFeedback");
+  var meter = document.getElementById("pyrMeter");
+  var armed = null, placedCount = 0, climbed = false;
+
+  cards.forEach(function(card){
+    card.addEventListener("click", function(){
+      if (card.classList.contains("is-placed")) return;
+      cards.forEach(function(c){ c.setAttribute("aria-pressed", "false"); });
+      armed = card;
+      card.setAttribute("aria-pressed", "true");
+      pyrFeedback.classList.remove("is-shown");
+      IS311.announce("Card picked up. Now choose a pyramid level.");
+    });
+  });
+
+  levels.forEach(function(level){
+    level.addEventListener("click", function(){
+      if (level.classList.contains("is-filled")) return;
+      if (!armed) {
+        pyrFeedback.setAttribute("data-tone", "info");
+        pyrFeedback.textContent = "Pick an evidence card first, then choose its level.";
+        pyrFeedback.classList.add("is-shown");
+        return;
+      }
+      if (armed.getAttribute("data-card") === level.getAttribute("data-level")) {
+        level.classList.add("is-filled");
+        level.querySelector(".pyr-level__slot").textContent = armed.textContent;
+        armed.classList.add("is-placed");
+        armed.setAttribute("aria-pressed", "false");
+        pyrFeedback.classList.remove("is-shown");
+        IS311.announce(armed.textContent + " placed on " + level.querySelector(".pyr-level__name").textContent + ". Correct.");
+        armed = null;
+        placedCount++;
+        if (placedCount === 4) runClimb();
+      } else {
+        level.classList.add("is-wrong");
+        window.setTimeout(function(){ level.classList.remove("is-wrong"); }, 600);
+        pyrFeedback.setAttribute("data-tone", "danger");
+        pyrFeedback.textContent = armed.getAttribute("data-why");
+        pyrFeedback.classList.add("is-shown");
+        armed.setAttribute("aria-pressed", "false");
+        var msg = pyrFeedback.textContent; armed = null;
+        IS311.announce("Not that level. " + msg);
+      }
+    });
+  });
+
+  var amtFill = document.getElementById("amtFill"), valFill = document.getElementById("valFill");
+  var amtVal = document.getElementById("amtVal"), valVal = document.getElementById("valVal");
+  var cross = document.getElementById("pyrCross");
+  var stops = [
+    { amt: 100, val: 12, text: "Data: a mountain of raw facts, worth almost nothing on its own." },
+    { amt: 64,  val: 38, text: "Information: fewer facts, each one now meaning something." },
+    { amt: 30,  val: 70, text: "Knowledge: the lines just crossed — less data, more value. Patterns explain the past." },
+    { amt: 8,   val: 100, text: "Wisdom: one decision at the top — and that decision is the root of competitive advantage." }
+  ];
+  function runClimb(){
+    meter.classList.add("is-on");
+    var order = ["data","information","knowledge","wisdom"];
+    var delay = IS311.reduceMotion ? 0 : 850;
+    levels.forEach(function(l){ l.classList.remove("is-lit"); });
+    order.forEach(function(name, i){
+      window.setTimeout(function(){
+        var lv = levels.filter(function(l){ return l.getAttribute("data-level") === name; })[0];
+        lv.classList.add("is-lit");
+        if (i > 0) levels.filter(function(l){ return l.getAttribute("data-level") === order[i-1]; })[0].classList.remove("is-lit");
+        var s = stops[i];
+        amtFill.style.width = s.amt + "%"; valFill.style.width = s.val + "%";
+        amtVal.textContent = s.amt + "%"; valVal.textContent = s.val + "%";
+        cross.textContent = s.text;
+        if (i === order.length - 1) {
+          IS311.pulseOnce(lv);
+          document.getElementById("thread1").classList.add("is-shown");
+          if (!climbed) {
+            climbed = true;
+            var badge = document.getElementById("caseBadge");
+            badge.textContent = "Exhibit A filed · the pyramid";
+            badge.setAttribute("data-tone", "success");
+            IS311.pulseOnce(badge);
+            document.getElementById("closerTitle").textContent = "Exhibit A is filed. The wisdom existed — it just never traveled.";
+            document.getElementById("closerText").textContent = "Data became information with context, knowledge with pattern, wisdom with judgment — and then it died in a system that worked. A decision that can't reach the person who needs it isn't a decision; it's a rumor. Next: inside the organization, to find exactly where it got stuck.";
+          }
+          IS311.announce("The climb is complete. As data shrinks, value soars — one wise decision at the top.");
+        }
+      }, delay * i);
+    });
+  }
+  document.getElementById("climbAgain").addEventListener("click", runClimb);
+
+  /* ---------------- Act 2: HIPPO deck ---------------- */
+  var hipCards = Array.prototype.slice.call(document.querySelectorAll(".hip-card"));
+  var hipSolved = 0;
+  hipCards.forEach(function(cardEl){
+    var fb = cardEl.querySelector(".feedback");
+    cardEl.querySelectorAll(".btn").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        cardEl.querySelectorAll(".btn").forEach(function(b){ b.setAttribute("aria-pressed", b === btn ? "true" : "false"); });
+        if (btn.getAttribute("data-good") === "1") {
+          if (!cardEl.classList.contains("is-solved")) {
+            cardEl.classList.add("is-solved");
+            hipSolved++;
+          }
+          fb.setAttribute("data-tone", "success");
+          fb.textContent = cardEl.getAttribute("data-answer") === "hippo"
+            ? "HIPPO — unaccountable to evidence: bias, blind spots, no audit trail."
+            : "Data-driven — grounded in evidence, traceable, challengeable. A human still decides.";
+          fb.classList.add("is-shown");
+          IS311.announce("Correct. " + fb.textContent);
+          if (hipSolved === hipCards.length) {
+            document.getElementById("hipPayoff").classList.add("is-shown");
+            document.getElementById("thread2").classList.add("is-shown");
+            IS311.announce("All four called. HIPPO plus data beats HIPPO alone.");
+          }
+        } else {
+          fb.setAttribute("data-tone", "danger");
+          fb.textContent = btn.getAttribute("data-why");
+          fb.classList.add("is-shown");
+          IS311.announce("Not quite. " + btn.getAttribute("data-why"));
+        }
+      });
+    });
+  });
+
+  /* ---------------- Act 3: own-nothing pattern ---------------- */
+  var ownCards = Array.prototype.slice.call(document.querySelectorAll(".own-card"));
+  var ownSolved = 0;
+  ownCards.forEach(function(cardEl){
+    var fb = cardEl.querySelector(".feedback");
+    cardEl.querySelectorAll(".opt").forEach(function(opt){
+      opt.addEventListener("click", function(){
+        if (opt.getAttribute("data-good") === "1") {
+          if (opt.getAttribute("data-state") !== "right") {
+            opt.setAttribute("data-state", "right");
+            ownSolved++;
+          }
+          cardEl.querySelectorAll(".opt").forEach(function(o){ if (o !== opt) o.removeAttribute("data-state"); });
+          fb.setAttribute("data-tone", "success");
+          fb.textContent = "Right — the asset is information, not the physical thing.";
+          fb.classList.add("is-shown");
+          IS311.announce(cardEl.getAttribute("data-firm") + ": correct.");
+          if (ownSolved === ownCards.length) {
+            var payoff = document.getElementById("ownPayoff");
+            payoff.classList.add("is-on");
+            IS311.countUp(document.getElementById("ownZero1"), 0, { from: 500000, duration: 900 });
+            IS311.countUp(document.getElementById("ownZero2"), 0, { from: 800000, duration: 1100 });
+            document.getElementById("thread3").classList.add("is-shown");
+            IS311.announce("Pattern found: these giants own almost nothing physical. They run on information.");
+          }
+        } else {
+          opt.setAttribute("data-state", "wrong");
+          window.setTimeout(function(){ if (opt.getAttribute("data-state") === "wrong") opt.removeAttribute("data-state"); }, 900);
+          fb.setAttribute("data-tone", "danger");
+          fb.textContent = opt.getAttribute("data-why");
+          fb.classList.add("is-shown");
+          IS311.announce("Not quite. " + opt.getAttribute("data-why"));
+        }
+      });
+    });
+  });
+
+  /* ---------------- Act 4: gumball jar ---------------- */
+  var TRUTH = 417, MAXLINE = 800;
+  var gumballs = document.getElementById("gumballs");
+  (function drawJar(){
+    var colors = ["hsl(48 100% 51% / .8)", "hsl(13 62% 46% / .55)", "hsl(205 35% 40% / .55)", "hsl(135 26% 33% / .5)", "hsl(240 6% 10% / .35)"];
+    var html = "";
+    for (var i = 0; i < 150; i++) {
+      var cx = 66 + Math.random() * 108, cy = 80 + Math.random() * 192;
+      html += '<circle cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="7.2" fill="' + colors[i % colors.length] + '"/>';
+    }
+    gumballs.innerHTML = html;
+  })();
+
+  var guessInput = document.getElementById("guessInput");
+  var guessBtn = document.getElementById("guessBtn");
+  var pickWise = document.getElementById("pickWise"), pickHerd = document.getElementById("pickHerd");
+  var runBtn = document.getElementById("runCrowd");
+  var numline = document.getElementById("numline");
+  var verdict = document.getElementById("jarVerdict");
+  var yourGuess = null, crowdPick = null, ran = false;
+
+  function pct(v){ return Math.max(0, Math.min(100, v / MAXLINE * 100)) + "%"; }
+  function maybeArm(){ runBtn.disabled = !(yourGuess !== null && crowdPick !== null) || ran; }
+
+  guessInput.addEventListener("keydown", function(e){ if (e.key === "Enter") { e.preventDefault(); guessBtn.click(); } });
+  guessBtn.addEventListener("click", function(){
+    var v = parseInt(guessInput.value, 10);
+    if (!(v >= 1 && v <= 2000)) { IS311.announce("Enter a number from 1 to 2000."); guessInput.focus(); return; }
+    yourGuess = v;
+    var mk = document.getElementById("mkYou");
+    mk.hidden = false; mk.style.left = pct(v);
+    guessBtn.textContent = "Locked: " + v;
+    IS311.announce("Your guess of " + v + " is locked in.");
+    maybeArm();
+  });
+  [pickWise, pickHerd].forEach(function(btn){
+    btn.addEventListener("click", function(){
+      pickWise.setAttribute("aria-pressed", String(btn === pickWise));
+      pickHerd.setAttribute("aria-pressed", String(btn === pickHerd));
+      crowdPick = btn === pickWise ? "wise" : "herd";
+      IS311.announce(btn === pickWise ? "You backed the diverse strangers." : "You backed the like-minded experts.");
+      maybeArm();
+    });
+  });
+
+  runBtn.addEventListener("click", function(){
+    if (ran) return;
+    ran = true; runBtn.disabled = true;
+    var wise = [], herd = [], i, g;
+    for (i = 0; i < 100; i++) { // diverse & independent: errors scatter both ways
+      g = TRUTH * (1 + ((Math.random() + Math.random() + Math.random()) - 1.5) * 0.42);
+      wise.push(Math.max(20, Math.round(g)));
+    }
+    var anchor = 0.66 + Math.random() * 0.1; // the herd confers first and anchors low together
+    for (i = 0; i < 100; i++) {
+      g = TRUTH * anchor * (1 + (Math.random() - 0.5) * 0.12);
+      herd.push(Math.max(20, Math.round(g)));
+    }
+    var wiseMean = Math.round(wise.reduce(function(a,b){return a+b;},0) / wise.length);
+    var herdMean = Math.round(herd.reduce(function(a,b){return a+b;},0) / herd.length);
+
+    wise.forEach(function(v, idx){
+      var d = document.createElement("span");
+      d.className = "dot"; d.style.left = pct(v); d.style.bottom = (40 + (idx % 5) * 7) + "px";
+      numline.appendChild(d);
+    });
+    herd.forEach(function(v, idx){
+      var d = document.createElement("span");
+      d.className = "dot dot--herd"; d.style.left = pct(v); d.style.bottom = (6 + (idx % 4) * 7) + "px";
+      numline.appendChild(d);
+    });
+    var mkWise = document.getElementById("mkWise"), mkHerd = document.getElementById("mkHerd"), mkTruth = document.getElementById("mkTruth");
+    mkWise.hidden = false; mkWise.style.left = pct(wiseMean);
+    mkHerd.hidden = false; mkHerd.style.left = pct(herdMean);
+    mkTruth.hidden = false; mkTruth.style.left = pct(TRUTH);
+    document.getElementById("jarTruth").textContent = "true count: " + TRUTH;
+
+    var wiseErr = Math.abs(wiseMean - TRUTH), herdErr = Math.abs(herdMean - TRUTH);
+    var youErr = Math.abs(yourGuess - TRUTH);
+    var lead = crowdPick === "wise"
+      ? "You called it. The scattered strangers averaged " + wiseMean + " — " + wiseErr + " off the true " + TRUTH + ". The like-minded room drifted to " + herdMean + ", " + herdErr + " off."
+      : "Surprise — the confident room lost. It drifted to " + herdMean + " (" + herdErr + " off), while the scattered strangers averaged " + wiseMean + ", just " + wiseErr + " from the true " + TRUTH + ". Like minds lean the same way, so their errors stack instead of cancelling.";
+    var yours = youErr <= wiseErr
+      ? " Your own guess beat the diverse crowd by " + (wiseErr - youErr) + " — you're the lucky outlier the average is built to survive."
+      : " The diverse crowd beat your solo guess by " + (youErr - wiseErr) + ". No one in it knew the answer. Together, they did.";
+    verdict.setAttribute("data-tone", crowdPick === "wise" ? "success" : "danger");
+    verdict.textContent = lead + yours;
+    verdict.classList.add("is-shown");
+    document.getElementById("jarConditions").classList.add("is-on");
+    document.getElementById("thread4").classList.add("is-shown");
+    IS311.pulseOnce(mkTruth);
+    IS311.announce("Diverse crowd average " + wiseMean + ", like-minded average " + herdMean + ", truth " + TRUTH + ".");
+  });
+
+  /* ---------------- Recall: the video in one breath ---------------- */
+  IS311.recall(document.getElementById("recallList"));
+})();
+</script>
+<!-- IS311_TUTOR_START -->
+<style>
+  .ist311-fab{position:fixed;right:24px;bottom:24px;z-index:2147482000;display:inline-flex;align-items:center;gap:10px;
+    padding:12px 18px 12px 15px;border:0;cursor:pointer;border-radius:var(--radius-full,999px);
+    font-family:var(--font-display,system-ui);font-weight:700;font-size:15px;color:hsl(var(--ink,240 6% 10%));
+    background:linear-gradient(135deg,hsl(var(--gold,48 100% 51%)),hsl(var(--gold-deep,44 100% 44%)));
+    box-shadow:var(--shadow-lg,0 16px 40px -12px rgba(20,20,24,.22));
+    transition:transform var(--dur-fast,200ms) var(--ease-out,ease),box-shadow var(--dur-fast,200ms) var(--ease-out,ease)}
+  .ist311-fab:hover{transform:translateY(-2px);box-shadow:var(--shadow-lg),var(--shadow-gold,0 8px 24px -8px rgba(196,158,0,.45))}
+  .ist311-fab:focus-visible{outline:3px solid var(--ring,rgba(196,158,0,.55));outline-offset:3px}
+  .ist311-fab svg{width:22px;height:22px;display:block}
+  .ist311-fab .ist311-dot{width:9px;height:9px;border-radius:50%;background:hsl(var(--ink,240 6% 10%));animation:ist311pulse 2.6s infinite}
+  @keyframes ist311pulse{0%{box-shadow:0 0 0 0 hsl(var(--ink,240 6% 10%) / .45)}70%{box-shadow:0 0 0 10px transparent}100%{box-shadow:0 0 0 0 transparent}}
+  .ist311-scrim{position:fixed;inset:0;z-index:2147482050;background:hsl(var(--ink,240 6% 10%) / .34);
+    -webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity var(--dur-base,320ms)}
+  .ist311-panel{position:fixed;right:0;top:0;height:100dvh;height:100vh;width:min(440px,100vw);z-index:2147482100;
+    display:flex;flex-direction:column;transform:translateX(104%);transition:transform var(--dur-slow,520ms) var(--ease-out,ease);
+    background:hsl(var(--bone,42 45% 97%) / .88);-webkit-backdrop-filter:blur(22px) saturate(1.4);backdrop-filter:blur(22px) saturate(1.4);
+    border-left:1px solid var(--border,rgba(20,20,24,.12));box-shadow:-24px 0 60px hsl(var(--ink,240 6% 10%) / .28)}
+  .ist311-panel[hidden],.ist311-scrim[hidden]{display:none}
+  .ist311-open .ist311-panel{transform:translateX(0)}
+  .ist311-open .ist311-scrim{opacity:1;pointer-events:auto}
+  .ist311-head{display:flex;align-items:center;gap:12px;padding:15px 15px 13px;border-bottom:1px solid var(--border,rgba(20,20,24,.12));
+    font-family:var(--font-display,system-ui)}
+  .ist311-ring{width:34px;height:34px;flex:0 0 auto;border-radius:50%;border:3px solid hsl(var(--gold,48 100% 51%));display:grid;place-items:center;
+    font-weight:800;font-size:11px;color:hsl(var(--ink,240 6% 10%));background:var(--surface-2,rgba(255,255,255,.86))}
+  .ist311-title{font-weight:800;font-size:15px;color:hsl(var(--ink,240 6% 10%));line-height:1.15}
+  .ist311-sub{font-size:11.5px;color:var(--muted-foreground,#5A5A62);font-family:var(--font-mono,monospace);letter-spacing:.01em;margin-top:1px}
+  .ist311-x{margin-left:auto;width:34px;height:34px;border:0;border-radius:var(--radius-sm,8px);cursor:pointer;background:hsl(var(--ink,240 6% 10%) / .06);
+    color:hsl(var(--ink,240 6% 10%));font-size:21px;line-height:1;display:grid;place-items:center;transition:background var(--dur-instant,120ms)}
+  .ist311-x:hover{background:hsl(var(--ink,240 6% 10%) / .13)}
+  .ist311-x:focus-visible{outline:3px solid var(--ring,rgba(196,158,0,.55));outline-offset:2px}
+  .ist311-body{flex:1;min-height:0;position:relative;background:#fff}
+  .ist311-body iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+  .ist311-load{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;
+    color:var(--muted-foreground,#5A5A62);font-family:var(--font-mono,monospace);font-size:13px}
+  @media (prefers-reduced-motion:reduce){.ist311-fab,.ist311-panel,.ist311-scrim{transition:none}.ist311-fab .ist311-dot{animation:none}}
+</style>
+<button class="ist311-fab" type="button" id="ist311-fab" aria-haspopup="dialog" aria-expanded="false" aria-controls="ist311-panel">
+  <span class="ist311-dot" aria-hidden="true"></span>
+  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4.2 5.6A2.4 2.4 0 0 1 6.6 3.2h10.8A2.4 2.4 0 0 1 19.8 5.6v6.6a2.4 2.4 0 0 1-2.4 2.4H10l-4.1 3.3a.55.55 0 0 1-.9-.43V14.6a2.4 2.4 0 0 1-.6-1.6z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="9" cy="9" r="1" fill="currentColor"/><circle cx="12.4" cy="9" r="1" fill="currentColor"/><circle cx="15.8" cy="9" r="1" fill="currentColor"/></svg>
+  Ask the AI Tutor
+</button>
+<div class="ist311-scrim" id="ist311-scrim" hidden></div>
+<aside class="ist311-panel" id="ist311-panel" role="dialog" aria-modal="true" aria-label="IS 311 AI Tutor" hidden>
+  <div class="ist311-head">
+    <span class="ist311-ring" aria-hidden="true">311</span>
+    <div>
+      <div class="ist311-title">IS 311 AI Tutor</div>
+      <div class="ist311-sub">Module 1 &middot; ask about this lesson</div>
+    </div>
+    <button class="ist311-x" type="button" id="ist311-close" aria-label="Close AI Tutor">&times;</button>
+  </div>
+  <div class="ist311-body">
+    <div class="ist311-load" id="ist311-load">Loading the tutor&hellip;</div>
+    <iframe id="ist311-frame" title="IS 311 AI Tutor" data-src="https://www.playlab.ai/embedded/cmt33u8fa1jz7m50x1e9ayc7e" allow="clipboard-write" loading="lazy"></iframe>
+  </div>
+</aside>
+<script>
+(function(){
+  // b-roll capture guard: the capture fitter loads pages with ?cap=N and only
+  // hides sections inside <main>; a fixed pill would land in every frame.
+  if (new URLSearchParams(location.search).has('cap')) {
+    ['ist311-fab','ist311-panel','ist311-scrim'].forEach(function(id){
+      var n=document.getElementById(id); if(n&&n.parentNode){n.parentNode.removeChild(n);}
+    });
+    return;
+  }
+  var root=document.documentElement,
+      fab=document.getElementById('ist311-fab'),
+      panel=document.getElementById('ist311-panel'),
+      scrim=document.getElementById('ist311-scrim'),
+      closeBtn=document.getElementById('ist311-close'),
+      frame=document.getElementById('ist311-frame'),
+      load=document.getElementById('ist311-load'),
+      lastFocus=null, loaded=false;
+  function openPanel(){
+    if(!loaded){ loaded=true; frame.src=frame.getAttribute('data-src');
+      frame.addEventListener('load',function(){ load.style.display='none'; }); }
+    lastFocus=document.activeElement;
+    panel.hidden=false; scrim.hidden=false;
+    requestAnimationFrame(function(){ root.classList.add('ist311-open'); });
+    fab.setAttribute('aria-expanded','true');
+    closeBtn.focus();
+    document.addEventListener('keydown',onKey);
+  }
+  function closePanel(){
+    root.classList.remove('ist311-open');
+    fab.setAttribute('aria-expanded','false');
+    document.removeEventListener('keydown',onKey);
+    setTimeout(function(){ panel.hidden=true; scrim.hidden=true; },400);
+    if(lastFocus&&lastFocus.focus){lastFocus.focus();}else{fab.focus();}
+  }
+  function onKey(e){ if(e.key==='Escape'||e.key==='Esc'){ closePanel(); } }
+  fab.addEventListener('click',openPanel);
+  closeBtn.addEventListener('click',closePanel);
+  scrim.addEventListener('click',closePanel);
+})();
+</script>
+<!-- IS311_TUTOR_END -->
+</body>
+</html>

@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>IS 311 · Module 13 · Video 3 — Data Ethics (PAPA)</title>
+<meta name="description" content="Interactive companion to UW Oshkosh IS 311 Module 13, Video 3: test why car-ownership rules break on data, draft the four PAPA articles and stress-test them against the mailer, flip opt-in vs opt-out, spot constructed vs existential data, and cast the final ballot." />
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="_system/theme.css" />
+<link rel="stylesheet" href="_system/components.css" />
+
+<style>
+/* Page-specific styling — deliberation room, final session. Namespaced dr- / sg- / pp- / oi- / ce- */
+
+.hero { padding: clamp(96px, 14vh, 150px) 0 clamp(50px, 7vh, 80px); }
+.hero h1 { font-size: var(--fs-4xl); line-height: .98; max-width: 15ch; margin: .6rem 0 1rem; }
+.hero p.lede { font-size: var(--fs-lg); color: var(--muted-foreground); max-width: 50ch; margin-bottom: var(--sp-6); }
+
+.dr-note { border-left: 3px solid hsl(var(--ink) / .55); background: hsl(var(--ink) / .04); padding: var(--sp-3) var(--sp-4); border-radius: 0 var(--radius) var(--radius) 0; font-size: var(--fs-sm); color: var(--muted-foreground); opacity: 0; max-height: 0; overflow: hidden; margin-top: 0; transition: opacity var(--dur-base), max-height var(--dur-base) var(--ease-out), margin-top var(--dur-base); }
+.dr-note.is-shown { opacity: 1; max-height: 240px; margin-top: var(--sp-5); }
+.dr-note .dr-note__tag { display: block; font-family: var(--font-mono); font-size: .62rem; letter-spacing: .14em; text-transform: uppercase; color: var(--primary-deep); margin-bottom: 4px; }
+.dr-motion { border-left: 3px solid var(--primary-deep); background: hsl(var(--gold) / .07); padding: var(--sp-4) var(--sp-5); border-radius: 0 var(--radius) var(--radius) 0; }
+.dr-motion__tag { display: block; font-family: var(--font-mono); font-size: .64rem; letter-spacing: .14em; text-transform: uppercase; color: var(--primary-deep); margin-bottom: 4px; }
+.dr-motion p { font-size: var(--fs-lg); font-weight: 600; letter-spacing: -.01em; }
+.dr-score { font-family: var(--font-mono); font-size: var(--fs-xs); letter-spacing: .08em; text-transform: uppercase; color: var(--muted-foreground); }
+.dr-score b { color: var(--primary-deep); }
+
+/* ---- Strangeness gallery ---- */
+.sg-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-4); }
+@media (max-width: 860px) { .sg-grid { grid-template-columns: 1fr; } }
+.sg-card { padding: var(--sp-5); display: flex; flex-direction: column; gap: var(--sp-3); }
+.sg-card .q { font-weight: 700; font-size: var(--fs-lg); letter-spacing: -.01em; }
+.sg-card .car { font-size: var(--fs-sm); color: var(--muted-foreground); display: grid; grid-template-columns: auto 1fr; gap: 8px; align-items: baseline; }
+.sg-card .car .lbl { font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .1em; text-transform: uppercase; color: var(--subtle-foreground); }
+.sg-guess { display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; }
+.sg-guess .lbl { font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .1em; text-transform: uppercase; color: var(--primary-deep); }
+.sg-guess .btn[aria-pressed="true"] { background: var(--primary); border-color: hsl(var(--gold-deep)); }
+.sg-reveal { display: none; font-size: var(--fs-sm); color: var(--muted-foreground); border-top: 1px dashed var(--border); padding-top: var(--sp-3); }
+.sg-card.is-revealed .sg-reveal { display: block; }
+.sg-reveal .stamp { font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .12em; text-transform: uppercase; font-weight: 600; color: var(--primary-deep); margin-right: 6px; }
+
+/* ---- PAPA builder ---- */
+.pp-chips { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-bottom: var(--sp-5); min-height: 44px; }
+.pp-chips .chip[aria-pressed="true"] { border-color: var(--primary-deep); background: hsl(var(--gold) / .14); }
+.pp-articles { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--sp-3); }
+@media (max-width: 980px) { .pp-articles { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 560px) { .pp-articles { grid-template-columns: 1fr; } }
+.pp-art { border: 1px dashed var(--border); border-radius: var(--radius); background: var(--surface-1); padding: var(--sp-4); cursor: pointer; text-align: left; font: inherit; color: var(--foreground); transition: border-color var(--dur-fast), background var(--dur-fast); display: flex; flex-direction: column; gap: var(--sp-2); }
+.pp-art:hover { border-color: hsl(var(--gold-deep) / .55); }
+.pp-art .art-letter { font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .14em; text-transform: uppercase; color: var(--primary-deep); }
+.pp-art h3 { font-size: var(--fs-lg); }
+.pp-art .def { font-size: var(--fs-xs); color: var(--muted-foreground); }
+.pp-art ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.pp-art ul li { font-size: var(--fs-xs); font-weight: 600; background: var(--success-bg); border: 1px solid var(--success-bd); color: var(--success-fg); border-radius: var(--radius-sm); padding: 5px 9px; }
+.pp-stress { display: none; margin-top: var(--sp-5); }
+.pp-stress.is-on { display: block; }
+.pp-stress .row { display: grid; grid-template-columns: 140px 1fr; gap: var(--sp-4); padding: var(--sp-3) 0; border-bottom: 1px solid var(--border-soft); font-size: var(--fs-sm); }
+.pp-stress .row:last-child { border-bottom: none; }
+.pp-stress .row .art { font-weight: 700; }
+.pp-stress .row .art .stamp { display: block; font-family: var(--font-mono); font-size: .62rem; letter-spacing: .12em; text-transform: uppercase; color: var(--danger-fg); font-weight: 600; }
+.pp-stress .row p { color: var(--muted-foreground); }
+@media (max-width: 640px) { .pp-stress .row { grid-template-columns: 1fr; gap: var(--sp-1); } }
+
+/* ---- Opt-in / opt-out flip ---- */
+.oi-wrap { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(20px, 3vw, 44px); align-items: start; }
+@media (max-width: 860px) { .oi-wrap { grid-template-columns: 1fr; } }
+.oi-predict .btn { width: 100%; justify-content: flex-start; text-align: left; }
+.oi-predict .btn + .btn { margin-top: var(--sp-2); }
+.oi-predict .btn[data-state="right"] { background: var(--success-bg); border-color: var(--success-bd); color: var(--success-fg); }
+.oi-predict .btn[data-state="wrong"] { background: var(--danger-bg); border-color: var(--danger-bd); color: var(--danger-fg); }
+.oi-screen { border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface-1-solid); box-shadow: var(--shadow); overflow: hidden; }
+.oi-screen__bar { padding: 10px 16px; border-bottom: 1px solid var(--border-soft); font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .1em; text-transform: uppercase; color: var(--muted-foreground); display: flex; justify-content: space-between; gap: 10px; }
+.oi-screen__body { padding: var(--sp-5); }
+.oi-screen__body h3 { font-size: var(--fs-lg); margin-bottom: var(--sp-3); }
+.oi-field { border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 9px 12px; font-size: var(--fs-sm); color: var(--subtle-foreground); margin-bottom: var(--sp-2); background: hsl(var(--ink) / .02); }
+.oi-consent { display: grid; grid-template-columns: 22px 1fr; gap: 10px; align-items: start; margin-top: var(--sp-4); padding: var(--sp-3); border: 1px solid var(--border); border-radius: var(--radius-sm); background: hsl(var(--gold) / .05); }
+.oi-consent .cbox { width: 20px; height: 20px; border: 2px solid hsl(var(--ink) / .4); border-radius: 5px; display: grid; place-items: center; margin-top: 1px; }
+.oi-consent .cbox::after { content: "\2713"; font-weight: 800; font-size: 13px; opacity: 0; }
+.oi-consent.is-checked .cbox { background: var(--primary); border-color: hsl(var(--gold-deep)); }
+.oi-consent.is-checked .cbox::after { opacity: 1; }
+.oi-consent p { font-size: var(--fs-xs); }
+.oi-toggle-row { display: flex; align-items: center; gap: var(--sp-3); margin-top: var(--sp-4); flex-wrap: wrap; }
+.oi-toggle-row .mode { font-family: var(--font-mono); font-size: var(--fs-xs); letter-spacing: .08em; text-transform: uppercase; }
+.oi-benefit { margin-top: var(--sp-3); font-size: var(--fs-sm); font-weight: 600; }
+.oi-benefit [data-holder="collector"] { color: var(--danger-fg); }
+.oi-benefit [data-holder="subject"] { color: var(--success-fg); }
+
+/* ---- Constructed vs existential ---- */
+.ce-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-4); }
+@media (max-width: 960px) { .ce-grid { grid-template-columns: 1fr; } }
+.ce-card { padding: var(--sp-5); display: flex; flex-direction: column; gap: var(--sp-3); }
+.ce-card .datum { font-family: var(--font-mono); font-size: var(--fs-sm); background: hsl(var(--ink) / .05); border: 1px solid var(--border-soft); border-radius: var(--radius-sm); padding: var(--sp-3); }
+.ce-card .opts { display: flex; flex-direction: column; gap: var(--sp-2); }
+.ce-card .opts .btn { justify-content: flex-start; text-align: left; }
+.ce-card .opts .btn[data-state="right"] { background: var(--success-bg); border-color: var(--success-bd); color: var(--success-fg); }
+.ce-card .opts .btn[data-state="wrong"] { background: var(--danger-bg); border-color: var(--danger-bd); color: var(--danger-fg); }
+.ce-why { font-size: var(--fs-xs); color: var(--muted-foreground); border-top: 1px dashed var(--border); padding-top: var(--sp-2); min-height: 3.4em; }
+
+/* ---- Accessibility section ---- */
+.ax-cols { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-4); margin-bottom: var(--sp-5); }
+@media (max-width: 780px) { .ax-cols { grid-template-columns: 1fr; } }
+.ax-col { padding: var(--sp-5); }
+.ax-col .dir { font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .12em; text-transform: uppercase; margin-bottom: 6px; display: block; }
+.ax-col.in .dir { color: var(--success-fg); }
+.ax-col.out .dir { color: var(--danger-fg); }
+.ax-col h3 { font-size: var(--fs-lg); margin-bottom: 6px; }
+.ax-col p { font-size: var(--fs-sm); color: var(--muted-foreground); }
+.ax-protections { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-4); }
+@media (max-width: 860px) { .ax-protections { grid-template-columns: 1fr; } }
+.ax-p { padding: var(--sp-4) var(--sp-5); }
+.ax-p h3 { font-size: var(--fs-base); margin-bottom: 4px; }
+.ax-p p { font-size: var(--fs-sm); color: var(--muted-foreground); }
+.ax-p .badge { margin-top: var(--sp-3); }
+
+/* ---- Final ballot / closer ---- */
+.fb-ballot { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-3); margin-top: var(--sp-5); text-align: left; }
+@media (max-width: 760px) { .fb-ballot { grid-template-columns: 1fr; } }
+.fb-opt { text-align: left; padding: var(--sp-4); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-1-solid); cursor: pointer; font: inherit; display: flex; gap: 12px; align-items: flex-start; transition: border-color var(--dur-fast), background var(--dur-fast), transform var(--dur-fast) var(--ease-out); }
+.fb-opt:hover { transform: translateY(-1px); border-color: hsl(var(--gold-deep) / .5); }
+.fb-opt .box { flex: none; width: 20px; height: 20px; margin-top: 2px; border: 2px solid hsl(var(--ink) / .4); border-radius: 5px; display: grid; place-items: center; }
+.fb-opt .box::after { content: "\2713"; font-weight: 800; font-size: 13px; color: var(--primary-foreground); opacity: 0; }
+.fb-opt[aria-pressed="true"] { border-color: var(--primary-deep); background: hsl(var(--gold) / .1); }
+.fb-opt[aria-pressed="true"] .box { background: var(--primary); border-color: hsl(var(--gold-deep)); }
+.fb-opt[aria-pressed="true"] .box::after { opacity: 1; }
+.fb-opt strong { display: block; font-size: var(--fs-sm); margin-bottom: 2px; }
+.fb-opt span { font-size: var(--fs-xs); color: var(--muted-foreground); }
+.fb-thenNow { display: none; margin-top: var(--sp-5); text-align: left; }
+.fb-thenNow.is-on { display: block; }
+.fb-thenNow .pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-3); margin-bottom: var(--sp-4); }
+@media (max-width: 640px) { .fb-thenNow .pair { grid-template-columns: 1fr; } }
+.fb-thenNow .slot { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-1-solid); padding: var(--sp-4); }
+.fb-thenNow .slot .lbl { font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .12em; text-transform: uppercase; color: var(--muted-foreground); display: block; margin-bottom: 4px; }
+.fb-thenNow .slot .val { font-weight: 700; }
+
+.closer { text-align: center; padding: clamp(50px, 8vh, 90px) 0 clamp(80px, 10vh, 120px); }
+.closer h2 { font-size: var(--fs-3xl); max-width: 22ch; margin: 0 auto var(--sp-4); }
+.closer > .wrap > p { color: var(--muted-foreground); max-width: 54ch; margin: 0 auto; }
+.closer .gavel { width: 44px; height: 44px; margin: 0 auto var(--sp-4); display: block; stroke: var(--primary-deep); fill: none; stroke-width: 1.8; }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="site-header__inner">
+    <a class="brand" href="#top"><span class="brand-ring" aria-hidden="true"></span>IS 311 <span class="brand-label">&middot; UW Oshkosh</span></a>
+    <div class="cluster">
+      <span class="badge">Module 13 &middot; Video 3 of 3</span>
+      <span class="badge" data-tone="danger" id="sessionBadge">Final session &middot; motion open</span>
+    </div>
+  </div>
+  <div class="header-progress" id="progress"></div>
+</header>
+
+<main id="top">
+
+<section class="hero">
+  <div class="wrap">
+    <span class="kicker">The Deliberation Room &middot; Final Session</span>
+    <h1>Write the four articles.</h1>
+    <p class="lede">One motion left: a constitution for data that would have stopped the mailer at design time — before the model was built, before a coupon was printed. The drafting stalls on five words that sound like common sense: data is property, like a car.</p>
+    <div class="dr-motion" data-reveal>
+      <span class="dr-motion__tag">Motion 12&ndash;03 &middot; on the floor</span>
+      <p>Adopt four articles governing every datum this company holds — such that the next mailer case never reaches this room, because it never survives design.</p>
+    </div>
+  </div>
+</section>
+
+<section id="strange">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Why car rules won't copy</span>
+      <h2>Ask a car question. Then ask it about data.</h2>
+      <p>The car's answer is on every card. Predict data's answer before you flip — four intuitions, and every one of them is about to break.</p>
+    </div>
+    <div class="sg-grid" data-reveal>
+      <div class="sg-card card--solid card">
+        <p class="q">Can it be in two places at once?</p>
+        <div class="car"><span class="lbl">Car</span><span>No. One driveway at a time.</span></div>
+        <div class="sg-guess" role="group" aria-label="Your prediction for data"><span class="lbl">Data?</span>
+          <button class="btn" data-size="sm" data-g="yes">Yes</button><button class="btn" data-size="sm" data-g="no">No</button>
+        </div>
+        <div class="sg-reveal" data-answer="yes"><span class="stamp">Data: yes.</span><span class="txt">Post a video and someone in Bucharest and someone in Milwaukee watch it at the very same moment. Data is ethereal — simultaneously nowhere and everywhere. You can't touch it, any more than you can touch the number seven.</span></div>
+      </div>
+      <div class="sg-card card--solid card">
+        <p class="q">Can someone steal it and leave you still holding it?</p>
+        <div class="car"><span class="lbl">Car</span><span>No. If it's stolen, it's gone.</span></div>
+        <div class="sg-guess" role="group" aria-label="Your prediction for data"><span class="lbl">Data?</span>
+          <button class="btn" data-size="sm" data-g="yes">Yes</button><button class="btn" data-size="sm" data-g="no">No</button>
+        </div>
+        <div class="sg-reveal" data-answer="yes"><span class="stamp">Data: yes.</span><span class="txt">Data copies perfectly, infinitely, forever — and the copy is not a lesser version, it IS the thing. A breach doesn't take your data away from you. It multiplies it.</span></div>
+      </div>
+      <div class="sg-card card--solid card">
+        <p class="q">If it's destroyed, does the owner carry on roughly as before?</p>
+        <div class="car"><span class="lbl">Car</span><span>Yes. Painful, insured, replaceable.</span></div>
+        <div class="sg-guess" role="group" aria-label="Your prediction for data"><span class="lbl">Data?</span>
+          <button class="btn" data-size="sm" data-g="yes">Yes</button><button class="btn" data-size="sm" data-g="no">No</button>
+        </div>
+        <div class="sg-reveal" data-answer="no"><span class="stamp">Data: no.</span><span class="txt">Data is existential. Digitally, you ARE your student I D and your Social Security number. Delete them and you nearly cease to exist — no credit card, no rental car, no financial aid. Copy them, and someone else becomes you.</span></div>
+      </div>
+      <div class="sg-card card--solid card">
+        <p class="q">Can two different people own it — entirely, at the same time?</p>
+        <div class="car"><span class="lbl">Car</span><span>No. One title, one owner.</span></div>
+        <div class="sg-guess" role="group" aria-label="Your prediction for data"><span class="lbl">Data?</span>
+          <button class="btn" data-size="sm" data-g="yes">Yes</button><button class="btn" data-size="sm" data-g="no">No</button>
+        </div>
+        <div class="sg-reveal" data-answer="yes"><span class="stamp">Data: yes.</span><span class="txt">Every datum is double-owned: a holder, who collected it, and a subject, whom it's about — and both claims are real. This is the one that breaks the car analogy for good.</span></div>
+      </div>
+    </div>
+    <div class="feedback" data-tone="info" id="sgFeedback" role="status"></div>
+    <div class="dr-note" id="note-sg"><span class="dr-note__tag">&#8618; entered into the minutes</span>Four intuitions, four breaks. The committee stops borrowing from the motor vehicle code and starts drafting from scratch: four articles — Privacy, Accuracy, Property, Accessibility. PAPA.</div>
+  </div>
+</section>
+
+<section id="papa">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Drafting the constitution</span>
+      <h2>File each protection under its article.</h2>
+      <p>Eight protections are on the table. Pick one up, then click the article it belongs to. When the constitution is complete, we stress-test it against the mailer.</p>
+    </div>
+    <div class="stage stage--pad stage--live" data-reveal>
+      <div class="pp-chips" id="ppChips" aria-label="Protections to file">
+        <button class="chip" data-art="P" data-why="This one is about when collecting is allowed at all — no right to the data until the subject says yes. That's the article about being left alone, not about correctness, ownership, or access.">Opt-in as the default</button>
+        <button class="chip" data-art="A" data-why="It decides which version of a value is the truth when copies disagree. That's a question of data being right — not of who owns it or who may see it.">One authoritative master copy</button>
+        <button class="chip" data-art="Y" data-why="Moat, walls, archers, locked tower: layered barriers that keep the unauthorized out while the authorized get through. Reaching data — and blocking reach — is one article's whole job.">Defense in depth — the castle</button>
+        <button class="chip" data-art="R" data-why="This is an ownership claim: whose asset is the datum? Not consent to collect it, not whether it's correct, not who can query it — whose it IS.">Subjects own their raw existential data</button>
+        <button class="chip" data-art="P" data-why="Erasing yourself from a collector's records is the strongest possible form of being left alone. One article guards exactly that right.">The right to be forgotten (G D P R)</button>
+        <button class="chip" data-art="Y" data-why="It governs who can reach which data — the benefits clerk gets the Social Security number, not the performance review. Access, granted and denied by role.">See only what your job requires</button>
+        <button class="chip" data-art="A" data-why="Update a value once and every copy updates with it — that keeps data consistent and current, which are qualities of correctness.">Data integrity: update once, everywhere</button>
+        <button class="chip" data-art="R" data-why="It draws the boundary of what the organization may claim as its asset. Ownership boundaries live in exactly one article.">No constructed data that re-identifies a person</button>
+      </div>
+      <div class="pp-articles" role="group" aria-label="The four articles">
+        <button class="pp-art" data-art="P"><span class="art-letter">Article I &middot; P</span><h3>Privacy</h3><span class="def">The right to be left alone — you decide when and how much is gathered and shared. Not absolute; balanced against society.</span><ul></ul></button>
+        <button class="pp-art" data-art="A"><span class="art-letter">Article II &middot; A</span><h3>Accuracy</h3><span class="def">Correct, current, complete, consistent, relevant, trusted — because bad data makes bad decisions at best, harmful ones at worst.</span><ul></ul></button>
+        <button class="pp-art" data-art="R"><span class="art-letter">Article III &middot; P</span><h3>Property</h3><span class="def">Subjects own raw existential data; the org owns constructed data only if it can't be reverse-engineered to a person.</span><ul></ul></button>
+        <button class="pp-art" data-art="Y"><span class="art-letter">Article IV &middot; A</span><h3>Accessibility</h3><span class="def">The right people reach the data when it matters; everyone else is kept out. Both directions count.</span><ul></ul></button>
+      </div>
+      <div class="feedback" id="ppFeedback" role="status"></div>
+      <div class="fx-foot" style="display:flex; justify-content:space-between; margin-top: var(--sp-4)">
+        <span class="dr-score" id="ppScore">Filed: <b>0</b> of 8</span>
+        <span class="text-subtle mono" style="font-size: var(--fs-2xs)">Select a protection, then click its article</span>
+      </div>
+      <div class="pp-stress" id="ppStress" aria-label="Stress test against the mailer">
+        <strong>Constitution complete. Now hold the mailer up to it:</strong>
+        <div class="row"><span class="art">Privacy<span class="stamp">fails</span></span><p>Did anyone opt in to having a medical condition predicted? There's a checkbox about coupons. There is nothing that says: we may infer that you are pregnant.</p></div>
+        <div class="row"><span class="art">Accuracy<span class="stamp">fails</span></span><p>Predictions are sometimes wrong — and baby coupons mailed to someone who was never pregnant, or who just lost a pregnancy, is not a typo. Nobody reviewed what a wrong guess costs.</p></div>
+        <div class="row"><span class="art">Property<span class="stamp">fails</span></span><p>The pregnancy score is constructed data that reverse-engineers to one teenager at one address — the one thing constructed data must never do. The company never owned what it meant to mail.</p></div>
+        <div class="row"><span class="art">Accessibility<span class="stamp">undefined</span></span><p>Who inside the company could browse the prediction list? Nobody had decided. The most sensitive dataset the company ever held had no granular security at all.</p></div>
+      </div>
+      <div class="dr-note" id="note-pp"><span class="dr-note__tag">&#8618; entered into the minutes</span>Three articles failed and one was never even considered — at <em>design time</em>, before a single coupon existed. That's the whole argument for a data constitution: it moves the ethics committee upstream of the mistake.</div>
+    </div>
+  </div>
+</section>
+
+<section id="optin">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Article I, applied</span>
+      <h2>Same signup screen. Two defaults. Who wins?</h2>
+      <p>Most people never touch a pre-set checkbox — so whoever the default favors, wins. Commit to a position, then flip the screen both ways and watch where the benefit of the doubt lives.</p>
+    </div>
+    <div class="oi-wrap" data-reveal>
+      <div class="oi-predict stage stage--pad">
+        <p style="font-weight:600; margin-bottom: var(--sp-3)">Which default should an ethical organization choose?</p>
+        <button class="btn" data-pick="optout">Opt-out — collect unless they object. People can always uncheck.</button>
+        <button class="btn" data-pick="optin">Opt-in — no right to the data until it's granted.</button>
+        <button class="btn" data-pick="same">No real difference — it's the same checkbox either way.</button>
+        <div class="feedback" id="oiFeedback" role="status"></div>
+      </div>
+      <div>
+        <div class="oi-screen">
+          <div class="oi-screen__bar"><span>Fox River Rewards &middot; signup</span><span id="oiModeTag">opt-out model</span></div>
+          <div class="oi-screen__body">
+            <h3>Join in seconds</h3>
+            <div class="oi-field">Name</div>
+            <div class="oi-field">Email</div>
+            <div class="oi-consent is-checked" id="oiConsent">
+              <span class="cbox" aria-hidden="true"></span>
+              <p id="oiConsentText">Use my purchase history for personalized offers and predictions. <em>(Uncheck to decline.)</em></p>
+            </div>
+            <div class="oi-toggle-row">
+              <span class="mode">Flip the model:</span>
+              <button class="switch" id="oiSwitch" aria-checked="false" aria-label="Switch to the opt-in model"></button>
+              <span class="mode" id="oiSwitchLabel">opt-out &rarr; opt-in</span>
+            </div>
+            <p class="oi-benefit">Benefit of the doubt: <span id="oiBenefit" data-holder="collector">the collector</span></p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="dr-note" id="note-oi"><span class="dr-note__tag">&#8618; entered into the minutes</span>The E U writes this into law — the G D P R, the right to be forgotten. The United States mostly doesn't. An ethical organization doesn't wait to be told: opt-in is the default that treats the subject as the owner.</div>
+  </div>
+</section>
+
+<section id="owns">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Article III, applied &middot; the sharpest beat</span>
+      <h2>Who owns each of these three?</h2>
+      <p>The clean rule: subjects own raw existential data; the org owns constructed data it can't reverse-engineer back to a person. Now watch the third card bend the rule.</p>
+    </div>
+    <div class="ce-grid" data-reveal>
+      <div class="ce-card card--solid card" data-a="ex">
+        <div class="datum">Your Social Security number</div>
+        <div class="opts">
+          <button class="btn" data-size="sm" data-pick="ex">Existential — the subject owns it</button>
+          <button class="btn" data-size="sm" data-pick="con">Constructed — the org owns it</button>
+          <button class="btn" data-size="sm" data-pick="trap">Constructed in form, existential in effect</button>
+        </div>
+        <div class="ce-why" role="status"></div>
+      </div>
+      <div class="ce-card card--solid card" data-a="con">
+        <div class="datum">"A customer in her twenties bought prenatal vitamins" — one row among thousands, no name</div>
+        <div class="opts">
+          <button class="btn" data-size="sm" data-pick="ex">Existential — the subject owns it</button>
+          <button class="btn" data-size="sm" data-pick="con">Constructed — the org owns it</button>
+          <button class="btn" data-size="sm" data-pick="trap">Constructed in form, existential in effect</button>
+        </div>
+        <div class="ce-why" role="status"></div>
+      </div>
+      <div class="ce-card card--solid card" data-a="trap">
+        <div class="datum">A pregnancy score of 87 — attached to one name, one street address</div>
+        <div class="opts">
+          <button class="btn" data-size="sm" data-pick="ex">Existential — the subject owns it</button>
+          <button class="btn" data-size="sm" data-pick="con">Constructed — the org owns it</button>
+          <button class="btn" data-size="sm" data-pick="trap">Constructed in form, existential in effect</button>
+        </div>
+        <div class="ce-why" role="status"></div>
+      </div>
+    </div>
+    <div class="dr-note" id="note-ce"><span class="dr-note__tag">&#8618; entered into the minutes</span>The room goes silent at card three. The company built the score — and the score points to one girl at one address, which is the entire purpose of a mailer. By its own property rule, the company never owned the thing it was about to mail. <em>That</em> is what catching a case at design time looks like.</div>
+  </div>
+</section>
+
+<section id="access">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Article IV, in both directions</span>
+      <h2>Accessibility isn't just keeping people out.</h2>
+      <p>It's a two-way obligation — and most failures aren't brilliant hackers. They're internal and careless.</p>
+    </div>
+    <div class="ax-cols" data-reveal>
+      <div class="ax-col in card">
+        <span class="dir">Direction one &middot; let the right people in</span>
+        <h3>The emergency room, 2 a m</h3>
+        <p>You arrive unconscious. The hospital needs your allergy information <em>right now</em>. Data the right person can't reach when it matters is a failure of accessibility — one that can kill.</p>
+      </div>
+      <div class="ax-col out card">
+        <span class="dir">Direction two &middot; keep the wrong people out</span>
+        <h3>The stolen student I D</h3>
+        <p>Someone registers you for classes you never attend. Your grade point average and your financial aid are wrecked by a datum in the wrong hands. Same article, opposite direction.</p>
+      </div>
+    </div>
+    <div class="ax-protections" data-reveal>
+      <div class="ax-p card--solid card">
+        <h3>Granular security</h3>
+        <p>Each role sees only what its job requires. The benefits clerk gets your Social Security number, not your performance review; the employee-relations manager, exactly the reverse.</p>
+      </div>
+      <div class="ax-p card--solid card">
+        <h3>Defense in depth</h3>
+        <p>Moat, walls, archers, locked tower — no single barrier is ever the only thing between an attacker and the data.</p>
+        <span class="badge" data-tone="primary">echo &middot; module 10, the castle</span>
+      </div>
+      <div class="ax-p card--solid card">
+        <h3>A data-literate culture</h3>
+        <p>Most breaches are internal and careless: a machine left logged in, information handed out over the phone, permissions never updated after a job change.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="recall">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Before you go &middot; the course in one breath</span>
+      <h2>Say each answer out loud. Then check.</h2>
+      <p>Four lines, in the video's own words. The last recap of the semester — make it count.</p>
+    </div>
+    <ol class="recall" id="recallList" data-reveal>
+      <li>
+        <button type="button"><span class="recall__q">Data breaks the car analogy in four ways:&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;it's <strong>ethereal</strong> (nowhere and everywhere at once), it <strong>copies perfectly</strong> (the copy IS the thing), it's <strong>existential</strong> (you are your Social Security number), and it's <strong>double-owned</strong> — a holder who collected it and a subject it's about, both with real claims. That's why it needs its own constitution: <strong>PAPA</strong>.</div>
+      </li>
+      <li>
+        <button type="button"><span class="recall__q">Privacy is&hellip; and the ethical default is&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;<strong>the right to be left alone</strong> — your right to determine when and to what extent information about you is gathered and shared, balanced against society's needs (GDPR draws it strictly). <strong>Opt-in is the ethical default</strong>: the benefit of the doubt goes to the subject. Nobody's checkbox said "we may infer that you are pregnant."</div>
+      </li>
+      <li>
+        <button type="button"><span class="recall__q">The Property article's clean rule &mdash; and where the mailer broke it:&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;the subject owns their <strong>raw existential data</strong>; the organization owns <strong>constructed data</strong> — <em>provided it cannot be reverse-engineered back to an individual</em>. The pregnancy prediction is <strong>constructed in form, existential in effect</strong>: it reverse-engineers to one teenager at one address, so by the company's own rule, it never owned the thing it was about to mail.</div>
+      </li>
+      <li>
+        <button type="button"><span class="recall__q">Accessibility points two directions&hellip; and its three protections:&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;authorized people reach the data <strong>when it matters</strong> (the ER at 2 a.m.), unauthorized people are <strong>kept out</strong>. Protections: <strong>granular security</strong> (only what the job requires), <strong>defense in depth</strong> (the module-ten castle), and a <strong>data-literate culture</strong> — because most breaches are internal and careless, not brilliant.</div>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section class="closer" id="verdict">
+  <div class="wrap">
+    <svg class="gavel" viewBox="0 0 48 48" aria-hidden="true"><rect x="12" y="6" width="14" height="9" rx="2" transform="rotate(45 19 10.5)"/><path d="M22 18 L30 26"/><rect x="24" y="20" width="14" height="9" rx="2" transform="rotate(45 31 24.5)"/><path d="M20 28 L8 40"/><path d="M28 40 h14"/></svg>
+    <h2>Final vote. This time, with a constitution.</h2>
+    <p>In session one you voted on a feeling or a statute. Three sessions later you hold four tests, four articles, and a code. Cast the ballot that goes in the permanent record.</p>
+    <div class="stage stage--pad stage--live" data-reveal style="max-width: 880px; margin: var(--sp-8) auto 0">
+      <div class="fb-ballot" role="group" aria-label="Your final ballot">
+        <button class="fb-opt" data-vote="send" aria-pressed="false"><span class="box" aria-hidden="true"></span><span><strong>Send the mailer as designed</strong><span>The revenue is real and the law allows it.</span></span></button>
+        <button class="fb-opt" data-vote="kill" aria-pressed="false"><span class="box" aria-hidden="true"></span><span><strong>Kill the program, send nothing</strong><span>No predictions, no risk, no benefit.</span></span></button>
+        <button class="fb-opt" data-vote="optin" aria-pressed="false"><span class="box" aria-hidden="true"></span><span><strong>Rebuild opt-in, under the constitution</strong><span>Customers ask first; every article holds.</span></span></button>
+      </div>
+      <div class="feedback" id="fbFeedback" role="status"></div>
+      <div class="fb-thenNow" id="fbThenNow">
+        <div class="pair">
+          <div class="slot"><span class="lbl">Session one &middot; your sealed ballot</span><span class="val" id="fbThen">—</span></div>
+          <div class="slot"><span class="lbl">Final session &middot; your vote</span><span class="val" id="fbNow">—</span></div>
+        </div>
+        <p class="text-muted" id="fbCompare"></p>
+      </div>
+      <div class="dr-note" id="note-fb"><span class="dr-note__tag">&#8618; the last entry in the minutes</span>The room's tally: the mailer as designed is rejected — Privacy, Property, and Accuracy saw to that. The opt-in rebuild, run under the constitution, is approved. Gavel down. And that closes more than the case: a semester ago you asked what an information system even is. Today you decided what one should be allowed to know about a human being. What it is &rarr; what it can do &rarr; what it <em>should</em> do. Wherever you land — analyst, manager, owner, or the person willing to say "we don't do that here" — this way of thinking travels with you. Thanks for a great semester. Class dismissed.</div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<script src="_system/interactions.js"></script>
+<script>
+(function(){
+  "use strict";
+  IS311.reveal("[data-reveal]");
+
+  var progress = document.getElementById("progress");
+  document.addEventListener("scroll", function(){
+    var h = document.documentElement;
+    progress.style.width = (h.scrollTop / (h.scrollHeight - h.clientHeight) * 100) + "%";
+  }, { passive: true });
+
+  /* ---------------- Strangeness gallery ---------------- */
+  var sgCards = document.querySelectorAll(".sg-card");
+  var sgDone = 0;
+  var sgFeedback = document.getElementById("sgFeedback");
+  sgCards.forEach(function(card){
+    var btns = card.querySelectorAll("[data-g]");
+    var reveal = card.querySelector(".sg-reveal");
+    var answer = reveal.getAttribute("data-answer");
+    btns.forEach(function(btn){
+      btn.addEventListener("click", function(){
+        if (card.classList.contains("is-revealed")) return;
+        btns.forEach(function(b){ b.setAttribute("aria-pressed", b === btn ? "true" : "false"); b.disabled = true; });
+        card.classList.add("is-revealed");
+        var right = btn.getAttribute("data-g") === answer;
+        var txt = reveal.querySelector(".txt");
+        if (!right) txt.textContent = "Your car intuition just failed — which is the point. " + txt.textContent;
+        sgDone++;
+        IS311.announce("Revealed. " + sgDone + " of 4 intuitions tested.");
+        if (sgDone === sgCards.length) {
+          sgFeedback.setAttribute("data-tone", "info");
+          sgFeedback.innerHTML = "<strong>Ethereal. Infinitely copyable. Existential. Double-owned.</strong> Four ways data is strange, four reasons it can't borrow car rules — it needs its own constitution.";
+          sgFeedback.classList.add("is-shown");
+          document.getElementById("note-sg").classList.add("is-shown");
+        }
+      });
+    });
+  });
+
+  /* ---------------- PAPA builder ---------------- */
+  var ppChips = Array.prototype.slice.call(document.querySelectorAll("#ppChips .chip"));
+  var ppArts = document.querySelectorAll(".pp-art");
+  var ppFeedback = document.getElementById("ppFeedback");
+  var ppScore = document.getElementById("ppScore");
+  var ppFiled = 0;
+  var ppSelected = null;
+  var artNames = { P: "Privacy", A: "Accuracy", R: "Property", Y: "Accessibility" };
+
+  ppChips.forEach(function(chip){
+    chip.addEventListener("click", function(){
+      ppChips.forEach(function(c){ c.setAttribute("aria-pressed", "false"); });
+      chip.setAttribute("aria-pressed", "true");
+      ppSelected = chip;
+      IS311.announce("Selected: " + chip.textContent.trim() + ". Now choose its article.");
+    });
+  });
+
+  ppArts.forEach(function(art){
+    art.addEventListener("click", function(){
+      if (!ppSelected) {
+        ppFeedback.setAttribute("data-tone", "info");
+        ppFeedback.textContent = "Pick up a protection first, then click the article it belongs to.";
+        ppFeedback.classList.add("is-shown");
+        return;
+      }
+      var want = ppSelected.getAttribute("data-art");
+      var got = art.getAttribute("data-art");
+      if (want === got) {
+        var li = document.createElement("li");
+        li.textContent = ppSelected.textContent.trim();
+        art.querySelector("ul").appendChild(li);
+        ppSelected.remove();
+        ppSelected = null;
+        ppFiled++;
+        ppScore.innerHTML = "Filed: <b>" + ppFiled + "</b> of 8";
+        ppFeedback.setAttribute("data-tone", "success");
+        ppFeedback.textContent = "Filed under " + artNames[got] + ". " + (8 - ppFiled) + " to go.";
+        ppFeedback.classList.add("is-shown");
+        IS311.pulseOnce(art);
+        IS311.announce("Filed under " + artNames[got] + ". " + ppFiled + " of 8 filed.");
+        if (ppFiled === 8) {
+          document.getElementById("ppStress").classList.add("is-on");
+          document.getElementById("note-pp").classList.add("is-shown");
+          ppFeedback.textContent = "Constitution complete — all eight protections filed. Read the stress test below: the mailer never survives design.";
+          IS311.announce("Constitution complete. Stress test revealed.");
+        }
+      } else {
+        ppFeedback.setAttribute("data-tone", "danger");
+        ppFeedback.textContent = "Not " + artNames[got] + ". " + ppSelected.getAttribute("data-why");
+        ppFeedback.classList.add("is-shown");
+        IS311.announce("Not " + artNames[got] + " — try another article.");
+      }
+    });
+  });
+
+  /* ---------------- Opt-in / opt-out flip ---------------- */
+  var oiPicks = document.querySelectorAll(".oi-predict [data-pick]");
+  var oiFeedback = document.getElementById("oiFeedback");
+  var oiWhy = {
+    optout: "“People can always uncheck” is the collector's favorite sentence — because almost nobody does. A default is a decision made for millions of people who never look at it. Try again with the subject in mind.",
+    same: "Equivalent? Defaults decide outcomes. Most people never touch the checkbox, so whoever the default favors simply wins. The two screens produce opposite worlds. Look again."
+  };
+  var oiSolved = false;
+  oiPicks.forEach(function(btn){
+    btn.addEventListener("click", function(){
+      if (oiSolved) return;
+      var pick = btn.getAttribute("data-pick");
+      if (pick === "optin") {
+        oiSolved = true;
+        btn.setAttribute("data-state", "right");
+        oiPicks.forEach(function(b){ b.disabled = true; });
+        oiFeedback.setAttribute("data-tone", "success");
+        oiFeedback.textContent = "Opt-in: the organization has no right to the data until the subject grants it. The benefit of the doubt belongs to the person the data is about. Now flip the screen and watch it move.";
+        oiFeedback.classList.add("is-shown");
+        document.getElementById("note-oi").classList.add("is-shown");
+        IS311.announce("Correct — opt-in is the ethical default.");
+      } else {
+        btn.setAttribute("data-state", "wrong");
+        oiFeedback.setAttribute("data-tone", "danger");
+        oiFeedback.textContent = oiWhy[pick];
+        oiFeedback.classList.add("is-shown");
+        window.setTimeout(function(){ btn.removeAttribute("data-state"); }, 900);
+        IS311.announce("Not quite — think about who the default favors, then try again.");
+      }
+    });
+  });
+
+  var oiConsent = document.getElementById("oiConsent");
+  var oiConsentText = document.getElementById("oiConsentText");
+  var oiModeTag = document.getElementById("oiModeTag");
+  var oiBenefit = document.getElementById("oiBenefit");
+  var oiSwitchLabel = document.getElementById("oiSwitchLabel");
+  IS311.initSwitch(document.getElementById("oiSwitch"), function(on){
+    if (on) {
+      oiConsent.classList.remove("is-checked");
+      oiConsentText.innerHTML = "Yes — use my purchase history to send offers I choose to receive.";
+      oiModeTag.textContent = "opt-in model";
+      oiBenefit.textContent = "the subject";
+      oiBenefit.setAttribute("data-holder", "subject");
+      oiSwitchLabel.textContent = "opt-in → opt-out";
+      IS311.announce("Opt-in model: box unchecked by default. Benefit of the doubt: the subject.");
+    } else {
+      oiConsent.classList.add("is-checked");
+      oiConsentText.innerHTML = "Use my purchase history for personalized offers and predictions. <em>(Uncheck to decline.)</em>";
+      oiModeTag.textContent = "opt-out model";
+      oiBenefit.textContent = "the collector";
+      oiBenefit.setAttribute("data-holder", "collector");
+      oiSwitchLabel.textContent = "opt-out → opt-in";
+      IS311.announce("Opt-out model: box pre-checked. Benefit of the doubt: the collector.");
+    }
+  });
+
+  /* ---------------- Constructed vs existential ---------------- */
+  var ceOk = {
+    ex: "Raw and existential — nobody manufactured it from your behavior; it simply IS you, digitally. The subject owns it. A company can be granted its use, never its ownership.",
+    con: "Constructed: created by processing, and it can't be traced back — she isn't the only customer in her twenties. Legitimately the organization's asset.",
+    trap: "The trap card, called correctly. The company built it — but it reverse-engineers to one person, which constructed data must never do. Constructed in form, existential in effect: the org can't ethically claim it."
+  };
+  var ceWhy = {
+    ex: { con: "Nobody built your Social Security number out of your shopping cart — no processing produced it. It IS you, digitally: raw existential data, owned by the subject.",
+          trap: "There's no construction here at all — nothing was derived or computed. It's raw existential data, plain and simple, owned by the subject." },
+    con: { ex: "No one's identity survives in this row — she isn't the only twenty-something customer, and there's no name. De-identified transaction detail is the org's constructed asset.",
+          trap: "Only if it could be reverse-engineered to a person — and one anonymous row among thousands can't be. This one is plain constructed data, safely ownable." },
+    trap: { con: "The company did build it — and that's exactly the trap. This construction points to one name at one address, the single thing constructed data must never do. Look at the third option again.",
+          ex: "No raw datum here says “pregnant” — the customer never handed this over; processing manufactured it. What makes it radioactive is that the construction re-identifies her anyway." }
+  };
+  var ceSolved = 0;
+  document.querySelectorAll(".ce-card").forEach(function(card){
+    var answer = card.getAttribute("data-a");
+    var why = card.querySelector(".ce-why");
+    var solved = false;
+    card.querySelectorAll(".opts .btn").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        if (solved) return;
+        var pick = btn.getAttribute("data-pick");
+        if (pick === answer) {
+          solved = true;
+          btn.setAttribute("data-state", "right");
+          why.textContent = ceOk[answer];
+          card.querySelectorAll(".opts .btn").forEach(function(b){ b.disabled = true; });
+          ceSolved++;
+          IS311.announce("Correct. " + ceSolved + " of 3 classified.");
+          if (ceSolved === 3) document.getElementById("note-ce").classList.add("is-shown");
+        } else {
+          btn.setAttribute("data-state", "wrong");
+          why.textContent = ceWhy[answer][pick];
+          window.setTimeout(function(){ btn.removeAttribute("data-state"); }, 900);
+          IS311.announce("Not quite — read the card's note and try again.");
+        }
+      });
+    });
+  });
+
+  /* ---------------- Final ballot + then-vs-now ---------------- */
+  var fbOpts = document.querySelectorAll(".fb-opt");
+  var fbFeedback = document.getElementById("fbFeedback");
+  var fbThenNow = document.getElementById("fbThenNow");
+  var fbThen = document.getElementById("fbThen");
+  var fbNow = document.getElementById("fbNow");
+  var fbCompare = document.getElementById("fbCompare");
+  var sessionBadge = document.getElementById("sessionBadge");
+  var thenLabels = { send: "Send it", hold: "Don't send it", basis: "I can't vote yet — I need a basis" };
+  var nowLabels = { send: "Send the mailer as designed", kill: "Kill the program, send nothing", optin: "Rebuild opt-in, under the constitution" };
+  var voteNotes = {
+    send: "For the record: the option you chose fails Privacy (no opt-in), fails Property (a score that re-identifies one girl), and gambles on Accuracy. The room will ask you to defend all three — that's what deciding on a system means.",
+    kill: "Defensible — every article holds when nothing is sent. The room's counter: harm and beneficence. Zero harm, but zero benefit, when an opt-in rebuild keeps the value and the constitution intact. Three sessions of machinery say there's a better yes.",
+    optin: "The room lands where you did: customers ask first, every article holds, and the machine from session two already passed it four for four."
+  };
+
+  function readBallot(){
+    try {
+      var raw = localStorage.getItem("is311.m12.ballot");
+      if (!raw) return null;
+      return JSON.parse(raw).choice || null;
+    } catch (e) { return null; }
+  }
+
+  fbOpts.forEach(function(opt){
+    opt.addEventListener("click", function(){
+      fbOpts.forEach(function(o){ o.setAttribute("aria-pressed", o === opt ? "true" : "false"); });
+      var vote = opt.getAttribute("data-vote");
+      fbFeedback.setAttribute("data-tone", vote === "optin" ? "success" : "info");
+      fbFeedback.textContent = voteNotes[vote];
+      fbFeedback.classList.add("is-shown");
+
+      var then = readBallot();
+      fbNow.textContent = nowLabels[vote];
+      if (then && thenLabels[then]) {
+        fbThen.textContent = thenLabels[then];
+        var changed = !((then === "send" && vote === "send") || (then === "hold" && vote === "kill"));
+        if (then === "basis") {
+          fbCompare.textContent = "In session one you refused to vote without a basis. You have one now — four tests, four articles, and a code. Whatever you just chose, you chose it with the machinery, not against it.";
+        } else if (changed) {
+          fbCompare.textContent = "Your vote moved between session one and now. That isn't weakness — that is exactly what a shared system is for: same person, better basis, defensible answer.";
+        } else {
+          fbCompare.textContent = "Same vote as session one — but it's a different animal now. Then it was a feeling or a statute's silence; now you can defend it step by step to anyone who asks. That's the entire distance this module traveled.";
+        }
+      } else {
+        fbThen.textContent = "not on file in this browser";
+        fbCompare.textContent = "Session one's sealed ballot isn't in these minutes — maybe it was cast on another machine, or not at all. The comparison still matters: could the session-one you have defended what the final-session you just chose?";
+      }
+      fbThenNow.classList.add("is-on");
+      sessionBadge.textContent = "Course adjourned · gavel down";
+      sessionBadge.setAttribute("data-tone", "success");
+      IS311.pulseOnce(sessionBadge);
+      document.getElementById("note-fb").classList.add("is-shown");
+      IS311.announce("Final ballot cast. The committee's record is complete.");
+    });
+  });
+
+  /* ---------------- Recall: the course in one breath ---------------- */
+  IS311.recall(document.getElementById("recallList"));
+})();
+</script>
+<!-- IS311_TUTOR_START -->
+<style>
+  .ist311-fab{position:fixed;right:24px;bottom:24px;z-index:2147482000;display:inline-flex;align-items:center;gap:10px;
+    padding:12px 18px 12px 15px;border:0;cursor:pointer;border-radius:var(--radius-full,999px);
+    font-family:var(--font-display,system-ui);font-weight:700;font-size:15px;color:hsl(var(--ink,240 6% 10%));
+    background:linear-gradient(135deg,hsl(var(--gold,48 100% 51%)),hsl(var(--gold-deep,44 100% 44%)));
+    box-shadow:var(--shadow-lg,0 16px 40px -12px rgba(20,20,24,.22));
+    transition:transform var(--dur-fast,200ms) var(--ease-out,ease),box-shadow var(--dur-fast,200ms) var(--ease-out,ease)}
+  .ist311-fab:hover{transform:translateY(-2px);box-shadow:var(--shadow-lg),var(--shadow-gold,0 8px 24px -8px rgba(196,158,0,.45))}
+  .ist311-fab:focus-visible{outline:3px solid var(--ring,rgba(196,158,0,.55));outline-offset:3px}
+  .ist311-fab svg{width:22px;height:22px;display:block}
+  .ist311-fab .ist311-dot{width:9px;height:9px;border-radius:50%;background:hsl(var(--ink,240 6% 10%));animation:ist311pulse 2.6s infinite}
+  @keyframes ist311pulse{0%{box-shadow:0 0 0 0 hsl(var(--ink,240 6% 10%) / .45)}70%{box-shadow:0 0 0 10px transparent}100%{box-shadow:0 0 0 0 transparent}}
+  .ist311-scrim{position:fixed;inset:0;z-index:2147482050;background:hsl(var(--ink,240 6% 10%) / .34);
+    -webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity var(--dur-base,320ms)}
+  .ist311-panel{position:fixed;right:0;top:0;height:100dvh;height:100vh;width:min(440px,100vw);z-index:2147482100;
+    display:flex;flex-direction:column;transform:translateX(104%);transition:transform var(--dur-slow,520ms) var(--ease-out,ease);
+    background:hsl(var(--bone,42 45% 97%) / .88);-webkit-backdrop-filter:blur(22px) saturate(1.4);backdrop-filter:blur(22px) saturate(1.4);
+    border-left:1px solid var(--border,rgba(20,20,24,.12));box-shadow:-24px 0 60px hsl(var(--ink,240 6% 10%) / .28)}
+  .ist311-panel[hidden],.ist311-scrim[hidden]{display:none}
+  .ist311-open .ist311-panel{transform:translateX(0)}
+  .ist311-open .ist311-scrim{opacity:1;pointer-events:auto}
+  .ist311-head{display:flex;align-items:center;gap:12px;padding:15px 15px 13px;border-bottom:1px solid var(--border,rgba(20,20,24,.12));
+    font-family:var(--font-display,system-ui)}
+  .ist311-ring{width:34px;height:34px;flex:0 0 auto;border-radius:50%;border:3px solid hsl(var(--gold,48 100% 51%));display:grid;place-items:center;
+    font-weight:800;font-size:11px;color:hsl(var(--ink,240 6% 10%));background:var(--surface-2,rgba(255,255,255,.86))}
+  .ist311-title{font-weight:800;font-size:15px;color:hsl(var(--ink,240 6% 10%));line-height:1.15}
+  .ist311-sub{font-size:11.5px;color:var(--muted-foreground,#5A5A62);font-family:var(--font-mono,monospace);letter-spacing:.01em;margin-top:1px}
+  .ist311-x{margin-left:auto;width:34px;height:34px;border:0;border-radius:var(--radius-sm,8px);cursor:pointer;background:hsl(var(--ink,240 6% 10%) / .06);
+    color:hsl(var(--ink,240 6% 10%));font-size:21px;line-height:1;display:grid;place-items:center;transition:background var(--dur-instant,120ms)}
+  .ist311-x:hover{background:hsl(var(--ink,240 6% 10%) / .13)}
+  .ist311-x:focus-visible{outline:3px solid var(--ring,rgba(196,158,0,.55));outline-offset:2px}
+  .ist311-body{flex:1;min-height:0;position:relative;background:#fff}
+  .ist311-body iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+  .ist311-load{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;
+    color:var(--muted-foreground,#5A5A62);font-family:var(--font-mono,monospace);font-size:13px}
+  @media (prefers-reduced-motion:reduce){.ist311-fab,.ist311-panel,.ist311-scrim{transition:none}.ist311-fab .ist311-dot{animation:none}}
+</style>
+<button class="ist311-fab" type="button" id="ist311-fab" aria-haspopup="dialog" aria-expanded="false" aria-controls="ist311-panel">
+  <span class="ist311-dot" aria-hidden="true"></span>
+  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4.2 5.6A2.4 2.4 0 0 1 6.6 3.2h10.8A2.4 2.4 0 0 1 19.8 5.6v6.6a2.4 2.4 0 0 1-2.4 2.4H10l-4.1 3.3a.55.55 0 0 1-.9-.43V14.6a2.4 2.4 0 0 1-.6-1.6z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="9" cy="9" r="1" fill="currentColor"/><circle cx="12.4" cy="9" r="1" fill="currentColor"/><circle cx="15.8" cy="9" r="1" fill="currentColor"/></svg>
+  Ask the AI Tutor
+</button>
+<div class="ist311-scrim" id="ist311-scrim" hidden></div>
+<aside class="ist311-panel" id="ist311-panel" role="dialog" aria-modal="true" aria-label="IS 311 AI Tutor" hidden>
+  <div class="ist311-head">
+    <span class="ist311-ring" aria-hidden="true">311</span>
+    <div>
+      <div class="ist311-title">IS 311 AI Tutor</div>
+      <div class="ist311-sub">Module 13 &middot; ask about this lesson</div>
+    </div>
+    <button class="ist311-x" type="button" id="ist311-close" aria-label="Close AI Tutor">&times;</button>
+  </div>
+  <div class="ist311-body">
+    <div class="ist311-load" id="ist311-load">Loading the tutor&hellip;</div>
+    <iframe id="ist311-frame" title="IS 311 AI Tutor" data-src="https://www.playlab.ai/embedded/cmt33u8fa1jz7m50x1e9ayc7e" allow="clipboard-write" loading="lazy"></iframe>
+  </div>
+</aside>
+<script>
+(function(){
+  // b-roll capture guard: the capture fitter loads pages with ?cap=N and only
+  // hides sections inside <main>; a fixed pill would land in every frame.
+  if (new URLSearchParams(location.search).has('cap')) {
+    ['ist311-fab','ist311-panel','ist311-scrim'].forEach(function(id){
+      var n=document.getElementById(id); if(n&&n.parentNode){n.parentNode.removeChild(n);}
+    });
+    return;
+  }
+  var root=document.documentElement,
+      fab=document.getElementById('ist311-fab'),
+      panel=document.getElementById('ist311-panel'),
+      scrim=document.getElementById('ist311-scrim'),
+      closeBtn=document.getElementById('ist311-close'),
+      frame=document.getElementById('ist311-frame'),
+      load=document.getElementById('ist311-load'),
+      lastFocus=null, loaded=false;
+  function openPanel(){
+    if(!loaded){ loaded=true; frame.src=frame.getAttribute('data-src');
+      frame.addEventListener('load',function(){ load.style.display='none'; }); }
+    lastFocus=document.activeElement;
+    panel.hidden=false; scrim.hidden=false;
+    requestAnimationFrame(function(){ root.classList.add('ist311-open'); });
+    fab.setAttribute('aria-expanded','true');
+    closeBtn.focus();
+    document.addEventListener('keydown',onKey);
+  }
+  function closePanel(){
+    root.classList.remove('ist311-open');
+    fab.setAttribute('aria-expanded','false');
+    document.removeEventListener('keydown',onKey);
+    setTimeout(function(){ panel.hidden=true; scrim.hidden=true; },400);
+    if(lastFocus&&lastFocus.focus){lastFocus.focus();}else{fab.focus();}
+  }
+  function onKey(e){ if(e.key==='Escape'||e.key==='Esc'){ closePanel(); } }
+  fab.addEventListener('click',openPanel);
+  closeBtn.addEventListener('click',closePanel);
+  scrim.addEventListener('click',closePanel);
+})();
+</script>
+<!-- IS311_TUTOR_END -->
+</body>
+</html>

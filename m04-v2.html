@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>IS 311 · Module 04 · Video 2 — Automating the Milk Run</title>
+<meta name="description" content="Interactive companion to UW Oshkosh IS 311 Module 4, Video 2: triage five milk-run steps (automate, keep human, or cut), break an A T M transaction and watch it roll back as a unit, and run the bed-making calculator where effectiveness overrides the math." />
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="_system/theme.css" />
+<link rel="stylesheet" href="_system/components.css" />
+
+<style>
+/* Page-specific styling only — everything else comes from _system. */
+
+.hero { padding: clamp(96px, 14vh, 150px) 0 clamp(50px, 7vh, 80px); }
+.hero h1 { font-size: var(--fs-4xl); line-height: .98; max-width: 17ch; margin: .6rem 0 1rem; }
+.hero p.lede { font-size: var(--fs-lg); color: var(--muted-foreground); max-width: 48ch; margin-bottom: var(--sp-6); }
+.def-quote { border-left: 3px solid var(--primary-deep); padding: var(--sp-5) var(--sp-6); background: var(--surface-1); border-radius: 0 var(--radius-lg) var(--radius-lg) 0; }
+.def-quote p { font-size: var(--fs-xl); font-weight: 500; line-height: 1.5; letter-spacing: -.01em; }
+.def-quote em { font-style: normal; color: var(--primary-deep); font-weight: 700; }
+.def-quote .cite { display: block; margin-top: var(--sp-3); font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .1em; text-transform: uppercase; color: var(--muted-foreground); }
+.aim-strip { display: flex; gap: var(--sp-8); margin-top: var(--sp-6); flex-wrap: wrap; }
+
+.mr-note { border-left: 3px solid var(--primary-deep); background: hsl(var(--gold) / .06); padding: var(--sp-3) var(--sp-4); border-radius: 0 var(--radius) var(--radius) 0; font-size: var(--fs-sm); color: var(--muted-foreground); opacity: 0; max-height: 0; overflow: hidden; margin-top: 0; transition: opacity var(--dur-base), max-height var(--dur-base) var(--ease-out), margin-top var(--dur-base); }
+.mr-note.is-shown { opacity: 1; max-height: 200px; margin-top: var(--sp-5); }
+.mr-note .mr-tag { display: block; font-family: var(--font-mono); font-size: .62rem; letter-spacing: .14em; text-transform: uppercase; color: var(--primary-deep); margin-bottom: 4px; }
+
+/* ---- Act 1: clipboard triage ---- */
+.triage-card { border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface-1-solid); padding: clamp(18px, 2.6vw, 28px); }
+.triage-card + .triage-card { margin-top: var(--sp-4); }
+.triage-card .stopno { font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .12em; text-transform: uppercase; color: var(--primary-deep); }
+.triage-card .claim { font-size: var(--fs-lg); font-weight: 600; letter-spacing: -.01em; max-width: 56ch; margin-top: 4px; }
+.triage-opts { display: flex; gap: var(--sp-2); margin-top: var(--sp-4); flex-wrap: wrap; }
+.triage-opts .btn[aria-pressed="true"] { border-color: var(--primary-deep); }
+.triage-opts .btn.is-right { background: var(--success-bg); border-color: var(--success-bd); color: var(--success-fg); }
+.triage-card.is-solved .triage-opts .btn { pointer-events: none; opacity: .55; }
+.triage-card.is-solved .triage-opts .btn.is-right { opacity: 1; }
+.triage-count { margin-top: var(--sp-5); font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .1em; text-transform: uppercase; color: var(--muted-foreground); }
+
+/* ---- Act 2: transaction unit ---- */
+.txn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(20px, 3vw, 40px); align-items: start; }
+@media (max-width: 860px) { .txn-grid { grid-template-columns: 1fr; } }
+.txn-actions { display: flex; flex-direction: column; gap: var(--sp-3); }
+.txn-tile { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-1-solid); padding: var(--sp-4) var(--sp-5); display: flex; align-items: center; gap: var(--sp-4); transition: border-color var(--dur-fast), background var(--dur-fast); }
+.txn-tile__no { font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--muted-foreground); }
+.txn-tile__name { font-weight: 700; font-size: var(--fs-sm); flex: 1; }
+.txn-tile__name span { display: block; font-weight: 400; color: var(--muted-foreground); font-size: var(--fs-xs); }
+.txn-tile__state { font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .08em; text-transform: uppercase; padding: 3px 10px; border-radius: var(--radius-full); background: hsl(var(--ink) / .07); color: var(--muted-foreground); }
+.txn-tile[data-state="ok"] { border-color: var(--success-bd); background: var(--success-bg); }
+.txn-tile[data-state="ok"] .txn-tile__state { background: var(--success-fg); color: #fff; }
+.txn-tile[data-state="fail"] { border-color: var(--danger-bd); background: var(--danger-bg); }
+.txn-tile[data-state="fail"] .txn-tile__state { background: var(--danger-fg); color: #fff; }
+.txn-tile[data-state="rollback"] { border-color: var(--info-bd); background: var(--info-bg); }
+.txn-tile[data-state="rollback"] .txn-tile__state { background: var(--info-fg); color: #fff; }
+.txn-link { text-align: center; font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .12em; text-transform: uppercase; color: var(--muted-foreground); padding: 2px 0; }
+.txn-controls { display: flex; gap: var(--sp-2); flex-wrap: wrap; margin-top: var(--sp-4); }
+.txn-status { margin-top: var(--sp-4); }
+.txn-options { display: grid; grid-template-columns: 1fr; gap: var(--sp-3); margin-top: var(--sp-4); }
+.option { text-align: left; padding: var(--sp-4); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-1-solid); cursor: pointer; font: inherit; }
+.option:hover { border-color: hsl(var(--gold-deep) / .5); }
+.option strong { display: block; font-size: var(--fs-sm); margin-bottom: 2px; }
+.option span { font-size: var(--fs-xs); color: var(--muted-foreground); }
+.option[aria-pressed="true"] { border-color: var(--primary-deep); background: hsl(var(--gold) / .1); }
+.option[data-correct="true"][aria-pressed="true"] { border-color: var(--success-fg); background: var(--success-bg); }
+.option[data-correct="false"][aria-pressed="true"] { border-color: var(--danger-fg); background: var(--danger-bg); }
+.pump-chip { margin-top: var(--sp-5); }
+
+/* ---- Act 3: bed calculator ---- */
+.bed-grid { display: grid; grid-template-columns: 1.1fr .9fr; gap: clamp(20px, 3vw, 44px); align-items: start; }
+@media (max-width: 860px) { .bed-grid { grid-template-columns: 1fr; } }
+.bed-why { display: flex; gap: var(--sp-3); flex-wrap: wrap; margin-bottom: var(--sp-5); }
+.bed-why .btn[aria-pressed="true"] { background: var(--primary); border-color: hsl(var(--gold-deep)); }
+.bed-slider { padding: var(--sp-3) 0; border-bottom: 1px solid var(--border-soft); }
+.bed-slider:last-child { border-bottom: none; }
+.bed-slider label { display: flex; justify-content: space-between; align-items: baseline; font-weight: 700; font-size: var(--fs-sm); margin-bottom: var(--sp-2); gap: var(--sp-3); }
+.bed-slider label .mono { color: var(--primary-deep); }
+.bed-verdict { text-align: center; padding: var(--sp-5); }
+.bed-verdict .metric { align-items: center; margin-bottom: var(--sp-4); }
+.bed-verdict .vs { font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .14em; text-transform: uppercase; color: var(--muted-foreground); margin: var(--sp-2) 0; }
+.bed-call { font-size: var(--fs-lg); font-weight: 700; letter-spacing: -.01em; padding: var(--sp-3) var(--sp-4); border-radius: var(--radius); }
+.bed-call[data-verdict="automate"] { background: var(--success-bg); color: var(--success-fg); }
+.bed-call[data-verdict="dont"] { background: var(--danger-bg); color: var(--danger-fg); }
+.bed-call[data-verdict="wait"] { background: hsl(var(--ink) / .05); color: var(--muted-foreground); }
+.bed-note { font-size: var(--fs-sm); color: var(--muted-foreground); margin-top: var(--sp-3); min-height: 66px; }
+.bed-math { font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--muted-foreground); margin-top: var(--sp-2); }
+.bed-grid.math-off .bed-verdict .metric, .bed-grid.math-off .bed-math, .bed-grid.math-off .vs { opacity: .35; }
+
+.closer { text-align: center; padding: clamp(50px, 8vh, 90px) 0 clamp(80px, 10vh, 120px); }
+.closer h2 { font-size: var(--fs-3xl); max-width: 22ch; margin: 0 auto var(--sp-3); }
+.closer p { color: var(--muted-foreground); max-width: 52ch; margin: 0 auto; }
+.closer .cluster { justify-content: center; margin-top: var(--sp-6); }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="site-header__inner">
+    <a class="brand" href="#top"><span class="brand-ring" aria-hidden="true"></span>IS 311 <span class="brand-label">&middot; UW Oshkosh</span></a>
+    <div class="cluster">
+      <span class="badge">Module 4 &middot; Video 2 of 3</span>
+      <span class="badge" data-tone="danger" id="clipBadge">Clipboard &middot; 0 of 5 calls</span>
+    </div>
+  </div>
+  <div class="header-progress" id="progress"></div>
+</header>
+
+<main id="top">
+
+<section class="hero" id="hero">
+  <div class="wrap">
+    <span class="kicker">Business processes &middot; automation</span>
+    <h1>Which steps would you hand to a machine?</h1>
+    <p class="lede">We're walking the milk run with a clipboard. At every stop, one call: human or machine. Most people bring a simple rule — automate everything you can. By the last stop you'll know why that rule is wrong.</p>
+    <div class="def-quote card" data-reveal>
+      <p><em>Automation</em> is using machines or computers to do jobs that used to be done by humans. We automate because organizations need good processes — and <em>humans are expensive</em>, and <em>humans make mistakes</em>.</p>
+      <span class="cite">The plain-English version — the textbook one is a mouthful</span>
+    </div>
+    <div class="aim-strip">
+      <div class="metric"><span class="metric__label">Stubborn fact 1</span><span class="metric__value" style="font-size:var(--fs-base)">People cost money</span></div>
+      <div class="metric"><span class="metric__label">Stubborn fact 2</span><span class="metric__value" style="font-size:var(--fs-base)">People make mistakes</span></div>
+      <div class="metric"><span class="metric__label">Machines</span><span class="metric__value" style="font-size:var(--fs-base)">Specialize</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="triage">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Act 1 &middot; The clipboard walk</span>
+      <h2>Five stops. Three calls each: automate, keep human — or cut.</h2>
+      <p>Before you automate a step, ask the three value questions: will the customer pay more for it? Will they choose you because of it? Does it reduce your costs? Fail all three and the step shouldn't exist at all.</p>
+    </div>
+    <div data-reveal>
+
+      <div class="triage-card" data-correct="auto"
+        data-truth="Repetitive, rule-based, error-prone — the exact profile machines are built for. A sensor logs every pickup identically, forever, and never fat-fingers a temperature at five a.m."
+        data-why-human="This is repetitive, rule-based work — exactly where a tired human mistypes a decimal at five a.m. Both stubborn facts, cost and error, point the same direction here: machine."
+        data-why-cut="You can't cut it — that log is what proves the milk stayed cold and safe the whole way. The record has real value. It just shouldn't be a human copying numbers by hand.">
+        <span class="stopno">Stop 1 &middot; the farm</span>
+        <p class="claim">Log every tanker pickup — volume, temperature, time — into the intake system.</p>
+        <div class="triage-opts" role="group" aria-label="Your call for stop 1">
+          <button class="btn" data-call="auto" aria-pressed="false">Automate it</button>
+          <button class="btn" data-call="human" aria-pressed="false">Keep it human</button>
+          <button class="btn" data-call="cut" aria-pressed="false">Cut it entirely</button>
+        </div>
+        <div class="feedback" role="status"></div>
+      </div>
+
+      <div class="triage-card" data-correct="auto"
+        data-truth="The poster child for automation: pure repetition, clear rules, huge volume. Remove the human and you remove cost and error at the same time — this is what machines are FOR."
+        data-why-human="A human line is slower, costlier, and worse at the one thing this step demands: doing it identically, ten thousand times in a row. Humans are flexible, not specialized — and this step needs specialized."
+        data-why-cut="Cut bottling and you've cut the product. This step passes the value test with ease — the only question is who does the work, and the answer is machines.">
+        <span class="stopno">Stop 2 &middot; the bottling line</span>
+        <p class="claim">Fill and cap thousands of identical gallons, hour after hour.</p>
+        <div class="triage-opts" role="group" aria-label="Your call for stop 2">
+          <button class="btn" data-call="auto" aria-pressed="false">Automate it</button>
+          <button class="btn" data-call="human" aria-pressed="false">Keep it human</button>
+          <button class="btn" data-call="cut" aria-pressed="false">Cut it entirely</button>
+        </div>
+        <div class="feedback" role="status"></div>
+      </div>
+
+      <div class="triage-card" data-correct="cut"
+        data-truth="It fails all three value questions — nobody pays more, nobody chooses the store, and it doesn't reduce cost, it IS a cost. So it isn't a candidate for automation; it's a candidate for deletion. Connect the two systems and the step vanishes."
+        data-why-auto="Tempting — a script would re-key flawlessly. But run the three questions first: pay more? choose you? reduce cost? This step fails all three. Automating a step that shouldn't exist is polishing waste."
+        data-why-human="Nobody pays more for re-keyed numbers, nobody picks a store because of them, and they don't reduce cost — they ARE a cost. Failing all three value questions means the step goes, not the worker's speed.">
+        <span class="stopno">Stop 3 &middot; the back office</span>
+        <p class="claim">A clerk spends the afternoon re-keying the day's orders from the store system into the warehouse system.</p>
+        <div class="triage-opts" role="group" aria-label="Your call for stop 3">
+          <button class="btn" data-call="auto" aria-pressed="false">Automate it</button>
+          <button class="btn" data-call="human" aria-pressed="false">Keep it human</button>
+          <button class="btn" data-call="cut" aria-pressed="false">Cut it entirely</button>
+        </div>
+        <div class="feedback" role="status"></div>
+      </div>
+
+      <div class="triage-card" data-correct="human"
+        data-truth="Improvisation under messy, one-off conditions is what humans are FOR. Machines specialize; people adapt. Judgment, trade-offs, and a phone call to a farmer having a terrible morning — this is the step you never hand over."
+        data-why-auto="There's no rule book for this morning. It's judgment, trade-offs, and a call to a farmer whose road just flooded. Flexibility is the one thing humans decisively beat machines at — spend it here."
+        data-why-cut="Skip this step and two farms' milk sits in bulk tanks past its safe window. Somebody has to make this call — the only question is who, and it isn't software.">
+        <span class="stopno">Stop 4 &middot; the route</span>
+        <p class="claim">Decide what to do when a flooded county road cuts off two farms an hour before pickup.</p>
+        <div class="triage-opts" role="group" aria-label="Your call for stop 4">
+          <button class="btn" data-call="auto" aria-pressed="false">Automate it</button>
+          <button class="btn" data-call="human" aria-pressed="false">Keep it human</button>
+          <button class="btn" data-call="cut" aria-pressed="false">Cut it entirely</button>
+        </div>
+        <div class="feedback" role="status"></div>
+      </div>
+
+      <div class="triage-card" data-correct="human"
+        data-truth="This passes value question two: all things being equal, customers choose the store with humans who know them. When the value comes from a person being a person, automating the step doesn't do it cheaper — it deletes the value."
+        data-why-auto="A kiosk can take money, but nobody drives past two other gas stations for a kiosk. Run question two: all things equal, will the customer choose you because of it? This step is WHY they choose you."
+        data-why-cut="Cut the person at the counter and you've cut the one thing customers can't get across the street. A step that passes a value question stays — that's the whole point of the test.">
+        <span class="stopno">Stop 5 &middot; the counter</span>
+        <p class="claim">The counter person greets regulars by name and sends everyone off with a see-you-next-time.</p>
+        <div class="triage-opts" role="group" aria-label="Your call for stop 5">
+          <button class="btn" data-call="auto" aria-pressed="false">Automate it</button>
+          <button class="btn" data-call="human" aria-pressed="false">Keep it human</button>
+          <button class="btn" data-call="cut" aria-pressed="false">Cut it entirely</button>
+        </div>
+        <div class="feedback" role="status"></div>
+      </div>
+
+      <p class="triage-count" id="triageCount">Calls made: 0 of 5</p>
+    </div>
+    <div class="mr-note" id="note1"><span class="mr-tag">&#8618; the milk run</span>Final route: two steps to the machines, one deleted outright, two kept human on purpose. Automation isn't a lever you pull everywhere — it's a call you make step by step, value question by value question.</div>
+  </div>
+</section>
+
+<section id="unit">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Act 2 &middot; The delicate one</span>
+      <h2>The machine took your cash. The network just died. Now what?</h2>
+      <p>You're mid-deposit at an A T M: money went into the slot, and before your balance updated, the connection dropped. Commit to an answer — then break the machine yourself and watch what a well-built one actually does.</p>
+    </div>
+
+    <div class="def-quote card" data-reveal style="margin-bottom: var(--sp-6);">
+      <p>A transaction is <em>two or more atomic, discrete actions</em> which must <em>succeed or fail as a unit</em>.</p>
+      <span class="cite">The only definition accepted in this class — word for word</span>
+    </div>
+
+    <div class="stage stage--pad stage--live txn-grid" data-reveal>
+      <div>
+        <h3 style="font-size:var(--fs-lg); margin-bottom:4px;">First, your call</h3>
+        <p class="text-muted" style="font-size:var(--fs-sm);">What should a well-designed A T M do?</p>
+        <div class="txn-options" id="txnOptions">
+          <button class="option" data-correct="false" data-why="Later isn't a unit. In between, real cash sits in a machine with no matching record — money neither you nor the bank can account for. A transaction can't half-happen, not even briefly."
+            aria-pressed="false"><strong>Hold the cash, update the balance later</strong><span>Finish the second half when the network returns.</span></button>
+          <button class="option" data-correct="true" aria-pressed="false"><strong>Reverse everything — hand the cash back</strong><span>As if the deposit never happened.</span></button>
+          <button class="option" data-correct="false" data-why="&ldquo;Probably&rdquo; is how ledgers die. Crediting a balance with no confirmed cash behind it is the exact failure the bank fears most: an account credited for money that never arrived."
+            aria-pressed="false"><strong>Credit the balance anyway</strong><span>The cash is probably in there — count it.</span></button>
+        </div>
+        <div class="feedback" id="txnPredictFeedback" role="status"></div>
+      </div>
+      <div>
+        <h3 style="font-size:var(--fs-lg); margin-bottom:4px;">Then break it yourself</h3>
+        <p class="text-muted" style="font-size:var(--fs-sm);">Two atomic, discrete actions. Force either half to fail.</p>
+        <div class="txn-actions" style="margin-top: var(--sp-4);">
+          <div class="txn-tile" id="tileCash" data-state="idle">
+            <span class="txn-tile__no">01</span>
+            <span class="txn-tile__name">Cash goes into the machine<span>Atomic &middot; can't be broken down further</span></span>
+            <span class="txn-tile__state" id="stateCash">waiting</span>
+          </div>
+          <div class="txn-link" aria-hidden="true">&darr; must succeed or fail as a unit &darr;</div>
+          <div class="txn-tile" id="tileBal" data-state="idle">
+            <span class="txn-tile__no">02</span>
+            <span class="txn-tile__name">Your balance updates<span>Discrete &middot; could stand on its own</span></span>
+            <span class="txn-tile__state" id="stateBal">waiting</span>
+          </div>
+        </div>
+        <div class="txn-controls">
+          <button class="btn" data-variant="primary" id="runClean" disabled>Run it clean</button>
+          <button class="btn" data-variant="outline" id="failCash" disabled>Fail the cash intake</button>
+          <button class="btn" data-variant="outline" id="failBal" disabled>Fail the balance update</button>
+        </div>
+        <div class="feedback txn-status" id="txnStatus" role="status"></div>
+      </div>
+    </div>
+    <div class="callout pump-chip" data-reveal>
+      <p><strong>Same shape at the pump.</strong> Swipe your card on the milk route and two actions fire: money moves out of an account, and the pump authorizes fuel. Together, or not at all. And notice the definition even covers your finance class's version — goods for money: hand over the service and don't get paid, you're not happy; get paid and never deliver, they're not happy. Succeed or fail, as a unit.</p>
+    </div>
+    <div class="mr-note" id="note2"><span class="mr-tag">&#8618; the milk run</span>This is what a well-designed information system buys you: humans removed from a process while repeatability goes up and errors, time, and cost go down. Excel macros, welding robots, the card reader on that pump — rule-based, repeatable work is the mature, easy case.</div>
+  </div>
+</section>
+
+<section id="bed">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Act 3 &middot; The last stop isn't on the route</span>
+      <h2>Should a machine make your bed?</h2>
+      <p>The technology could exist. The money can work out. And the answer still depends on one question the sliders can't touch.</p>
+    </div>
+    <div class="stage stage--pad bed-grid" id="bedGrid" data-reveal>
+      <div>
+        <p style="font-weight:700; font-size:var(--fs-sm); margin-bottom: var(--sp-2);">Why do you make your bed?</p>
+        <div class="bed-why" role="group" aria-label="Why do you make your bed">
+          <button class="btn" id="whyResult" data-why="result" aria-pressed="false">For the result — it looks good</button>
+          <button class="btn" id="whyDoing" data-why="doing" aria-pressed="false">For the doing — the accomplishment is the point</button>
+        </div>
+        <div class="bed-slider">
+          <label for="sMin">Minutes it takes each morning <span class="mono" id="vMin">5 min</span></label>
+          <input type="range" id="sMin" min="1" max="15" step="1" value="5" />
+        </div>
+        <div class="bed-slider">
+          <label for="sRate">What your time is worth <span class="mono" id="vRate">$100 / hr</span></label>
+          <input type="range" id="sRate" min="10" max="200" step="5" value="100" />
+        </div>
+        <div class="bed-slider">
+          <label for="sMachine">Bed-making machine, per year <span class="mono" id="vMachine">$1,500 / yr</span></label>
+          <input type="range" id="sMachine" min="100" max="10000" step="100" value="1500" />
+        </div>
+      </div>
+      <div class="bed-verdict card card--solid">
+        <div class="metric"><span class="metric__label">Your time on the bed, per year</span><span class="metric__value" data-tone="primary" id="youCost">$3,042</span></div>
+        <div class="vs">versus</div>
+        <div class="metric"><span class="metric__label">The machine, per year</span><span class="metric__value" id="machineCost">$1,500</span></div>
+        <p class="bed-math" id="bedMath">5 min &times; $100/hr &asymp; $8.33 a day &asymp; $3,042 a year</p>
+        <div class="bed-call" data-verdict="wait" id="bedCall">First answer: why do you make it?</div>
+        <p class="bed-note" id="bedNote">The sliders are ready — but the math is the second question, not the first. Start with effectiveness: where does the value come from?</p>
+      </div>
+    </div>
+    <div class="mr-note" id="note3"><span class="mr-tag">&#8618; the milk run</span>Effectiveness first, then cost. If the value lives in the result, the spreadsheet decides. If the value lives in the doing, automation doesn't improve effectiveness — it destroys it.</div>
+  </div>
+</section>
+
+<section id="recall">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Before you go &middot; the video in one breath</span>
+      <h2>Say each answer out loud. Then check.</h2>
+      <p>Four lines, in the video's own words. If one stalls, that's the stop to walk again.</p>
+    </div>
+    <ol class="recall" id="recallList" data-reveal>
+      <li>
+        <button type="button"><span class="recall__q">Automation is&hellip; and we automate because&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;using machines or computers to do jobs that used to be done by humans — because <strong>humans are expensive</strong> and <strong>humans make mistakes</strong>. Machines specialize; people adapt.</div>
+      </li>
+      <li>
+        <button type="button"><span class="recall__q">Before you automate a step, ask the three value questions:&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;will the customer <strong>pay more</strong> for it? Will they <strong>choose you</strong> because of it? Does it <strong>reduce your costs</strong>? Fail all three and the step shouldn't exist at all — you cut it, you don't automate it.</div>
+      </li>
+      <li>
+        <button type="button"><span class="recall__q">A transaction is&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;<strong>two or more atomic, discrete actions which must succeed or fail as a unit</strong> — word for word. The well-built ATM hands your money back; a transaction can't half-happen, not even briefly.</div>
+      </li>
+      <li>
+        <button type="button"><span class="recall__q">Before you automate, the order of questions is&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;<strong>effectiveness first</strong> — why are we doing this, where does the value come from — <strong>then the cost math</strong>. If the value lives in the doing, automation destroys it. And never, ever <strong>automate a broken process</strong>: it just makes the same mistake faster, at scale.</div>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section class="closer" id="warning">
+  <div class="wrap">
+    <h2>And never — ever — automate a broken process.</h2>
+    <p>A flawed process, automated, just makes the same mistake faster and at larger scale. Fix the process first, then automate it. Which raises the question the next video answers: how do you fix a process? Sometimes you tune the one you have. And sometimes you tear the whole thing down.</p>
+    <div class="cluster">
+      <span class="badge" data-tone="primary">Effectiveness first</span>
+      <span class="badge" data-tone="primary">Then the cost math</span>
+      <span class="badge" data-tone="danger">Never automate a broken process</span>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<script src="_system/interactions.js"></script>
+<script>
+(function(){
+  "use strict";
+  IS311.reveal("[data-reveal]");
+
+  var progress = document.getElementById("progress");
+  document.addEventListener("scroll", function(){
+    var h = document.documentElement;
+    progress.style.width = (h.scrollTop / (h.scrollHeight - h.clientHeight) * 100) + "%";
+  }, { passive: true });
+
+  /* ---------------- Act 1: clipboard triage ---------------- */
+  var cards = document.querySelectorAll(".triage-card");
+  var triageCount = document.getElementById("triageCount");
+  var clipBadge = document.getElementById("clipBadge");
+  var made = 0;
+  cards.forEach(function(card){
+    var correct = card.getAttribute("data-correct");
+    var fb = card.querySelector(".feedback");
+    card.querySelectorAll(".triage-opts .btn").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        if (card.classList.contains("is-solved")) return;
+        card.querySelectorAll(".triage-opts .btn").forEach(function(b){ b.setAttribute("aria-pressed", b === btn ? "true" : "false"); });
+        var call = btn.getAttribute("data-call");
+        if (call === correct) {
+          card.classList.add("is-solved");
+          btn.classList.add("is-right");
+          fb.setAttribute("data-tone", "success");
+          fb.textContent = card.getAttribute("data-truth");
+          fb.classList.add("is-shown");
+          made++;
+          triageCount.textContent = "Calls made: " + made + " of 5";
+          clipBadge.textContent = "Clipboard · " + made + " of 5 calls";
+          if (made === cards.length) {
+            clipBadge.textContent = "Route triaged · 5 of 5";
+            clipBadge.setAttribute("data-tone", "success");
+            IS311.pulseOnce(clipBadge);
+            document.getElementById("note1").classList.add("is-shown");
+            IS311.announce("All five calls made. Two automated, one cut, two kept human.");
+          } else {
+            IS311.announce("Good call.");
+          }
+        } else {
+          fb.setAttribute("data-tone", "danger");
+          fb.textContent = card.getAttribute("data-why-" + call);
+          fb.classList.add("is-shown");
+          IS311.announce("Not that one — read why, then call it again.");
+        }
+      });
+    });
+  });
+
+  /* ---------------- Act 2: transaction ---------------- */
+  var txnOptions = document.querySelectorAll("#txnOptions .option");
+  var predictFb = document.getElementById("txnPredictFeedback");
+  var simButtons = [document.getElementById("runClean"), document.getElementById("failCash"), document.getElementById("failBal")];
+  var predicted = false;
+  var CORRECT_HTML = "Exactly — the whole thing reverses, cash handed back, <strong>as if it never happened</strong>. Both actions succeed, or the whole unit fails. Now go prove it: the machine on the right is yours to break.";
+  txnOptions.forEach(function(opt){
+    opt.addEventListener("click", function(){
+      txnOptions.forEach(function(o){ o.setAttribute("aria-pressed", o === opt ? "true" : "false"); });
+      var ok = opt.getAttribute("data-correct") === "true";
+      predictFb.setAttribute("data-tone", ok ? "success" : "danger");
+      predictFb.innerHTML = ok ? CORRECT_HTML : opt.getAttribute("data-why");
+      predictFb.classList.add("is-shown");
+      if (ok && !predicted) {
+        predicted = true;
+        simButtons.forEach(function(b){ b.disabled = false; });
+        IS311.announce("Correct. The simulator is unlocked — force a failure and watch the rollback.");
+      } else if (!ok) {
+        IS311.announce("Not quite — think about what a unit means. Try again.");
+      }
+    });
+  });
+
+  var tileCash = document.getElementById("tileCash"), tileBal = document.getElementById("tileBal");
+  var stateCash = document.getElementById("stateCash"), stateBal = document.getElementById("stateBal");
+  var txnStatus = document.getElementById("txnStatus");
+  var timers = [];
+  function setTile(tile, stateEl, state, label){ tile.setAttribute("data-state", state); stateEl.textContent = label; }
+  function resetTiles(){
+    timers.forEach(clearTimeout); timers = [];
+    setTile(tileCash, stateCash, "idle", "waiting");
+    setTile(tileBal, stateBal, "idle", "waiting");
+    txnStatus.classList.remove("is-shown");
+  }
+  function wait(fn, ms){ timers.push(setTimeout(fn, IS311.reduceMotion ? 0 : ms)); }
+  function runTxn(mode){
+    resetTiles();
+    setTile(tileCash, stateCash, "idle", "running…");
+    wait(function(){
+      if (mode === "failCash") {
+        setTile(tileCash, stateCash, "fail", "failed");
+        setTile(tileBal, stateBal, "rollback", "never ran");
+        txnStatus.setAttribute("data-tone", "info");
+        txnStatus.innerHTML = "The cash intake jammed — so the balance update <strong>never runs at all</strong>. You said you'd deposit; no cash arrived; the deposit reverses as if it never happened. One unit.";
+        txnStatus.classList.add("is-shown");
+        IS311.announce("Cash intake failed. The whole transaction rolled back as one unit.");
+        return;
+      }
+      setTile(tileCash, stateCash, "ok", "succeeded");
+      wait(function(){
+        if (mode === "failBal") {
+          setTile(tileBal, stateBal, "fail", "failed");
+          wait(function(){
+            setTile(tileCash, stateCash, "rollback", "rolled back");
+            txnStatus.setAttribute("data-tone", "info");
+            txnStatus.innerHTML = "The network died mid-update — so the machine <strong>hands your cash back</strong>. Half a deposit doesn't exist. Both actions succeed, or the whole thing fails.";
+            txnStatus.classList.add("is-shown");
+            IS311.announce("Balance update failed. Cash returned — the unit rolled back.");
+          }, 650);
+          return;
+        }
+        setTile(tileBal, stateBal, "ok", "succeeded");
+        txnStatus.setAttribute("data-tone", "success");
+        txnStatus.innerHTML = "Both actions succeeded — <strong>deposit committed</strong>. You're happy, the bank's happy, and the ledger matches the cash drawer to the penny.";
+        txnStatus.classList.add("is-shown");
+        IS311.announce("Both actions succeeded. Deposit committed.");
+      }, 650);
+    }, 500);
+  }
+  document.getElementById("runClean").addEventListener("click", function(){ runTxn("clean"); });
+  document.getElementById("failCash").addEventListener("click", function(){ runTxn("failCash"); });
+  document.getElementById("failBal").addEventListener("click", function(){ runTxn("failBal"); });
+  var note2shown = false;
+  simButtons.forEach(function(b){ b.addEventListener("click", function(){
+    if (!note2shown) { note2shown = true; document.getElementById("note2").classList.add("is-shown"); }
+  }); });
+
+  /* ---------------- Act 3: bed calculator ---------------- */
+  var sMin = document.getElementById("sMin"), sRate = document.getElementById("sRate"), sMachine = document.getElementById("sMachine");
+  var vMin = document.getElementById("vMin"), vRate = document.getElementById("vRate"), vMachine = document.getElementById("vMachine");
+  var youCost = document.getElementById("youCost"), machineCost = document.getElementById("machineCost");
+  var bedMath = document.getElementById("bedMath"), bedCall = document.getElementById("bedCall"), bedNote = document.getElementById("bedNote");
+  var bedGrid = document.getElementById("bedGrid");
+  var whyButtons = [document.getElementById("whyResult"), document.getElementById("whyDoing")];
+  var why = null;
+  var lastYou = 0;
+  var note3shown = false;
+  function money(n){ return "$" + Math.round(n).toLocaleString(); }
+  function updateBed(animate){
+    var mins = +sMin.value, rate = +sRate.value, machine = +sMachine.value;
+    vMin.textContent = mins + " min";
+    vRate.textContent = "$" + rate + " / hr";
+    vMachine.textContent = money(machine) + " / yr";
+    var perDay = mins / 60 * rate;
+    var perYear = perDay * 365;
+    if (animate) IS311.countUp(youCost, perYear, { from: lastYou, format: money });
+    else youCost.textContent = money(perYear);
+    lastYou = perYear;
+    machineCost.textContent = money(machine);
+    bedMath.textContent = mins + " min × $" + rate + "/hr ≈ $" + perDay.toFixed(2) + " a day ≈ " + money(perYear) + " a year";
+    bedGrid.classList.toggle("math-off", why === "doing");
+    if (why === null) {
+      bedCall.setAttribute("data-verdict", "wait");
+      bedCall.textContent = "First answer: why do you make it?";
+      bedNote.textContent = "The sliders are ready — but the math is the second question, not the first. Start with effectiveness: where does the value come from?";
+    } else if (why === "doing") {
+      bedCall.setAttribute("data-verdict", "dont");
+      bedCall.textContent = "Don't automate — at any price";
+      bedNote.textContent = "The math just stopped mattering. The sense of accomplishment IS the effectiveness, and a machine can't feel it for you. Hand this job over and you don't improve effectiveness — you destroy it.";
+    } else if (machine < perYear) {
+      bedCall.setAttribute("data-verdict", "automate");
+      bedCall.textContent = "Automate it";
+      bedNote.textContent = "The value lives in the result, and the machine delivers that result for " + money(perYear - machine) + " a year less than your own hands do. Crisp hospital corners, every groggy Monday included.";
+    } else {
+      bedCall.setAttribute("data-verdict", "dont");
+      bedCall.textContent = "Keep making it yourself";
+      bedNote.textContent = "The goal is just a made bed, but at " + money(machine) + " a year the machine costs " + money(machine - perYear) + " more than your time does. You're the more efficient bed-maker. For now.";
+    }
+  }
+  whyButtons.forEach(function(btn){
+    btn.addEventListener("click", function(){
+      whyButtons.forEach(function(b){ b.setAttribute("aria-pressed", b === btn ? "true" : "false"); });
+      why = btn.getAttribute("data-why");
+      updateBed(false);
+      if (!note3shown) { note3shown = true; document.getElementById("note3").classList.add("is-shown"); }
+      IS311.announce(why === "doing" ? "Effectiveness comes from the doing — the verdict no longer depends on the sliders." : "Effectiveness comes from the result — now the math decides.");
+    });
+  });
+  [sMin, sRate, sMachine].forEach(function(s){ s.addEventListener("input", function(){ updateBed(true); }); });
+  updateBed(false);
+
+  /* ---------------- Recall: the video in one breath ---------------- */
+  IS311.recall(document.getElementById("recallList"));
+})();
+</script>
+<!-- IS311_TUTOR_START -->
+<style>
+  .ist311-fab{position:fixed;right:24px;bottom:24px;z-index:2147482000;display:inline-flex;align-items:center;gap:10px;
+    padding:12px 18px 12px 15px;border:0;cursor:pointer;border-radius:var(--radius-full,999px);
+    font-family:var(--font-display,system-ui);font-weight:700;font-size:15px;color:hsl(var(--ink,240 6% 10%));
+    background:linear-gradient(135deg,hsl(var(--gold,48 100% 51%)),hsl(var(--gold-deep,44 100% 44%)));
+    box-shadow:var(--shadow-lg,0 16px 40px -12px rgba(20,20,24,.22));
+    transition:transform var(--dur-fast,200ms) var(--ease-out,ease),box-shadow var(--dur-fast,200ms) var(--ease-out,ease)}
+  .ist311-fab:hover{transform:translateY(-2px);box-shadow:var(--shadow-lg),var(--shadow-gold,0 8px 24px -8px rgba(196,158,0,.45))}
+  .ist311-fab:focus-visible{outline:3px solid var(--ring,rgba(196,158,0,.55));outline-offset:3px}
+  .ist311-fab svg{width:22px;height:22px;display:block}
+  .ist311-fab .ist311-dot{width:9px;height:9px;border-radius:50%;background:hsl(var(--ink,240 6% 10%));animation:ist311pulse 2.6s infinite}
+  @keyframes ist311pulse{0%{box-shadow:0 0 0 0 hsl(var(--ink,240 6% 10%) / .45)}70%{box-shadow:0 0 0 10px transparent}100%{box-shadow:0 0 0 0 transparent}}
+  .ist311-scrim{position:fixed;inset:0;z-index:2147482050;background:hsl(var(--ink,240 6% 10%) / .34);
+    -webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity var(--dur-base,320ms)}
+  .ist311-panel{position:fixed;right:0;top:0;height:100dvh;height:100vh;width:min(440px,100vw);z-index:2147482100;
+    display:flex;flex-direction:column;transform:translateX(104%);transition:transform var(--dur-slow,520ms) var(--ease-out,ease);
+    background:hsl(var(--bone,42 45% 97%) / .88);-webkit-backdrop-filter:blur(22px) saturate(1.4);backdrop-filter:blur(22px) saturate(1.4);
+    border-left:1px solid var(--border,rgba(20,20,24,.12));box-shadow:-24px 0 60px hsl(var(--ink,240 6% 10%) / .28)}
+  .ist311-panel[hidden],.ist311-scrim[hidden]{display:none}
+  .ist311-open .ist311-panel{transform:translateX(0)}
+  .ist311-open .ist311-scrim{opacity:1;pointer-events:auto}
+  .ist311-head{display:flex;align-items:center;gap:12px;padding:15px 15px 13px;border-bottom:1px solid var(--border,rgba(20,20,24,.12));
+    font-family:var(--font-display,system-ui)}
+  .ist311-ring{width:34px;height:34px;flex:0 0 auto;border-radius:50%;border:3px solid hsl(var(--gold,48 100% 51%));display:grid;place-items:center;
+    font-weight:800;font-size:11px;color:hsl(var(--ink,240 6% 10%));background:var(--surface-2,rgba(255,255,255,.86))}
+  .ist311-title{font-weight:800;font-size:15px;color:hsl(var(--ink,240 6% 10%));line-height:1.15}
+  .ist311-sub{font-size:11.5px;color:var(--muted-foreground,#5A5A62);font-family:var(--font-mono,monospace);letter-spacing:.01em;margin-top:1px}
+  .ist311-x{margin-left:auto;width:34px;height:34px;border:0;border-radius:var(--radius-sm,8px);cursor:pointer;background:hsl(var(--ink,240 6% 10%) / .06);
+    color:hsl(var(--ink,240 6% 10%));font-size:21px;line-height:1;display:grid;place-items:center;transition:background var(--dur-instant,120ms)}
+  .ist311-x:hover{background:hsl(var(--ink,240 6% 10%) / .13)}
+  .ist311-x:focus-visible{outline:3px solid var(--ring,rgba(196,158,0,.55));outline-offset:2px}
+  .ist311-body{flex:1;min-height:0;position:relative;background:#fff}
+  .ist311-body iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+  .ist311-load{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;
+    color:var(--muted-foreground,#5A5A62);font-family:var(--font-mono,monospace);font-size:13px}
+  @media (prefers-reduced-motion:reduce){.ist311-fab,.ist311-panel,.ist311-scrim{transition:none}.ist311-fab .ist311-dot{animation:none}}
+</style>
+<button class="ist311-fab" type="button" id="ist311-fab" aria-haspopup="dialog" aria-expanded="false" aria-controls="ist311-panel">
+  <span class="ist311-dot" aria-hidden="true"></span>
+  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4.2 5.6A2.4 2.4 0 0 1 6.6 3.2h10.8A2.4 2.4 0 0 1 19.8 5.6v6.6a2.4 2.4 0 0 1-2.4 2.4H10l-4.1 3.3a.55.55 0 0 1-.9-.43V14.6a2.4 2.4 0 0 1-.6-1.6z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="9" cy="9" r="1" fill="currentColor"/><circle cx="12.4" cy="9" r="1" fill="currentColor"/><circle cx="15.8" cy="9" r="1" fill="currentColor"/></svg>
+  Ask the AI Tutor
+</button>
+<div class="ist311-scrim" id="ist311-scrim" hidden></div>
+<aside class="ist311-panel" id="ist311-panel" role="dialog" aria-modal="true" aria-label="IS 311 AI Tutor" hidden>
+  <div class="ist311-head">
+    <span class="ist311-ring" aria-hidden="true">311</span>
+    <div>
+      <div class="ist311-title">IS 311 AI Tutor</div>
+      <div class="ist311-sub">Module 4 &middot; ask about this lesson</div>
+    </div>
+    <button class="ist311-x" type="button" id="ist311-close" aria-label="Close AI Tutor">&times;</button>
+  </div>
+  <div class="ist311-body">
+    <div class="ist311-load" id="ist311-load">Loading the tutor&hellip;</div>
+    <iframe id="ist311-frame" title="IS 311 AI Tutor" data-src="https://www.playlab.ai/embedded/cmt33u8fa1jz7m50x1e9ayc7e" allow="clipboard-write" loading="lazy"></iframe>
+  </div>
+</aside>
+<script>
+(function(){
+  // b-roll capture guard: the capture fitter loads pages with ?cap=N and only
+  // hides sections inside <main>; a fixed pill would land in every frame.
+  if (new URLSearchParams(location.search).has('cap')) {
+    ['ist311-fab','ist311-panel','ist311-scrim'].forEach(function(id){
+      var n=document.getElementById(id); if(n&&n.parentNode){n.parentNode.removeChild(n);}
+    });
+    return;
+  }
+  var root=document.documentElement,
+      fab=document.getElementById('ist311-fab'),
+      panel=document.getElementById('ist311-panel'),
+      scrim=document.getElementById('ist311-scrim'),
+      closeBtn=document.getElementById('ist311-close'),
+      frame=document.getElementById('ist311-frame'),
+      load=document.getElementById('ist311-load'),
+      lastFocus=null, loaded=false;
+  function openPanel(){
+    if(!loaded){ loaded=true; frame.src=frame.getAttribute('data-src');
+      frame.addEventListener('load',function(){ load.style.display='none'; }); }
+    lastFocus=document.activeElement;
+    panel.hidden=false; scrim.hidden=false;
+    requestAnimationFrame(function(){ root.classList.add('ist311-open'); });
+    fab.setAttribute('aria-expanded','true');
+    closeBtn.focus();
+    document.addEventListener('keydown',onKey);
+  }
+  function closePanel(){
+    root.classList.remove('ist311-open');
+    fab.setAttribute('aria-expanded','false');
+    document.removeEventListener('keydown',onKey);
+    setTimeout(function(){ panel.hidden=true; scrim.hidden=true; },400);
+    if(lastFocus&&lastFocus.focus){lastFocus.focus();}else{fab.focus();}
+  }
+  function onKey(e){ if(e.key==='Escape'||e.key==='Esc'){ closePanel(); } }
+  fab.addEventListener('click',openPanel);
+  closeBtn.addEventListener('click',closePanel);
+  scrim.addEventListener('click',closePanel);
+})();
+</script>
+<!-- IS311_TUTOR_END -->
+</body>
+</html>

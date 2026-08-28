@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>IS 311 · Module 10 · Video 4 — DNS: Names Instead of Numbers</title>
+<meta name="description" content="Interactive companion to UW Oshkosh IS 311 Module 10, Video 4: discover you've been visiting ESPN by number, untangle three bars all named The Bar, build the DNS pyramid, bounce invalid labels, and watch a name survive a provider switch." />
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="_system/theme.css" />
+<link rel="stylesheet" href="_system/components.css" />
+
+<style>
+/* Page-specific styling only. Namespace: rt- (m09 road-trip motif), v4- (this page). */
+
+.hero { padding: clamp(88px, 12vh, 140px) 0 clamp(44px, 6vh, 70px); }
+.hero h1 { font-size: var(--fs-4xl); line-height: .98; max-width: 16ch; margin: .6rem 0 1rem; }
+.hero p.lede { font-size: var(--fs-lg); color: var(--muted-foreground); max-width: 52ch; margin-bottom: var(--sp-6); }
+.def-quote { border-left: 3px solid var(--primary-deep); padding: var(--sp-5) var(--sp-6); background: var(--surface-1); border-radius: 0 var(--radius-lg) var(--radius-lg) 0; margin-bottom: var(--sp-6); }
+.def-quote p { font-size: var(--fs-xl); font-weight: 500; line-height: 1.5; letter-spacing: -.01em; }
+.def-quote em { font-style: normal; color: var(--primary-deep); font-weight: 700; }
+.def-quote .cite { display: block; margin-top: var(--sp-3); font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .1em; text-transform: uppercase; color: var(--muted-foreground); }
+
+/* ---- m09 route map (shared motif) ---- */
+.rt-map { margin-top: var(--sp-2); }
+.rt-odo { display: inline-flex; align-items: center; gap: 8px; font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .12em; text-transform: uppercase; color: var(--primary-deep); font-weight: 600; margin-bottom: var(--sp-4); }
+.rt-odo::before { content: ""; width: 10px; height: 10px; border-radius: 50%; border: 3px solid var(--primary-deep); }
+.rt-strip { display: flex; align-items: flex-start; }
+.rt-node { width: 20px; height: 20px; border-radius: 50%; border: 3px solid hsl(var(--ink) / .28); background: var(--surface-1-solid); flex: none; position: relative; }
+.rt-node--dot { background: var(--foreground); border-color: var(--foreground); }
+.rt-node.is-done { border-color: var(--primary-deep); background: hsl(var(--gold) / .25); }
+.rt-node.is-here { border-color: var(--primary-deep); background: var(--primary); box-shadow: 0 0 0 6px hsl(var(--gold) / .22); }
+.rt-node .rt-stoplab { position: absolute; top: 26px; left: 50%; transform: translateX(-50%); font-family: var(--font-mono); font-size: .58rem; letter-spacing: .07em; text-transform: uppercase; color: var(--subtle-foreground); white-space: nowrap; }
+.rt-leg { flex: 1; display: flex; flex-direction: column; gap: 7px; padding: 0 4px; }
+.rt-bar { height: 3px; margin-top: 8.5px; border-radius: var(--radius-full); background: repeating-linear-gradient(90deg, hsl(var(--ink) / .2) 0 7px, transparent 7px 14px); }
+.rt-leg.is-done .rt-bar { background: var(--primary-deep); }
+.rt-leg.is-current .rt-bar { background: linear-gradient(90deg, var(--primary-deep), hsl(var(--gold) / .35)); }
+.rt-leglab { font-family: var(--font-mono); font-size: .62rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted-foreground); text-align: center; }
+.rt-leg.is-current .rt-leglab { color: var(--primary-deep); font-weight: 600; }
+.rt-cap { margin-top: calc(var(--sp-6) + 10px); font-size: var(--fs-xs); color: var(--subtle-foreground); }
+
+.trip-note { border-left: 3px solid var(--primary-deep); background: hsl(var(--gold) / .06); padding: var(--sp-3) var(--sp-4); border-radius: 0 var(--radius) var(--radius) 0; font-size: var(--fs-sm); color: var(--muted-foreground); opacity: 0; max-height: 0; overflow: hidden; margin-top: 0; transition: opacity var(--dur-base), max-height var(--dur-base) var(--ease-out), margin-top var(--dur-base); }
+.trip-note.is-shown { opacity: 1; max-height: 220px; margin-top: var(--sp-5); }
+.trip-note .trip-tag { display: block; font-family: var(--font-mono); font-size: .62rem; letter-spacing: .14em; text-transform: uppercase; color: var(--primary-deep); margin-bottom: 4px; }
+
+.setup-line { font-size: var(--fs-xl); font-weight: 600; margin: var(--sp-3) 0 var(--sp-2); max-width: 48ch; letter-spacing: -.01em; }
+.predict-row { display: flex; gap: var(--sp-3); margin: var(--sp-5) 0 0; flex-wrap: wrap; }
+.predict-row .btn[aria-pressed="true"] { background: var(--primary); border-color: hsl(var(--gold-deep)); }
+
+/* ---- Act 1: The Bar disambiguator ---- */
+.bar-domains { display: flex; gap: var(--sp-3); flex-wrap: wrap; margin-bottom: var(--sp-5); }
+.chip.is-matched { opacity: .45; cursor: default; border-color: var(--success-bd); }
+.bar-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-3); }
+@media (max-width: 780px) { .bar-grid { grid-template-columns: 1fr; } }
+.bar-card { text-align: center; padding: var(--sp-4); border: 1px dashed var(--border); border-radius: var(--radius); background: var(--surface-1); cursor: pointer; font: inherit; transition: border-color var(--dur-fast); }
+.bar-card:hover { border-color: hsl(var(--gold-deep) / .6); }
+.bar-sign { display: block; margin: 0 auto var(--sp-3); width: 152px; padding: 10px 6px 12px; background: var(--surface-inverse); color: var(--primary); border-radius: var(--radius-sm); font-weight: 800; letter-spacing: .18em; font-size: var(--fs-base); position: relative; }
+.bar-sign::before { content: ""; position: absolute; top: -8px; left: 50%; transform: translateX(-50%); width: 46px; height: 8px; background: hsl(var(--ink) / .35); border-radius: 3px 3px 0 0; }
+.bar-sign small { display: block; font-family: var(--font-mono); font-size: .55rem; letter-spacing: .14em; white-space: nowrap; color: hsl(var(--bone) / .55); font-weight: 500; margin-top: 2px; }
+.bar-card .bar-where { font-weight: 700; font-size: var(--fs-sm); display: block; }
+.bar-card .bar-sub { font-size: var(--fs-xs); color: var(--muted-foreground); display: block; margin-top: 2px; }
+.bar-card .bar-slot { display: block; margin-top: 8px; font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--success-fg); font-weight: 600; min-height: 1.2em; }
+
+/* ---- Act 2: pyramid ---- */
+.pyr-grid { display: grid; grid-template-columns: .9fr 1.1fr; gap: clamp(20px, 3vw, 44px); align-items: start; }
+@media (max-width: 860px) { .pyr-grid { grid-template-columns: 1fr; } }
+.name-chips { display: flex; gap: var(--sp-3); flex-wrap: wrap; margin-bottom: var(--sp-5); }
+.name-chips .chip { font-family: var(--font-mono); }
+.pyr { display: flex; flex-direction: column; align-items: center; gap: var(--sp-2); }
+.pyr-tier { border: 1px dashed var(--border); border-radius: var(--radius); background: var(--surface-1); cursor: pointer; font: inherit; padding: var(--sp-3); text-align: center; transition: border-color var(--dur-fast), background var(--dur-fast); }
+.pyr-tier:hover { border-color: hsl(var(--gold-deep) / .6); }
+.pyr-tier[data-zone="tld"] { width: 100%; }
+.pyr-tier[data-zone="org"] { width: 78%; }
+.pyr-tier[data-zone="machine"] { width: 56%; }
+.pyr-tier .pt-role { font-family: var(--font-mono); font-size: .6rem; letter-spacing: .1em; text-transform: uppercase; color: var(--muted-foreground); display: block; }
+.pyr-tier .pt-fill { font-family: var(--font-mono); font-weight: 600; font-size: var(--fs-base); color: var(--subtle-foreground); display: block; margin-top: 3px; }
+.pyr-tier.is-filled { border-style: solid; border-color: var(--primary-deep); background: hsl(var(--gold) / .1); cursor: default; }
+.pyr-tier.is-filled .pt-fill { color: var(--primary-deep); }
+.tld-facts { margin-top: var(--sp-5); }
+.tld-facts .cluster { margin-bottom: var(--sp-3); }
+
+/* ---- Act 3: bouncer ---- */
+.bounce-grid { display: grid; grid-template-columns: 1.1fr .9fr; gap: clamp(20px, 3vw, 44px); align-items: start; }
+@media (max-width: 860px) { .bounce-grid { grid-template-columns: 1fr; } }
+.bounce-input { display: flex; gap: var(--sp-3); margin-top: var(--sp-4); }
+.bounce-input input[type="text"] { flex: 1; font-family: var(--font-mono); font-size: var(--fs-base); padding: 10px 14px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-1-solid); color: var(--foreground); }
+.bounce-input input[type="text"]:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.rule-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-2); }
+.rule-list li { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-1); padding: var(--sp-3) var(--sp-4); font-size: var(--fs-sm); }
+.rule-list li strong { font-family: var(--font-mono); font-size: var(--fs-xs); letter-spacing: .06em; text-transform: uppercase; color: var(--primary-deep); display: block; margin-bottom: 2px; }
+.try-chips { display: flex; gap: var(--sp-2); flex-wrap: wrap; margin-top: var(--sp-4); }
+
+/* ---- Act 4: provider switch ---- */
+.prov { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(20px, 3vw, 40px); align-items: center; margin-top: var(--sp-6); }
+@media (max-width: 780px) { .prov { grid-template-columns: 1fr; } }
+.prov-toggle { display: flex; align-items: center; gap: var(--sp-4); }
+.prov-name { font-weight: 700; font-size: var(--fs-lg); color: var(--subtle-foreground); transition: color var(--dur-fast); }
+.prov-name.is-on { color: var(--foreground); }
+.prov-readout .metric + .metric { margin-top: var(--sp-4); }
+.prov-readout .metric__value { font-size: var(--fs-xl); }
+.ip-hyp { font-family: var(--font-mono); font-size: var(--fs-2xs); color: var(--subtle-foreground); }
+
+.closer { text-align: center; padding: clamp(50px, 8vh, 90px) 0 clamp(80px, 10vh, 120px); }
+.closer h2 { font-size: var(--fs-3xl); max-width: 22ch; margin: 0 auto var(--sp-3); }
+.closer p { color: var(--muted-foreground); max-width: 54ch; margin: 0 auto; }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="site-header__inner">
+    <a class="brand" href="#top"><span class="brand-ring" aria-hidden="true"></span>IS 311 <span class="brand-label">&middot; UW Oshkosh</span></a>
+    <div class="cluster">
+      <span class="badge">Module 10 &middot; Video 4 of 5</span>
+      <span class="badge" data-tone="danger" id="tripBadge">Photo in transit &middot; leg 4</span>
+    </div>
+  </div>
+  <div class="header-progress" id="progress"></div>
+</header>
+
+<main id="top">
+
+<section class="hero">
+  <div class="wrap">
+    <span class="kicker">One message's road trip</span>
+    <h1>You never typed a number.</h1>
+    <p class="lede">Everything on the internet is found by number — last video proved it. Yet tonight your app reached its server by name, and someone turned that name into a number in milliseconds without asking you. Plot twist: this leg of the trip happened <em>before</em> the photo ever left the building.</p>
+    <div class="def-quote card" data-reveal>
+      <p>D N S lets humans use <em>words rather than numbers</em> — and the name is <em>not</em> the address. The number underneath can change completely while the name never moves.</p>
+      <span class="cite">The bridge between what you need and what machines need</span>
+    </div>
+    <div class="stage stage--pad rt-map" data-reveal aria-label="Route map: leg four of five, the name lookup that happened before the trip">
+      <span class="rt-odo">Trip odometer &middot; leg 4 of 5 &middot; the name — asked before departure</span>
+      <div class="rt-strip" aria-hidden="true">
+        <div class="rt-node rt-node--dot"><span class="rt-stoplab">Dorm</span></div>
+        <div class="rt-leg is-done"><div class="rt-bar"></div><div class="rt-leglab">the building</div></div>
+        <div class="rt-node is-done"><span class="rt-stoplab">Campus edge</span></div>
+        <div class="rt-leg is-done"><div class="rt-bar"></div><div class="rt-leglab">the highway</div></div>
+        <div class="rt-node is-done"></div>
+        <div class="rt-leg is-done"><div class="rt-bar"></div><div class="rt-leglab">the address</div></div>
+        <div class="rt-node is-done"></div>
+        <div class="rt-leg is-current"><div class="rt-bar"></div><div class="rt-leglab">the name</div></div>
+        <div class="rt-node is-here"></div>
+        <div class="rt-leg"><div class="rt-bar"></div><div class="rt-leglab">the seal</div></div>
+        <div class="rt-node rt-node--dot"><span class="rt-stoplab">Her phone &middot; Madison</span></div>
+      </div>
+      <p class="rt-cap">Asking directions before pulling out of the driveway: "which roundabout gets me to The Bar — <em>your</em> The Bar?"</p>
+    </div>
+  </div>
+</section>
+
+<section id="premise">
+  <div class="wrap">
+    <div class="stage stage--pad" data-reveal>
+      <span class="badge" data-tone="danger">Answer honestly</span>
+      <p class="setup-line">Have you been to <span class="mono">199.181.132.250</span> lately?</p>
+      <div class="predict-row" role="group" aria-label="Your answer">
+        <button class="btn" data-size="lg" data-guess="never" aria-pressed="false">Never heard of it</button>
+        <button class="btn" data-size="lg" data-guess="noidea" aria-pressed="false">No idea what that even is</button>
+        <button class="btn" data-size="lg" data-guess="probably" aria-pressed="false">Knowing this course&hellip; probably?</button>
+      </div>
+      <div class="feedback" data-tone="info" id="espnFeedback" role="status"></div>
+    </div>
+    <div class="trip-note" id="note1"><span class="trip-tag">&#8618; mile marker</span>And that number belongs to E S P N only as a result of who provides their internet access. Sit with that — it's the loose thread this whole page pulls.</div>
+  </div>
+</section>
+
+<section id="act1">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Five minutes from campus</span>
+      <h2>Three businesses. One name. Who gets to be The Bar?</h2>
+      <p>An Oshkosh tavern, a Las Vegas spot, and a home bartending business — all named The Bar, all fine locally. Open that to the whole planet and somebody has to keep them distinct. Match each domain to its business.</p>
+    </div>
+    <div class="stage stage--pad stage--live" data-reveal>
+      <div class="bar-domains" id="barDomains" role="group" aria-label="Domains to assign">
+        <button class="chip mono" type="button" data-dom="oshkosh" aria-pressed="false">meetatthebar.com</button>
+        <button class="chip mono" type="button" data-dom="vegas" aria-pressed="false">thebar.net</button>
+        <button class="chip mono" type="button" data-dom="tending" aria-pressed="false">thebar.com</button>
+      </div>
+      <div class="bar-grid" role="group" aria-label="The three businesses">
+        <button class="bar-card" type="button" data-place="oshkosh">
+          <span class="bar-sign">THE BAR<small>OSHKOSH &middot; WI</small></span>
+          <span class="bar-where">The tavern here in Oshkosh</span>
+          <span class="bar-sub">where "meet at The Bar" needs no directions</span>
+          <span class="bar-slot" id="slot-oshkosh"></span>
+        </button>
+        <button class="bar-card" type="button" data-place="vegas">
+          <span class="bar-sign">THE BAR<small>LAS VEGAS &middot; NV</small></span>
+          <span class="bar-where">The spot in Las Vegas</span>
+          <span class="bar-sub">same name, 1,700 miles away</span>
+          <span class="bar-slot" id="slot-vegas"></span>
+        </button>
+        <button class="bar-card" type="button" data-place="tending">
+          <span class="bar-sign">THE BAR<small>AT YOUR PLACE</small></span>
+          <span class="bar-where">The home bartending business</span>
+          <span class="bar-sub">no address at all — it comes to you</span>
+          <span class="bar-slot" id="slot-tending"></span>
+        </button>
+      </div>
+      <div class="feedback" data-tone="info" id="barFeedback" role="status"></div>
+    </div>
+    <div class="trip-note" id="note2"><span class="trip-tag">&#8618; mile marker</span>That's benefit two of D N S: same local name, unique global identity. Benefit one is memorability. Benefit three is coming up — and it's why the name on your business card outlives your internet contract.</div>
+  </div>
+</section>
+
+<section id="act2">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">The hierarchy</span>
+      <h2>Build the pyramid: where does each piece of www.uwosh.edu live?</h2>
+      <p>Three labels, three tiers. Pick up a label, then place it in the tier where it belongs — widest container on top.</p>
+    </div>
+    <div class="stage stage--pad stage--live" data-reveal>
+      <div class="pyr-grid">
+        <div>
+          <div class="name-chips" id="nameChips" role="group" aria-label="Labels to place">
+            <button class="chip" type="button" data-part="machine" aria-pressed="false">www</button>
+            <button class="chip" type="button" data-part="org" aria-pressed="false">uwosh</button>
+            <button class="chip" type="button" data-part="tld" aria-pressed="false">edu</button>
+          </div>
+          <div class="pyr" role="group" aria-label="The D N S pyramid, widest container at the top">
+            <button class="pyr-tier" type="button" data-zone="tld"><span class="pt-role">Top &middot; the biggest container</span><span class="pt-fill" id="fill-tld">place a label here</span></button>
+            <button class="pyr-tier" type="button" data-zone="org"><span class="pt-role">Middle &middot; the organization</span><span class="pt-fill" id="fill-org">place a label here</span></button>
+            <button class="pyr-tier" type="button" data-zone="machine"><span class="pt-role">Bottom &middot; the machine or service</span><span class="pt-fill" id="fill-machine">place a label here</span></button>
+          </div>
+          <div class="feedback" data-tone="info" id="pyrFeedback" role="status"></div>
+        </div>
+        <div class="tld-facts">
+          <div class="cluster">
+            <span class="badge" data-tone="primary">original six: com &middot; net &middot; edu &middot; org &middot; mil &middot; gov</span>
+          </div>
+          <div class="cluster">
+            <span class="badge">loosened up: com &middot; org &middot; net</span>
+            <span class="badge" data-tone="success">truly reserved: mil &middot; edu &middot; gov + country codes</span>
+          </div>
+          <p class="text-muted" style="font-size:var(--fs-sm); margin-top:var(--sp-3)">Every nation gets a two-letter T L D — dot us, dot ca, dot cn — and nations can sell theirs. Those infomercial sites ending in dot T V? Not television: that's the country code of <strong>Tuvalu</strong>, leased out as genuine national revenue.</p>
+          <p class="text-muted" style="font-size:var(--fs-sm); margin-top:var(--sp-3)">Each T L D is administered independently — uwosh dot E D U has <em>nothing</em> to do with uwosh dot com. And you don't own a domain; you <strong>lease</strong> it, renewed yearly. Once it's yours, everything beneath it is your responsibility — and you can mint as many names under it as you like.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="act3">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Label syntax</span>
+      <h2>Can your label get past the bouncer?</h2>
+      <p>Every piece of a domain name is a text label, and the door policy is strict. Type one and find out.</p>
+    </div>
+    <div class="stage stage--pad" data-reveal>
+      <div class="bounce-grid">
+        <div>
+          <label class="setup-line" for="labelInput" style="font-size:var(--fs-lg)">Propose a label:</label>
+          <div class="bounce-input">
+            <input type="text" id="labelInput" autocomplete="off" spellcheck="false" placeholder="e.g. jabberwocky" />
+            <button class="btn" data-variant="primary" id="labelCheck" type="button">Face the bouncer</button>
+          </div>
+          <div class="try-chips" role="group" aria-label="Try these">
+            <button class="chip" type="button" data-try="jabberwocky">jabberwocky</button>
+            <button class="chip" type="button" data-try="JABBERWOCKY">JABBERWOCKY</button>
+            <button class="chip" type="button" data-try="the-bar">the-bar</button>
+            <button class="chip" type="button" data-try="my_site">my_site</button>
+            <button class="chip" type="button" data-try="totally%legit">totally%legit</button>
+            <button class="chip" type="button" data-try="thislabelthinkssixtythreecharactersisasuggestionratherthanahardceiling">the 71-character one</button>
+          </div>
+          <div class="feedback" data-tone="info" id="labelFeedback" role="status"></div>
+        </div>
+        <ul class="rule-list" aria-label="The bouncer's checklist">
+          <li><strong>Length</strong>0 to 63 characters in theory — 1 to about 20 in practice.</li>
+          <li><strong>Characters</strong>The 26 letters, the 10 digits, and the dash. Nothing else. No periods, percents, question marks, underscores, or ampersands.</li>
+          <li><strong>Case</strong>Doesn't matter. Jabberwocky and jabberwocky are the same label.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="act4">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">The third gift of D N S</span>
+      <h2>E S P N switches providers overnight. What breaks?</h2>
+      <p>Addresses are handed out by the internet service provider — switch providers, get a completely different set. Predict what changes, then flip the switch.</p>
+    </div>
+    <div class="stage stage--pad stage--live" data-reveal>
+      <div class="predict-row" role="group" aria-label="Your prediction" style="margin-top:0">
+        <button class="btn" data-swap="name" aria-pressed="false">The name changes</button>
+        <button class="btn" data-swap="number" aria-pressed="false">The number changes</button>
+        <button class="btn" data-swap="both" aria-pressed="false">Both change</button>
+        <button class="btn" data-swap="neither" aria-pressed="false">Neither — nothing moves</button>
+      </div>
+      <div class="feedback" data-tone="info" id="provFeedback" role="status"></div>
+      <div class="prov">
+        <div class="prov-toggle">
+          <span class="prov-name is-on" id="provA">Today's provider</span>
+          <button class="switch" id="provSwitch" aria-checked="false" aria-label="Switch internet provider"></button>
+          <span class="prov-name" id="provB">The new provider</span>
+        </div>
+        <div class="prov-readout">
+          <div class="metric"><span class="metric__label">The name &middot; what humans use</span><span class="metric__value mono" data-tone="primary">espn.com</span></div>
+          <div class="metric"><span class="metric__label">The number underneath</span><span class="metric__value mono" id="provIp">199.181.132.250</span><span class="ip-hyp" id="provHyp">&nbsp;</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="trip-note" id="note3"><span class="trip-tag">&#8618; mile marker</span>espn dot com is always espn dot com. The Bar stays The Bar. The name holds still so the number underneath is <em>allowed</em> to change — that separation is the entire genius of D N S.</div>
+  </div>
+</section>
+
+<section id="recall">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Before you go &middot; the video in one breath</span>
+      <h2>Say each answer out loud. Then check.</h2>
+      <p>Four lines, in the video's own words. If one stalls, that's the leg to re-drive.</p>
+    </div>
+    <ol class="recall" id="recallList" data-reveal>
+      <li>
+        <button type="button"><span class="recall__q">DNS, in plain English, is&hellip; and the claim underneath it:&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;the system that <strong>lets humans use words rather than numbers</strong> to find things on a network. The claim: <strong>the name is not the address</strong> — espn.com is what ESPN is <em>called</em>; the number underneath can change completely while the name never moves.</div>
+      </li>
+      <li>
+        <button type="button"><span class="recall__q">DNS buys us three things:&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;<strong>memorability</strong>; <strong>unique identity for similarly named organizations</strong> (three businesses, all called The Bar, all findable by the whole planet); and <strong>independence from your provider</strong> — switch ISPs and your number changes, but uwosh.edu is always uwosh.edu. The name holds still; the number is allowed to change under it.</div>
+      </li>
+      <li>
+        <button type="button"><span class="recall__q">The name pyramid, read right to left:&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;<strong>container → organization → machine</strong>. The TLD is the biggest container (each administered independently — uwosh.edu has <em>nothing</em> to do with uwosh.com); you <strong>lease a domain, never own it</strong>; labels allow only letters, digits, and the dash, and are <strong>not case sensitive</strong>. (And .tv is the nation of Tuvalu, earning real revenue.)</div>
+      </li>
+      <li>
+        <button type="button"><span class="recall__q">Tonight's twist: the lookup happened&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;<strong>before the photo ever left the building</strong>. The app asked for directions first, got back a number, and only then pulled out of the driveway. <strong>The name got you the number; the number got you the route.</strong></div>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section class="closer">
+  <div class="wrap">
+    <h2>Directions acquired — before the engine ever started.</h2>
+    <p>The name got you the number; the number got you the route. One mystery left on this trip, and it's the unsettling one: your photo crossed dozens of strangers' machines tonight. Why couldn't a single one of them open it? Final leg: the seal.</p>
+  </div>
+</section>
+
+</main>
+
+<script src="_system/interactions.js"></script>
+<script>
+(function(){
+  "use strict";
+  IS311.reveal("[data-reveal]");
+
+  var progress = document.getElementById("progress");
+  document.addEventListener("scroll", function(){
+    var h = document.documentElement;
+    progress.style.width = (h.scrollTop / (h.scrollHeight - h.clientHeight) * 100) + "%";
+  }, { passive: true });
+
+  /* ---------------- Premise: the ESPN number ---------------- */
+  var espnButtons = document.querySelectorAll("#premise [data-guess]");
+  var espnFeedback = document.getElementById("espnFeedback");
+  var espnLeads = {
+    never: "Here's the thing: if you're a sports fan, you have — possibly today. That's the I P address of E S P N's website. Every visit to espn dot com is a visit to 199.181.132.250. You just never had to know it.",
+    noidea: "It's an I P address — and if you've ever pulled up E S P N, you've been there. espn dot com IS 199.181.132.250. D N S made the number your problem never to know.",
+    probably: "Good instinct. If you've ever pulled up E S P N, you've been to exactly that address — espn dot com IS 199.181.132.250. The name is the part built for you; the number is the part built for machines."
+  };
+  espnButtons.forEach(function(btn){
+    btn.addEventListener("click", function(){
+      espnButtons.forEach(function(b){ b.setAttribute("aria-pressed", "false"); });
+      btn.setAttribute("aria-pressed", "true");
+      var g = btn.getAttribute("data-guess");
+      espnFeedback.setAttribute("data-tone", g === "probably" ? "success" : "info");
+      espnFeedback.textContent = espnLeads[g];
+      espnFeedback.classList.add("is-shown");
+      document.getElementById("note1").classList.add("is-shown");
+      IS311.announce(espnLeads[g]);
+    });
+  });
+
+  /* ---------------- Act 1: The Bar ---------------- */
+  var domChips = Array.prototype.slice.call(document.querySelectorAll("#barDomains .chip"));
+  var barCards = Array.prototype.slice.call(document.querySelectorAll("#act1 .bar-card"));
+  var barFeedback = document.getElementById("barFeedback");
+  var activeDom = null;
+  var barMatched = 0;
+  var domLabel = { oshkosh: "meetatthebar.com", vegas: "thebar.net", tending: "thebar.com" };
+  var barWhy = {
+    "oshkosh>vegas": "meetatthebar dot com belongs to the Oshkosh tavern — 'meet at The Bar' is practically a Wisconsin sentence. Vegas runs thebar dot net.",
+    "oshkosh>tending": "meetatthebar dot com is the Oshkosh tavern's. The bartending business holds thebar dot com.",
+    "vegas>oshkosh": "thebar dot net is the Las Vegas spot's address. Oshkosh's tavern went with meetatthebar dot com.",
+    "vegas>tending": "thebar dot net belongs to Las Vegas. The home bartending business is thebar dot com.",
+    "tending>oshkosh": "thebar dot com is the home bartending business — the Oshkosh tavern is meetatthebar dot com.",
+    "tending>vegas": "thebar dot com belongs to the bartending business. Vegas holds thebar dot net."
+  };
+  domChips.forEach(function(chip){
+    chip.addEventListener("click", function(){
+      if (chip.classList.contains("is-matched")) return;
+      domChips.forEach(function(c){ c.setAttribute("aria-pressed", "false"); });
+      chip.setAttribute("aria-pressed", "true");
+      activeDom = chip;
+      IS311.announce("Picked up " + chip.textContent + ". Now click the business it belongs to.");
+    });
+  });
+  barCards.forEach(function(card){
+    card.addEventListener("click", function(){
+      if (!activeDom) {
+        barFeedback.setAttribute("data-tone", "info");
+        barFeedback.textContent = "Pick up a domain first, then click the business you think it names.";
+        barFeedback.classList.add("is-shown");
+        return;
+      }
+      var dom = activeDom.getAttribute("data-dom");
+      var place = card.getAttribute("data-place");
+      if (dom === place) {
+        activeDom.classList.add("is-matched");
+        activeDom.setAttribute("aria-pressed", "false");
+        document.getElementById("slot-" + place).textContent = "✓ " + domLabel[place];
+        barMatched++;
+        activeDom = null;
+        if (barMatched === 3) {
+          barFeedback.setAttribute("data-tone", "success");
+          barFeedback.textContent = "All three sorted. Locally, each one is simply The Bar. Globally, D N S gives each a unique identity that still ties back to the name their regulars use. Nobody had to rename their bar.";
+          document.getElementById("note2").classList.add("is-shown");
+        } else {
+          barFeedback.setAttribute("data-tone", "success");
+          barFeedback.textContent = "Right home. " + (3 - barMatched) + " more to place.";
+        }
+        barFeedback.classList.add("is-shown");
+        IS311.announce("Correct match.");
+      } else {
+        barFeedback.setAttribute("data-tone", "danger");
+        barFeedback.textContent = barWhy[dom + ">" + place];
+        barFeedback.classList.add("is-shown");
+        IS311.announce("Not that one. " + barWhy[dom + ">" + place]);
+      }
+    });
+  });
+
+  /* ---------------- Act 2: pyramid ---------------- */
+  var nameChips = Array.prototype.slice.call(document.querySelectorAll("#nameChips .chip"));
+  var tiers = Array.prototype.slice.call(document.querySelectorAll("#act2 .pyr-tier"));
+  var pyrFeedback = document.getElementById("pyrFeedback");
+  var tripBadge = document.getElementById("tripBadge");
+  var activePart = null;
+  var pyrPlaced = 0;
+  var tierFill = { tld: ".edu", org: "uwosh", machine: "www" };
+  var pyrWhy = {
+    "tld>org": "Bigger than one organization — dot E D U contains uwosh, uwmadison, uww, and thousands more. It's the widest container: top tier.",
+    "tld>machine": "dot E D U holds every educational entity on Earth. That's the widest container there is — not a single machine.",
+    "org>tld": "uwosh is one organization. The top of the pyramid is reserved for the biggest containers — the T L Ds.",
+    "org>machine": "Close — but uwosh is the organization itself. The machine label is the most specific piece, out in front of the name.",
+    "machine>tld": "www is the most specific piece of the whole name — one machine or service. The top tier is the widest container.",
+    "machine>org": "www isn't the organization — it's one machine or service the organization chose to name. It could just as easily be mail."
+  };
+  nameChips.forEach(function(chip){
+    chip.addEventListener("click", function(){
+      if (chip.classList.contains("is-matched")) return;
+      nameChips.forEach(function(c){ c.setAttribute("aria-pressed", "false"); });
+      chip.setAttribute("aria-pressed", "true");
+      activePart = chip;
+      IS311.announce("Picked up " + chip.textContent + ". Now click the tier where it belongs.");
+    });
+  });
+  tiers.forEach(function(tier){
+    tier.addEventListener("click", function(){
+      if (tier.classList.contains("is-filled")) return;
+      if (!activePart) {
+        pyrFeedback.setAttribute("data-tone", "info");
+        pyrFeedback.textContent = "Pick up one of the three labels first, then choose its tier.";
+        pyrFeedback.classList.add("is-shown");
+        return;
+      }
+      var part = activePart.getAttribute("data-part");
+      var zone = tier.getAttribute("data-zone");
+      if (part === zone) {
+        tier.classList.add("is-filled");
+        document.getElementById("fill-" + zone).textContent = tierFill[zone];
+        activePart.classList.add("is-matched");
+        activePart.setAttribute("aria-pressed", "false");
+        activePart = null;
+        pyrPlaced++;
+        if (pyrPlaced === 3) {
+          pyrFeedback.setAttribute("data-tone", "success");
+          pyrFeedback.textContent = "Container → organization → machine. dot E D U narrows to every school; uwosh narrows to one campus on the Fox River; www points at one service U W Oshkosh chose to name. Read any domain right to left and you're reading the pyramid top-down.";
+          tripBadge.textContent = "Leg 4 · directions acquired";
+          tripBadge.setAttribute("data-tone", "success");
+          IS311.pulseOnce(tripBadge);
+        } else {
+          pyrFeedback.setAttribute("data-tone", "success");
+          pyrFeedback.textContent = "Placed. " + (3 - pyrPlaced) + " to go.";
+        }
+        pyrFeedback.classList.add("is-shown");
+        IS311.announce("Placed correctly.");
+      } else {
+        pyrFeedback.setAttribute("data-tone", "danger");
+        pyrFeedback.textContent = pyrWhy[part + ">" + zone];
+        pyrFeedback.classList.add("is-shown");
+        IS311.announce("Not that tier. " + pyrWhy[part + ">" + zone]);
+      }
+    });
+  });
+
+  /* ---------------- Act 3: bouncer ---------------- */
+  var labelInput = document.getElementById("labelInput");
+  var labelFeedback = document.getElementById("labelFeedback");
+  function judge(){
+    var v = labelInput.value;
+    if (v.length === 0) {
+      labelFeedback.setAttribute("data-tone", "info");
+      labelFeedback.textContent = "The bouncer can't judge an empty line. Type a label.";
+    } else if (v.length > 63) {
+      labelFeedback.setAttribute("data-tone", "danger");
+      labelFeedback.textContent = "Denied. " + v.length + " characters — the ceiling is 63, and honest labels run 1 to about 20.";
+    } else {
+      var bad = v.match(/[^A-Za-z0-9-]/);
+      if (bad) {
+        var name = bad[0] === "_" ? "Underscore" : bad[0] === "." ? "A period" : bad[0] === "%" ? "A percent sign" : bad[0] === " " ? "A space" : bad[0] === "?" ? "A question mark" : bad[0] === "&" ? "An ampersand" : "The character \"" + bad[0] + "\"";
+        labelFeedback.setAttribute("data-tone", "danger");
+        labelFeedback.textContent = name + "? Denied. The guest list is the 26 letters, the 10 digits, and the dash — nothing else gets in.";
+      } else {
+        labelFeedback.setAttribute("data-tone", "success");
+        labelFeedback.textContent = "\"" + v + "\" is in. And since case never matters, " + v.toUpperCase() + " and " + v.toLowerCase() + " are the exact same label.";
+      }
+    }
+    labelFeedback.classList.add("is-shown");
+    IS311.announce(labelFeedback.textContent);
+  }
+  document.getElementById("labelCheck").addEventListener("click", judge);
+  labelInput.addEventListener("keydown", function(e){ if (e.key === "Enter") judge(); });
+  document.querySelectorAll("#act3 [data-try]").forEach(function(chip){
+    chip.addEventListener("click", function(){
+      labelInput.value = chip.getAttribute("data-try");
+      judge();
+    });
+  });
+
+  /* ---------------- Act 4: provider switch ---------------- */
+  var swapButtons = document.querySelectorAll("#act4 [data-swap]");
+  var provFeedback = document.getElementById("provFeedback");
+  var swapGuess = null;
+  var swapLeads = {
+    name: "Backwards — the name is the one thing D N S guarantees will hold still. Flip the switch and watch which line actually moves.",
+    number: "Locked in — now flip the switch and watch it happen.",
+    both: "Half of that is about to be disproven. Flip the switch and watch which line actually moves.",
+    neither: "One of them absolutely moves — addresses belong to providers. Flip the switch and see."
+  };
+  swapButtons.forEach(function(btn){
+    btn.addEventListener("click", function(){
+      swapButtons.forEach(function(b){ b.setAttribute("aria-pressed", "false"); });
+      btn.setAttribute("aria-pressed", "true");
+      swapGuess = btn.getAttribute("data-swap");
+      provFeedback.setAttribute("data-tone", "info");
+      provFeedback.textContent = swapLeads[swapGuess];
+      provFeedback.classList.add("is-shown");
+      IS311.announce(swapLeads[swapGuess]);
+    });
+  });
+  var provIp = document.getElementById("provIp");
+  var provHyp = document.getElementById("provHyp");
+  var provA = document.getElementById("provA");
+  var provB = document.getElementById("provB");
+  IS311.initSwitch(document.getElementById("provSwitch"), function(on){
+    provA.classList.toggle("is-on", !on);
+    provB.classList.toggle("is-on", on);
+    provIp.textContent = on ? "12.42.181.7" : "199.181.132.250";
+    provHyp.textContent = on ? "hypothetical — a block from the new provider" : " ";
+    IS311.pulseOnce(provIp);
+    if (swapGuess) {
+      var right = swapGuess === "number";
+      provFeedback.setAttribute("data-tone", right ? "success" : "danger");
+      provFeedback.textContent = right
+        ? "Exactly: the number changed, the name didn't budge. New provider, new address block — but espn dot com stays espn dot com, so nobody on Earth has to relearn anything."
+        : "Watch the two lines: the number jumped to the new provider's block, and the name never budged. That separation — name held still, number free to change — is D N S's third gift.";
+      provFeedback.classList.add("is-shown");
+    }
+    document.getElementById("note3").classList.add("is-shown");
+    IS311.announce(on ? "Switched providers. The address changed; the name did not." : "Switched back. Original address; same name.");
+  });
+
+  /* ---------------- Recall: the video in one breath ---------------- */
+  IS311.recall(document.getElementById("recallList"));
+})();
+</script>
+<!-- IS311_TUTOR_START -->
+<style>
+  .ist311-fab{position:fixed;right:24px;bottom:24px;z-index:2147482000;display:inline-flex;align-items:center;gap:10px;
+    padding:12px 18px 12px 15px;border:0;cursor:pointer;border-radius:var(--radius-full,999px);
+    font-family:var(--font-display,system-ui);font-weight:700;font-size:15px;color:hsl(var(--ink,240 6% 10%));
+    background:linear-gradient(135deg,hsl(var(--gold,48 100% 51%)),hsl(var(--gold-deep,44 100% 44%)));
+    box-shadow:var(--shadow-lg,0 16px 40px -12px rgba(20,20,24,.22));
+    transition:transform var(--dur-fast,200ms) var(--ease-out,ease),box-shadow var(--dur-fast,200ms) var(--ease-out,ease)}
+  .ist311-fab:hover{transform:translateY(-2px);box-shadow:var(--shadow-lg),var(--shadow-gold,0 8px 24px -8px rgba(196,158,0,.45))}
+  .ist311-fab:focus-visible{outline:3px solid var(--ring,rgba(196,158,0,.55));outline-offset:3px}
+  .ist311-fab svg{width:22px;height:22px;display:block}
+  .ist311-fab .ist311-dot{width:9px;height:9px;border-radius:50%;background:hsl(var(--ink,240 6% 10%));animation:ist311pulse 2.6s infinite}
+  @keyframes ist311pulse{0%{box-shadow:0 0 0 0 hsl(var(--ink,240 6% 10%) / .45)}70%{box-shadow:0 0 0 10px transparent}100%{box-shadow:0 0 0 0 transparent}}
+  .ist311-scrim{position:fixed;inset:0;z-index:2147482050;background:hsl(var(--ink,240 6% 10%) / .34);
+    -webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity var(--dur-base,320ms)}
+  .ist311-panel{position:fixed;right:0;top:0;height:100dvh;height:100vh;width:min(440px,100vw);z-index:2147482100;
+    display:flex;flex-direction:column;transform:translateX(104%);transition:transform var(--dur-slow,520ms) var(--ease-out,ease);
+    background:hsl(var(--bone,42 45% 97%) / .88);-webkit-backdrop-filter:blur(22px) saturate(1.4);backdrop-filter:blur(22px) saturate(1.4);
+    border-left:1px solid var(--border,rgba(20,20,24,.12));box-shadow:-24px 0 60px hsl(var(--ink,240 6% 10%) / .28)}
+  .ist311-panel[hidden],.ist311-scrim[hidden]{display:none}
+  .ist311-open .ist311-panel{transform:translateX(0)}
+  .ist311-open .ist311-scrim{opacity:1;pointer-events:auto}
+  .ist311-head{display:flex;align-items:center;gap:12px;padding:15px 15px 13px;border-bottom:1px solid var(--border,rgba(20,20,24,.12));
+    font-family:var(--font-display,system-ui)}
+  .ist311-ring{width:34px;height:34px;flex:0 0 auto;border-radius:50%;border:3px solid hsl(var(--gold,48 100% 51%));display:grid;place-items:center;
+    font-weight:800;font-size:11px;color:hsl(var(--ink,240 6% 10%));background:var(--surface-2,rgba(255,255,255,.86))}
+  .ist311-title{font-weight:800;font-size:15px;color:hsl(var(--ink,240 6% 10%));line-height:1.15}
+  .ist311-sub{font-size:11.5px;color:var(--muted-foreground,#5A5A62);font-family:var(--font-mono,monospace);letter-spacing:.01em;margin-top:1px}
+  .ist311-x{margin-left:auto;width:34px;height:34px;border:0;border-radius:var(--radius-sm,8px);cursor:pointer;background:hsl(var(--ink,240 6% 10%) / .06);
+    color:hsl(var(--ink,240 6% 10%));font-size:21px;line-height:1;display:grid;place-items:center;transition:background var(--dur-instant,120ms)}
+  .ist311-x:hover{background:hsl(var(--ink,240 6% 10%) / .13)}
+  .ist311-x:focus-visible{outline:3px solid var(--ring,rgba(196,158,0,.55));outline-offset:2px}
+  .ist311-body{flex:1;min-height:0;position:relative;background:#fff}
+  .ist311-body iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+  .ist311-load{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;
+    color:var(--muted-foreground,#5A5A62);font-family:var(--font-mono,monospace);font-size:13px}
+  @media (prefers-reduced-motion:reduce){.ist311-fab,.ist311-panel,.ist311-scrim{transition:none}.ist311-fab .ist311-dot{animation:none}}
+</style>
+<button class="ist311-fab" type="button" id="ist311-fab" aria-haspopup="dialog" aria-expanded="false" aria-controls="ist311-panel">
+  <span class="ist311-dot" aria-hidden="true"></span>
+  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4.2 5.6A2.4 2.4 0 0 1 6.6 3.2h10.8A2.4 2.4 0 0 1 19.8 5.6v6.6a2.4 2.4 0 0 1-2.4 2.4H10l-4.1 3.3a.55.55 0 0 1-.9-.43V14.6a2.4 2.4 0 0 1-.6-1.6z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="9" cy="9" r="1" fill="currentColor"/><circle cx="12.4" cy="9" r="1" fill="currentColor"/><circle cx="15.8" cy="9" r="1" fill="currentColor"/></svg>
+  Ask the AI Tutor
+</button>
+<div class="ist311-scrim" id="ist311-scrim" hidden></div>
+<aside class="ist311-panel" id="ist311-panel" role="dialog" aria-modal="true" aria-label="IS 311 AI Tutor" hidden>
+  <div class="ist311-head">
+    <span class="ist311-ring" aria-hidden="true">311</span>
+    <div>
+      <div class="ist311-title">IS 311 AI Tutor</div>
+      <div class="ist311-sub">Module 10 &middot; ask about this lesson</div>
+    </div>
+    <button class="ist311-x" type="button" id="ist311-close" aria-label="Close AI Tutor">&times;</button>
+  </div>
+  <div class="ist311-body">
+    <div class="ist311-load" id="ist311-load">Loading the tutor&hellip;</div>
+    <iframe id="ist311-frame" title="IS 311 AI Tutor" data-src="https://www.playlab.ai/embedded/cmt33u8fa1jz7m50x1e9ayc7e" allow="clipboard-write" loading="lazy"></iframe>
+  </div>
+</aside>
+<script>
+(function(){
+  // b-roll capture guard: the capture fitter loads pages with ?cap=N and only
+  // hides sections inside <main>; a fixed pill would land in every frame.
+  if (new URLSearchParams(location.search).has('cap')) {
+    ['ist311-fab','ist311-panel','ist311-scrim'].forEach(function(id){
+      var n=document.getElementById(id); if(n&&n.parentNode){n.parentNode.removeChild(n);}
+    });
+    return;
+  }
+  var root=document.documentElement,
+      fab=document.getElementById('ist311-fab'),
+      panel=document.getElementById('ist311-panel'),
+      scrim=document.getElementById('ist311-scrim'),
+      closeBtn=document.getElementById('ist311-close'),
+      frame=document.getElementById('ist311-frame'),
+      load=document.getElementById('ist311-load'),
+      lastFocus=null, loaded=false;
+  function openPanel(){
+    if(!loaded){ loaded=true; frame.src=frame.getAttribute('data-src');
+      frame.addEventListener('load',function(){ load.style.display='none'; }); }
+    lastFocus=document.activeElement;
+    panel.hidden=false; scrim.hidden=false;
+    requestAnimationFrame(function(){ root.classList.add('ist311-open'); });
+    fab.setAttribute('aria-expanded','true');
+    closeBtn.focus();
+    document.addEventListener('keydown',onKey);
+  }
+  function closePanel(){
+    root.classList.remove('ist311-open');
+    fab.setAttribute('aria-expanded','false');
+    document.removeEventListener('keydown',onKey);
+    setTimeout(function(){ panel.hidden=true; scrim.hidden=true; },400);
+    if(lastFocus&&lastFocus.focus){lastFocus.focus();}else{fab.focus();}
+  }
+  function onKey(e){ if(e.key==='Escape'||e.key==='Esc'){ closePanel(); } }
+  fab.addEventListener('click',openPanel);
+  closeBtn.addEventListener('click',closePanel);
+  scrim.addEventListener('click',closePanel);
+})();
+</script>
+<!-- IS311_TUTOR_END -->
+</body>
+</html>

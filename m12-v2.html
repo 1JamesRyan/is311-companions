@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>IS 311 · Module 12 · Video 2 — How Large Language Models Work</title>
+<meta name="description" content="Interactive companion to UW Oshkosh IS 311 Module 12, Video 2: the stage-magic teardown of the LLM — feel next-token prediction on the cheesehead line, run the autoregression loop with and without randomness, bend a word's meaning with attention, catch a hallucinated citation, and sharpen a vague prompt into a structured one." />
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="_system/theme.css" />
+<link rel="stylesheet" href="_system/components.css" />
+
+<style>
+/* Page-specific styling only — everything else comes from _system. */
+
+.hero { padding: clamp(96px, 14vh, 150px) 0 clamp(50px, 7vh, 80px); }
+.hero h1 { font-size: var(--fs-4xl); line-height: .98; max-width: 15ch; margin: .6rem 0 1rem; }
+.hero p.lede { font-size: var(--fs-lg); color: var(--muted-foreground); max-width: 52ch; margin-bottom: var(--sp-6); }
+.marquee { border-left: 3px solid var(--primary-deep); padding: var(--sp-5) var(--sp-6); background: var(--surface-1); border-radius: 0 var(--radius-lg) var(--radius-lg) 0; max-width: 640px; }
+.marquee p.line { font-family: var(--font-mono); font-size: var(--fs-xl); font-weight: 600; letter-spacing: -.01em; }
+.marquee p.line .blank { display: inline-block; min-width: 3.2em; border-bottom: 3px solid var(--primary-deep); }
+.marquee .cite { display: block; margin-top: var(--sp-3); font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .1em; text-transform: uppercase; color: var(--muted-foreground); }
+
+/* backstage thread-note (module 11's restyle of the m01 thread-note) */
+.wing-note { border-left: 3px solid var(--primary-deep); background: hsl(var(--gold) / .07); padding: var(--sp-3) var(--sp-4); border-radius: 0 var(--radius) var(--radius) 0; font-size: var(--fs-sm); color: var(--muted-foreground); opacity: 0; max-height: 0; overflow: hidden; margin-top: 0; transition: opacity var(--dur-base), max-height var(--dur-base) var(--ease-out), margin-top var(--dur-base); }
+.wing-note.is-shown { opacity: 1; max-height: 220px; margin-top: var(--sp-5); }
+.wing-note .wing-tag { display: block; font-family: var(--font-mono); font-size: .62rem; letter-spacing: .14em; text-transform: uppercase; color: var(--primary-deep); margin-bottom: 4px; }
+
+/* ---- Reveal 1: the marked deck ---- */
+.deck-prompt { font-family: var(--font-mono); font-size: var(--fs-lg); font-weight: 600; margin-bottom: var(--sp-4); }
+.deck-prompt .blank { display: inline-block; min-width: 2.6em; border-bottom: 2px solid var(--primary-deep); }
+.deck-choices { display: flex; flex-wrap: wrap; gap: var(--sp-3); margin-bottom: var(--sp-4); }
+.deck-choices .chip[aria-pressed="true"] { border-color: var(--primary-deep); background: hsl(var(--gold) / .12); }
+.deck-bars { display: flex; flex-direction: column; gap: 10px; opacity: 0; max-height: 0; overflow: hidden; transition: opacity var(--dur-base), max-height var(--dur-base) var(--ease-out); }
+.deck-bars.is-shown { opacity: 1; max-height: 280px; }
+.deck-bar { display: grid; grid-template-columns: 110px 1fr 52px; gap: 12px; align-items: center; }
+.deck-bar .w { font-family: var(--font-mono); font-size: var(--fs-sm); font-weight: 600; }
+.deck-bar .pct { font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--muted-foreground); text-align: right; font-variant-numeric: tabular-nums; }
+.deck-b { margin-top: var(--sp-6); opacity: 0; max-height: 0; overflow: hidden; transition: opacity var(--dur-base), max-height var(--dur-base) var(--ease-out); }
+.deck-b.is-shown { opacity: 1; max-height: 620px; }
+
+/* ---- Reveal 2: the loop ---- */
+.loop-sentence { font-family: var(--font-mono); font-size: var(--fs-lg); line-height: 1.8; min-height: 64px; margin-bottom: var(--sp-4); }
+.loop-sentence .tok { display: inline-block; padding: 1px 6px; border-radius: 6px; }
+.loop-sentence .tok.is-new { background: hsl(var(--gold) / .3); }
+.loop-sentence .cursor { display: inline-block; width: .55em; border-bottom: 3px solid var(--primary-deep); margin-left: 2px; }
+.loop-cands { display: flex; flex-direction: column; gap: 8px; margin-bottom: var(--sp-4); }
+.loop-cand { display: grid; grid-template-columns: 96px 1fr 46px; gap: 12px; align-items: center; padding: 6px 10px; border: 1px solid var(--border-soft); border-radius: var(--radius-sm); background: var(--surface-1); }
+.loop-cand .w { font-family: var(--font-mono); font-size: var(--fs-sm); font-weight: 600; }
+.loop-cand .pct { font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--muted-foreground); text-align: right; }
+.loop-cand.is-picked { border-color: var(--primary-deep); background: hsl(var(--gold) / .12); }
+.loop-controls { display: flex; align-items: center; gap: var(--sp-4); flex-wrap: wrap; }
+.loop-controls .lbl { font-size: var(--fs-sm); font-weight: 600; display: inline-flex; align-items: center; gap: 10px; }
+.loop-compare { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-3); margin-top: var(--sp-4); }
+@media (max-width: 700px) { .loop-compare { grid-template-columns: 1fr; } }
+.loop-run { padding: var(--sp-3) var(--sp-4); }
+.loop-run .k { font-family: var(--font-mono); font-size: .62rem; letter-spacing: .12em; text-transform: uppercase; color: var(--muted-foreground); display: block; margin-bottom: 4px; }
+.loop-run .v { font-family: var(--font-mono); font-size: var(--fs-sm); }
+.loop-run .v.pending { color: var(--subtle-foreground); font-style: italic; }
+
+/* ---- Reveal 3: rigging ---- */
+.rig-grid { display: grid; grid-template-columns: 1.05fr .95fr; gap: clamp(20px, 3vw, 36px); align-items: stretch; margin-bottom: var(--sp-6); }
+@media (max-width: 860px) { .rig-grid { grid-template-columns: 1fr; } }
+.rig-card { padding: clamp(18px, 2.6vw, 28px); }
+.rig-card h3 { font-size: var(--fs-lg); margin-bottom: 6px; }
+.rig-card p.sub { font-size: var(--fs-sm); color: var(--muted-foreground); margin-bottom: var(--sp-3); }
+.emb-map svg { width: 100%; height: auto; }
+.pipe { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-family: var(--font-mono); font-size: var(--fs-xs); margin-bottom: var(--sp-4); }
+.pipe .p { padding: 5px 10px; border-radius: var(--radius-full); border: 1px solid var(--border); background: var(--surface-1-solid); }
+.pipe .p.hot { background: hsl(var(--gold) / .16); border-color: hsl(var(--gold-deep) / .35); color: var(--primary-deep); font-weight: 600; }
+.pipe .a { color: var(--subtle-foreground); }
+.rig-stats { display: flex; gap: clamp(20px, 4vw, 56px); flex-wrap: wrap; margin: var(--sp-6) 0; }
+.rig-stats .metric__value { font-size: var(--fs-lg); }
+.att-stage { margin-top: var(--sp-2); }
+.att-sentence { font-family: var(--font-mono); font-size: var(--fs-base); line-height: 2.1; margin: var(--sp-4) 0; }
+.att-word { font: inherit; border: none; background: hsl(var(--ink) / .05); border-radius: 6px; padding: 2px 7px; cursor: pointer; color: var(--foreground); border: 1px solid transparent; }
+.att-word:hover { background: hsl(var(--gold) / .16); }
+.att-word[aria-pressed="true"] { background: hsl(var(--gold) / .28); border-color: hsl(var(--gold-deep) / .4); font-weight: 600; }
+.att-word[disabled] { cursor: default; }
+.att-focus { background: var(--surface-inverse); color: var(--foreground-inverse); border-radius: 6px; padding: 2px 8px; font-weight: 600; }
+.att-meter { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; margin: var(--sp-3) 0; font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--muted-foreground); }
+.att-verdict { font-size: var(--fs-sm); font-weight: 600; min-height: 24px; }
+.att-verdict b { color: var(--primary-deep); }
+
+/* ---- Reveal 4: the confident lie ---- */
+.hal-grid { display: grid; grid-template-columns: 1.15fr .85fr; gap: clamp(20px, 3vw, 36px); align-items: start; }
+@media (max-width: 860px) { .hal-grid { grid-template-columns: 1fr; } }
+.hal-summary { display: flex; flex-direction: column; gap: var(--sp-2); }
+.hal-claim { text-align: left; font: inherit; font-size: var(--fs-sm); line-height: 1.6; padding: var(--sp-3) var(--sp-4); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-1-solid); cursor: pointer; color: var(--foreground); }
+.hal-claim:hover { border-color: hsl(var(--gold-deep) / .5); }
+.hal-claim[aria-pressed="true"][data-fake="false"] { border-color: var(--danger-fg); background: var(--danger-bg); }
+.hal-claim[aria-pressed="true"][data-fake="true"] { border-color: var(--success-fg); background: var(--success-bg); }
+.hal-claim.is-cleared { border-color: var(--success-bd); }
+.hal-src { padding: var(--sp-4) var(--sp-5); }
+.hal-src h3 { font-size: var(--fs-base); margin-bottom: var(--sp-3); }
+.hal-src ol { margin: 0; padding-left: 1.3em; font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--muted-foreground); display: flex; flex-direction: column; gap: 8px; }
+
+/* ---- Reveal 5: the sharpener ---- */
+.sharp-grid { display: grid; grid-template-columns: .95fr 1.05fr; gap: clamp(20px, 3vw, 36px); align-items: start; }
+@media (max-width: 860px) { .sharp-grid { grid-template-columns: 1fr; } }
+.sharp-parts { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin: var(--sp-4) 0; }
+.sharp-parts .chip[aria-pressed="true"] { border-color: var(--primary-deep); background: hsl(var(--gold) / .12); }
+.sharp-prompt { font-family: var(--font-mono); font-size: var(--fs-sm); line-height: 1.7; padding: var(--sp-4); border-radius: var(--radius); background: hsl(var(--ink) / .05); border: 1px solid var(--border-soft); min-height: 92px; }
+.sharp-out { padding: var(--sp-4) var(--sp-5); min-height: 240px; }
+.sharp-out h3 { font-size: var(--fs-base); margin-bottom: var(--sp-3); }
+.sharp-out .vague { font-size: var(--fs-sm); color: var(--muted-foreground); font-style: italic; }
+.sharp-out table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
+.sharp-out th { font-family: var(--font-mono); font-size: .62rem; letter-spacing: .1em; text-transform: uppercase; color: var(--muted-foreground); text-align: left; padding: 6px 8px; border-bottom: 2px solid var(--border); }
+.sharp-out td { padding: 6px 8px; border-bottom: 1px solid var(--border-soft); font-variant-numeric: tabular-nums; }
+.sharp-out .insight { margin-top: var(--sp-3); font-size: var(--fs-sm); border-left: 3px solid var(--primary-deep); padding-left: 10px; }
+
+/* long payoff texts need more room than the system feedback cap */
+#halFeedback.is-shown, #loopFeedback.is-shown, #sharpFeedback.is-shown, #deckAFeedback.is-shown, #deckBFeedback.is-shown { max-height: 460px; }
+
+.closer { text-align: center; padding: clamp(50px, 8vh, 90px) 0 clamp(80px, 10vh, 120px); }
+.closer h2 { font-size: var(--fs-3xl); max-width: 20ch; margin: 0 auto var(--sp-3); }
+.closer p { color: var(--muted-foreground); max-width: 54ch; margin: 0 auto var(--sp-3); }
+.closer .credit { font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--subtle-foreground); margin-top: var(--sp-3); }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="site-header__inner">
+    <a class="brand" href="#top"><span class="brand-ring" aria-hidden="true"></span>IS 311 <span class="brand-label">&middot; UW Oshkosh</span></a>
+    <div class="cluster">
+      <span class="badge">Module 12 &middot; Video 2 of 2</span>
+      <span class="badge" data-tone="danger" id="trickBadge">Trick &middot; unexplained</span>
+    </div>
+  </div>
+  <div class="header-progress" id="progress"></div>
+</header>
+
+<main id="top">
+
+<section class="hero">
+  <div class="wrap">
+    <span class="kicker">The Magic Show &amp; the Machinery &middot; Part 2</span>
+    <h1>You already know the trick.</h1>
+    <p class="lede">It looks like mind-reading: ask anything, get fluent prose back in seconds. But the whole show is one move — predict the next word — done a trillion times faster than you just did it.</p>
+    <div class="marquee card" data-reveal role="note">
+      <p class="line">I am a cheesehead and I bleed <span class="blank" aria-label="blank"></span></p>
+      <span class="cite">You filled that in before you finished reading it. Hold that feeling.</span>
+    </div>
+  </div>
+</section>
+
+<section id="deck">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Reveal 1 &middot; The marked deck</span>
+      <h2>The model never knows the next word. It plays the odds.</h2>
+      <p>Commit to your word first. Then watch the deck — every candidate word carries a probability, and the model draws from that weighted deck, with a little randomness mixed in.</p>
+    </div>
+    <div class="stage stage--pad stage--live" data-reveal>
+      <p class="deck-prompt">I am a cheesehead and I bleed <span class="blank" aria-hidden="true"></span></p>
+      <div class="deck-choices" id="deckA" role="group" aria-label="Pick your next word">
+        <button class="chip" data-word="green">green</button>
+        <button class="chip" data-word="gold">gold</button>
+        <button class="chip" data-word="red">red</button>
+        <button class="chip" data-word="cheddar">cheddar</button>
+      </div>
+      <div class="deck-bars" id="deckABars" aria-label="The model's probabilities"></div>
+      <div class="feedback" id="deckAFeedback" role="status"></div>
+
+      <div class="deck-b" id="deckB">
+        <p class="deck-prompt">The best class at U W Oshkosh is <span class="blank" aria-hidden="true"></span></p>
+        <div class="deck-choices" id="deckBChoices" role="group" aria-label="Pick your next words">
+          <button class="chip" data-word="is311">I S 311</button>
+          <button class="chip" data-word="infosys">information systems</button>
+          <button class="chip" data-word="acct">accounting</button>
+          <button class="chip" data-word="lunch">lunch</button>
+        </div>
+        <div class="deck-bars" id="deckBBars" aria-label="The model's probabilities"></div>
+        <div class="feedback" id="deckBFeedback" role="status"></div>
+      </div>
+      <div class="wing-note" id="wing1"><span class="wing-tag">&#8618; backstage</span>No database of answers back here — just odds. Same prompt, same deck, slightly different draw. That's why asking twice gets you two different answers.</div>
+    </div>
+  </div>
+</section>
+
+<section id="loop">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Reveal 2 &middot; The trick repeats</span>
+      <h2>One word isn't an essay. So the trick feeds on itself.</h2>
+      <p>Predict a token, append it, feed the whole thing back in, predict again — that loop is <strong>autoregression</strong>. Deal the sentence out one token at a time. Then flip on randomness and run it again.</p>
+    </div>
+    <div class="stage stage--pad" data-reveal>
+      <p class="loop-sentence" id="loopSentence" aria-live="polite"></p>
+      <div class="loop-cands" id="loopCands" aria-label="Candidate next tokens with probabilities"></div>
+      <div class="loop-controls">
+        <button class="btn" data-variant="primary" id="dealBtn">Deal the next token &rarr;</button>
+        <span class="lbl">Randomness <button class="switch" id="tempSwitch" aria-checked="false" aria-label="Mix randomness into the draw"></button></span>
+        <button class="btn" data-variant="outline" data-size="sm" id="loopReset">Start over &#8634;</button>
+      </div>
+      <div class="loop-compare">
+        <div class="loop-run card"><span class="k">Run A &middot; randomness off</span><span class="v pending" id="runA">not dealt yet</span></div>
+        <div class="loop-run card"><span class="k">Run B &middot; randomness on</span><span class="v pending" id="runB">not dealt yet</span></div>
+      </div>
+      <div class="feedback" id="loopFeedback" role="status"></div>
+      <div class="wing-note" id="wing2"><span class="wing-tag">&#8618; backstage</span>Every essay, email, and block of code ChatGPT ever produced was dealt exactly like this — one token at a time, each prediction standing on the ones before it.</div>
+    </div>
+  </div>
+</section>
+
+<section id="rigging">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Reveal 3 &middot; The stage rigging</span>
+      <h2>Where do the probabilities come from?</h2>
+      <p>Computers compute with numbers, not words. The rigging: chop text into tokens, give every token coordinates on a map of meaning, and push those numbers through a trained network.</p>
+    </div>
+
+    <div class="rig-grid">
+      <div class="rig-card card emb-map" data-reveal>
+        <h3>The map of meaning</h3>
+        <p class="sub">Embeddings: every token becomes coordinates. Words used alike sit near each other — and allow a strange word math.</p>
+        <svg viewBox="0 0 440 250" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="A scatter map: king, queen, man, woman form a parallelogram; walk sits near walked; Madison sits near Wisconsin. Arrow shows king minus man plus woman lands near queen.">
+          <line x1="24" y1="226" x2="424" y2="226" stroke="currentColor" stroke-width="1" opacity=".25"/>
+          <line x1="24" y1="226" x2="24" y2="14" stroke="currentColor" stroke-width="1" opacity=".25"/>
+          <circle cx="120" cy="60" r="5" fill="currentColor"/><text x="132" y="64" font-size="13" fill="currentColor">king</text>
+          <circle cx="236" cy="44" r="5" fill="#E0A500"/><text x="248" y="48" font-size="13" font-weight="600" fill="currentColor">queen</text>
+          <circle cx="104" cy="126" r="5" fill="currentColor" opacity=".7"/><text x="116" y="130" font-size="13" fill="currentColor" opacity=".8">man</text>
+          <circle cx="222" cy="110" r="5" fill="currentColor" opacity=".7"/><text x="234" y="114" font-size="13" fill="currentColor" opacity=".8">woman</text>
+          <path d="M124 66 Q170 96 218 108" fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="5 5" opacity=".5"/>
+          <path d="M226 104 Q238 74 234 52" fill="none" stroke="#E0A500" stroke-width="1.8" stroke-dasharray="5 5"/>
+          <text x="252" y="86" font-size="11" font-family="IBM Plex Mono, monospace" fill="currentColor" opacity=".7">&minus; man + woman</text>
+          <circle cx="76" cy="196" r="4" fill="currentColor" opacity=".6"/><text x="86" y="200" font-size="12" fill="currentColor" opacity=".75">walk</text>
+          <circle cx="130" cy="188" r="4" fill="currentColor" opacity=".6"/><text x="140" y="192" font-size="12" fill="currentColor" opacity=".75">walked</text>
+          <circle cx="322" cy="176" r="4" fill="currentColor" opacity=".6"/><text x="332" y="180" font-size="12" fill="currentColor" opacity=".75">Madison</text>
+          <circle cx="372" cy="150" r="4" fill="currentColor" opacity=".6"/><text x="330" y="140" font-size="12" fill="currentColor" opacity=".75">Wisconsin</text>
+        </svg>
+        <p class="sub" style="margin-top:8px;">king &minus; man + woman &asymp; queen — a <em>statistical pattern</em> learned from text. The map is rigging, not comprehension.</p>
+      </div>
+
+      <div class="rig-card card" data-reveal>
+        <h3>The pipeline &amp; the dials</h3>
+        <p class="sub">One path, every time:</p>
+        <div class="pipe" aria-label="Pipeline: text to tokens to numbers to network layers to probabilities">
+          <span class="p">TEXT</span><span class="a">&rarr;</span><span class="p">TOKENS</span><span class="a">&rarr;</span><span class="p">NUMBERS</span><span class="a">&rarr;</span><span class="p">LAYERS</span><span class="a">&rarr;</span><span class="p hot">PROBABILITIES</span>
+        </div>
+        <p class="sub">How it gets good — training: hide a token, ask for a prediction, nudge the dials when it misses.</p>
+        <div class="callout" style="margin-bottom: var(--sp-4);">
+          <p class="mono" style="font-size: var(--fs-sm);">"The customer placed an online ____" &rarr; <strong>order</strong></p>
+          <p>Miss? Adjust slightly. Repeat — not thousands of times. <strong>Billions or trillions.</strong></p>
+        </div>
+        <div class="stack">
+          <div class="metric"><span class="metric__label">Parameters</span><span class="metric__value" style="font-size:var(--fs-lg)">billions of tiny dials</span></div>
+          <p class="sub">They start random — the model begins as pure nonsense. No human ever sets one by hand. The patterns <em>emerge</em>, which is why even the builders can't fully explain every dial. The magician built the stage and still can't see every wire.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="rig-stats" data-reveal aria-label="What large means">
+      <div class="metric"><span class="metric__label">Large &middot; data</span><span class="metric__value">roughly everything written</span></div>
+      <div class="metric"><span class="metric__label">Large &middot; compute</span><span class="metric__value">&gt; a lifetime at 1B ops/sec</span></div>
+      <div class="metric"><span class="metric__label">The fix</span><span class="metric__value">GPUs &middot; massively parallel</span></div>
+    </div>
+
+    <div class="stage stage--pad att-stage" data-reveal>
+      <h3 style="font-size:var(--fs-xl); margin-bottom:4px;">Attention: context bends meaning</h3>
+      <p class="text-muted" style="max-width:60ch;">The transformer reads many tokens in parallel and lets them influence each other. Same word, two sentences — click the <strong>neighboring words</strong> and watch them pull <span class="mono">bank</span> toward a meaning.</p>
+      <div class="tablist" role="tablist" aria-label="Two sentences with the word bank" style="margin-top: var(--sp-4);">
+        <button class="tab" role="tab" id="tabRiver" aria-controls="panelRiver" aria-selected="true">Sentence one</button>
+        <button class="tab" role="tab" id="tabMoney" aria-controls="panelMoney" aria-selected="false">Sentence two</button>
+      </div>
+      <div class="tabpanel" id="panelRiver" role="tabpanel" aria-labelledby="tabRiver">
+        <p class="att-sentence">She sat on the <button class="att-word" data-w="35" data-panel="river">river</button> <span class="att-focus">bank</span> and watched the <button class="att-word" data-w="35" data-panel="river">water</button> roll <button class="att-word" data-w="10" data-panel="river">past</button>.</p>
+        <div class="att-meter"><span>bank = ?</span><div class="bar"><div class="bar__fill" id="riverFill" style="width:0%"></div></div><span id="riverPct">0%</span></div>
+        <p class="att-verdict" id="riverVerdict">Click the words around <span class="mono">bank</span> to let them weigh in.</p>
+      </div>
+      <div class="tabpanel" id="panelMoney" role="tabpanel" aria-labelledby="tabMoney" hidden>
+        <p class="att-sentence">She <button class="att-word" data-w="15" data-panel="money">checked</button> her <span class="att-focus">bank</span> <button class="att-word" data-w="45" data-panel="money">account</button> before <button class="att-word" data-w="15" data-panel="money">buying</button> tickets.</p>
+        <div class="att-meter"><span>bank = ?</span><div class="bar"><div class="bar__fill" id="moneyFill" style="width:0%"></div></div><span id="moneyPct">0%</span></div>
+        <p class="att-verdict" id="moneyVerdict">Click the words around <span class="mono">bank</span> to let them weigh in.</p>
+      </div>
+      <div class="wing-note" id="wing3"><span class="wing-tag">&#8618; backstage</span>Attention adjusted the <em>numbers</em> representing "bank" using the words around it. Context refines meaning on the fly — that's why the act feels aware of what you said.</div>
+    </div>
+  </div>
+</section>
+
+<section id="lie">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Reveal 4 &middot; Why the magician lies</span>
+      <h2>One of these confident claims was never in the report.</h2>
+      <p>You asked AI to summarize a Q3 operations report. It returned four fluent claims. One is a <strong>hallucination</strong> — invented, citation and all. Compare against the source and catch it before you forward this to your boss.</p>
+    </div>
+    <div class="stage stage--pad" data-reveal>
+      <div class="hal-grid">
+        <div class="hal-summary" role="group" aria-label="The AI summary — click the fabricated claim">
+          <button class="hal-claim" data-fake="false" data-why="The report backs this one — source line 1, almost word for word. Verified claims aren't the danger. Keep hunting.">Revenue reached 12.4 million dollars, up 8 percent over the prior quarter, led by the retail segment.</button>
+          <button class="hal-claim" data-fake="false" data-why="That's source line 2 exactly. The fabrication is smoother than this — look for the claim nothing in the source supports.">Operating costs held flat at 4.2 million dollars.</button>
+          <button class="hal-claim" data-fake="true">Customer churn improved to 2.1 percent, according to the Q3 filing.</button>
+          <button class="hal-claim" data-fake="false" data-why="Source line 4 covers this. Hint: one claim comes with an impressive-sounding citation that the source never mentions.">The company plans to enter two new regional markets in 2027.</button>
+        </div>
+        <div class="hal-src card">
+          <h3>What the report actually says</h3>
+          <ol>
+            <li>Q3 revenue: $12.4M, up 8% vs Q2 — retail led growth</li>
+            <li>Operating costs: $4.2M, unchanged from Q2</li>
+            <li>Headcount: 118 (+3 hires, operations team)</li>
+            <li>2027 plan: enter two new regional markets</li>
+          </ol>
+        </div>
+      </div>
+      <div class="feedback" id="halFeedback" role="status"></div>
+      <div class="wing-note" id="wing4"><span class="wing-tag">&#8618; backstage</span>The model wasn't lying on purpose — nothing in the mechanism checks facts. A churn number is the kind of thing summaries contain, so it generated one. Coherent continuation &ne; verified truth. You are the truth-checker.</div>
+    </div>
+  </div>
+</section>
+
+<section id="sharpen">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Reveal 5 &middot; Steering the path</span>
+      <h2>Your prompt is the opening of the path. Narrow it.</h2>
+      <p>"Tell me about sales" leaves thousands of likely directions open. Snap structure into the prompt, piece by piece, and watch the output sharpen — this is why prompting matters.</p>
+    </div>
+    <div class="stage stage--pad" data-reveal>
+      <div class="sharp-grid">
+        <div>
+          <h3 style="font-size:var(--fs-base); margin-bottom:6px;">Build the prompt</h3>
+          <div class="sharp-parts" id="sharpParts" role="group" aria-label="Prompt parts — toggle each on">
+            <button class="chip" data-part="scope">quarterly sales, by region</button>
+            <button class="chip" data-part="table">format: a table</button>
+            <button class="chip" data-part="revenue">include total revenue</button>
+            <button class="chip" data-part="change">include percentage change</button>
+            <button class="chip" data-part="insight">one sentence interpreting the trend</button>
+            <button class="chip" data-part="decoy">make it sound impressive</button>
+          </div>
+          <div class="sharp-prompt" id="sharpPrompt" aria-live="polite">Tell me about sales.</div>
+          <div class="feedback" id="sharpFeedback" role="status"></div>
+        </div>
+        <div class="sharp-out card">
+          <h3>Model output <span class="badge" id="sharpBadge" style="margin-left:8px;">vague</span></h3>
+          <div id="sharpPreview"></div>
+        </div>
+      </div>
+      <div class="wing-note" id="wing5"><span class="wing-tag">&#8618; backstage</span>Good prompting doesn't make the model perfect — it narrows the path of likely continuations until useful output becomes the probable draw.</div>
+    </div>
+  </div>
+</section>
+
+<section id="recall">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Before you go &middot; the video in one breath</span>
+      <h2>Say each answer out loud. Then check.</h2>
+      <p>Four lines, in the video's own words. If one stalls, that's the reveal to replay.</p>
+    </div>
+    <ol class="recall" id="recallList" data-reveal>
+      <li>
+        <button type="button"><span class="recall__q">An LLM doesn't retrieve or think — it&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;<strong>predicts the next word from context</strong> — the "I bleed ___" pull, a trillion times faster — drawing one card from a <strong>marked deck of probabilities</strong> with a little randomness mixed in (that's why the same question gets slightly different answers). The loop that turns one word into an essay: <strong>autoregression</strong> — predict, append, feed the whole thing back through.</div>
+      </li>
+      <li>
+        <button type="button"><span class="recall__q">The rigging: text becomes&hellip; and training means&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;<strong>tokens, then embeddings</strong> — coordinates on a map that locates meaning (king &minus; man + woman &asymp; queen), which is <strong>statistical pattern, not comprehension</strong>. Training: predict a missing token, adjust billions of dials when wrong, repeat trillions of times — starting from pure nonsense, with no human ever setting a dial by hand.</div>
+      </li>
+      <li>
+        <button type="button"><span class="recall__q">The transformer's key idea is&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;<strong>attention</strong>: processing many tokens in parallel and letting the surrounding words adjust each word's numbers on the fly — <em>river bank</em> vs <em>bank account</em>. That's why the output feels context-aware, and why GPUs (massive parallelism) made modern AI feasible.</div>
+      </li>
+      <li>
+        <button type="button"><span class="recall__q">A hallucination is&hellip; and prompting matters because&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;the model generating something <strong>factually wrong with complete confidence</strong> — nothing in the mechanism checks facts, so somebody verifies before it ships, <strong>and that somebody is you</strong>. Your prompt is <strong>the opening of the path</strong> the model continues: narrow the path and useful output becomes the probable draw.</div>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section class="closer">
+  <div class="wrap">
+    <h2>The audience gets fooled. The crew puts the act to work.</h2>
+    <p>A large language model is not a thinking machine. Text becomes numbers, numbers move through a network, output comes back one token at a time, chosen by probability — a simple idea at a monstrous scale. That's why it can write, summarize, translate, and code. It's also why it hallucinates, for exactly the same reason.</p>
+    <p>So: which tasks do you trust it with? Where do you stay cautious? And what responsibility do you carry as the professional signing off on its output? In class, we put the act to work — extracting structured data from messy business text.</p>
+    <p class="credit">IS 311 &middot; UW Oshkosh School of Business &middot; Module 12 &middot; Video 2</p>
+  </div>
+</section>
+
+</main>
+
+<script src="_system/interactions.js"></script>
+<script>
+(function(){
+  "use strict";
+  IS311.reveal("[data-reveal]");
+
+  var progress = document.getElementById("progress");
+  document.addEventListener("scroll", function(){
+    var h = document.documentElement;
+    progress.style.width = (h.scrollTop / (h.scrollHeight - h.clientHeight) * 100) + "%";
+  }, { passive: true });
+
+  function showFeedback(el, tone, html){
+    el.setAttribute("data-tone", tone);
+    el.innerHTML = "<span>" + html + "</span>";
+    el.classList.add("is-shown");
+  }
+
+  /* ---------------- Reveal 1: the marked deck ---------------- */
+  function buildBars(container, dist){
+    container.innerHTML = "";
+    dist.forEach(function(d){
+      var row = document.createElement("div");
+      row.className = "deck-bar";
+      row.innerHTML = '<span class="w">' + d[0] + '</span><div class="bar"><div class="bar__fill" style="width:0%"></div></div><span class="pct">0%</span>';
+      container.appendChild(row);
+      row._fill = row.querySelector(".bar__fill");
+      row._pct = row.querySelector(".pct");
+      row._val = d[1];
+    });
+  }
+  function animateBars(container){
+    Array.prototype.forEach.call(container.children, function(row){
+      row._fill.style.width = row._val + "%";
+      IS311.countUp(row._pct, row._val, { format: function(n){ return Math.round(n) + "%"; } });
+    });
+  }
+
+  var distA = [["green", 61], ["gold", 33], ["red", 4], ["cheddar", 2]];
+  var distB = [["I S 311", 57], ["information systems", 24], ["accounting", 12], ["lunch", 7]];
+  var deckABars = document.getElementById("deckABars");
+  var deckBBars = document.getElementById("deckBBars");
+  buildBars(deckABars, distA);
+  buildBars(deckBBars, distB);
+
+  var deckAWhy = {
+    green: "You went <strong>green</strong> — the deck's top card at 61 percent. You and the model felt the same pull: it's the most likely continuation in everything ever written about cheeseheads.",
+    gold: "<strong>Gold</strong> — the deck's second card at 33 percent, and a completely plausible draw. The deck is weighted, not fixed: ask twice and sometimes the show says gold.",
+    red: "You fought the pull — and the deck felt it anyway. <strong>Red</strong> draws 4 percent: literal blood is statistically rare in cheesehead sentences.",
+    cheddar: "A connoisseur's answer. The deck gives <strong>cheddar</strong> 2 percent — delicious, but unlikely to be dealt."
+  };
+  var deckBWhy = {
+    is311: "Correct on every level. <strong>I S 311</strong> tops this deck at 57 percent — context is everything, and you're reading this on an I S 311 page.",
+    infosys: "Close cousin of the top card — 24 percent. The deck spreads probability across related phrasings of the same idea.",
+    acct: "<strong>Accounting</strong> pulls a respectable 12 percent. The deck respects the whole College of Business — it just likes this course more.",
+    lunch: "Honest — and the deck knows it: 7 percent. Even randomness has taste."
+  };
+
+  var deckADone = false;
+  document.querySelectorAll("#deckA .chip").forEach(function(chip){
+    chip.setAttribute("aria-pressed", "false");
+    chip.addEventListener("click", function(){
+      document.querySelectorAll("#deckA .chip").forEach(function(c){ c.setAttribute("aria-pressed", c === chip ? "true" : "false"); });
+      deckABars.classList.add("is-shown");
+      animateBars(deckABars);
+      showFeedback(document.getElementById("deckAFeedback"), "success", deckAWhy[chip.getAttribute("data-word")]);
+      if (!deckADone) {
+        deckADone = true;
+        document.getElementById("deckB").classList.add("is-shown");
+        IS311.announce("Deck revealed. Green 61 percent, gold 33. Second prompt unlocked.");
+      }
+    });
+  });
+  var deckBDone = false;
+  document.querySelectorAll("#deckBChoices .chip").forEach(function(chip){
+    chip.setAttribute("aria-pressed", "false");
+    chip.addEventListener("click", function(){
+      document.querySelectorAll("#deckBChoices .chip").forEach(function(c){ c.setAttribute("aria-pressed", c === chip ? "true" : "false"); });
+      deckBBars.classList.add("is-shown");
+      animateBars(deckBBars);
+      showFeedback(document.getElementById("deckBFeedback"), "success", deckBWhy[chip.getAttribute("data-word")]);
+      if (!deckBDone) {
+        deckBDone = true;
+        document.getElementById("wing1").classList.add("is-shown");
+        IS311.announce("Second deck revealed. Every word is a weighted draw.");
+      }
+    });
+  });
+
+  /* ---------------- Reveal 2: the autoregression loop ---------------- */
+  var RUNS = {
+    greedy: [
+      { cands: [["wear", 62], ["eat", 21], ["yell", 9], ["paint", 8]], pick: 0 },
+      { cands: [["green", 71], ["our", 12], ["jerseys", 9], ["face", 8]], pick: 0 },
+      { cands: [["and", 88], ["paint", 6], ["socks", 4], ["face", 2]], pick: 0 },
+      { cands: [["gold", 76], ["yellow", 13], ["cheese", 8], ["glory", 3]], pick: 0 }
+    ],
+    spicy: [
+      { cands: [["wear", 62], ["eat", 21], ["yell", 9], ["paint", 8]], pick: 1 },
+      { cands: [["brats", 44], ["cheese", 31], ["curds", 15], ["everything", 10]], pick: 2 },
+      { cands: [["and", 81], ["until", 9], ["before", 6], ["loudly", 4]], pick: 0 },
+      { cands: [["cheer", 41], ["yell", 33], ["watch", 18], ["nap", 8]], pick: 0 }
+    ]
+  };
+  var PROMPT = ["On", "game", "day", "in", "Wisconsin,", "we"];
+  var loopSentence = document.getElementById("loopSentence");
+  var loopCands = document.getElementById("loopCands");
+  var dealBtn = document.getElementById("dealBtn");
+  var loopFeedback = document.getElementById("loopFeedback");
+  var tempSwitch = document.getElementById("tempSwitch");
+  var mode = "greedy";
+  var stepIdx = 0;
+  var tokens = [];
+  var finished = { greedy: false, spicy: false };
+
+  function renderSentence(highlightLast){
+    loopSentence.innerHTML = "";
+    var done = stepIdx >= RUNS[mode].length;
+    PROMPT.concat(tokens).forEach(function(t, i, arr){
+      var s = document.createElement("span");
+      s.className = "tok" + (highlightLast && i === arr.length - 1 && tokens.length ? " is-new" : "");
+      s.textContent = t + (done && i === arr.length - 1 ? "." : "");
+      loopSentence.appendChild(s);
+      if (i < arr.length - 1) loopSentence.appendChild(document.createTextNode(" "));
+    });
+    if (!done) {
+      loopSentence.appendChild(document.createTextNode(" "));
+      var c = document.createElement("span");
+      c.className = "cursor";
+      c.setAttribute("aria-hidden", "true");
+      loopSentence.appendChild(c);
+    }
+  }
+  function renderCands(pickedIdx){
+    loopCands.innerHTML = "";
+    if (stepIdx >= RUNS[mode].length) return;
+    RUNS[mode][stepIdx].cands.forEach(function(cd, i){
+      var row = document.createElement("div");
+      row.className = "loop-cand" + (pickedIdx === i ? " is-picked" : "");
+      row.innerHTML = '<span class="w">' + cd[0] + '</span><div class="bar"><div class="bar__fill" style="width:' + cd[1] + '%"></div></div><span class="pct">' + cd[1] + '%</span>';
+      loopCands.appendChild(row);
+    });
+  }
+  function resetRun(){
+    tokens = [];
+    stepIdx = 0;
+    dealBtn.disabled = false;
+    renderSentence(false);
+    renderCands(null);
+  }
+  function finishRun(){
+    var out = PROMPT.concat(tokens).join(" ") + ".";
+    finished[mode] = true;
+    var slot = document.getElementById(mode === "greedy" ? "runA" : "runB");
+    slot.textContent = out;
+    slot.classList.remove("pending");
+    dealBtn.disabled = true;
+    if (finished.greedy && finished.spicy) {
+      showFeedback(loopFeedback, "success", "<strong>Same prompt, two answers.</strong> Randomness off: the top card every time. Randomness on: one different early draw ('eat' instead of 'wear') rerouted the entire sentence — because each prediction feeds the next. That's autoregression, and that's why the same question can come back two ways.");
+      document.getElementById("wing2").classList.add("is-shown");
+      IS311.announce("Both runs complete. Same prompt, two different sentences.");
+    } else {
+      showFeedback(loopFeedback, "info", finished.greedy
+        ? "Run A dealt. Now flip <strong>randomness on</strong> and start over to see the deck draw differently."
+        : "Run B dealt. Now switch <strong>randomness off</strong> and start over to see the deterministic path.");
+      IS311.announce("Run complete. Toggle randomness and run again to compare.");
+    }
+  }
+  dealBtn.addEventListener("click", function(){
+    if (stepIdx >= RUNS[mode].length) return;
+    var step = RUNS[mode][stepIdx];
+    renderCands(step.pick);
+    tokens.push(step.cands[step.pick][0]);
+    stepIdx++;
+    renderSentence(true);
+    if (stepIdx >= RUNS[mode].length) {
+      finishRun();
+    } else {
+      window.setTimeout(function(){ if (stepIdx < RUNS[mode].length) renderCands(null); }, IS311.reduceMotion ? 0 : 420);
+    }
+  });
+  IS311.initSwitch(tempSwitch, function(on){
+    mode = on ? "spicy" : "greedy";
+    resetRun();
+    loopFeedback.classList.remove("is-shown");
+    IS311.announce(on ? "Randomness on. Fresh run." : "Randomness off. Fresh run.");
+  });
+  document.getElementById("loopReset").addEventListener("click", function(){
+    resetRun();
+    IS311.announce("Run reset.");
+  });
+  resetRun();
+
+  /* ---------------- Reveal 3: attention spotlight ---------------- */
+  IS311.tabs(document.querySelector(".att-stage"));
+  var attState = { river: 0, money: 0 };
+  var attSense = { river: "the water kind — the edge of a river", money: "the money kind — an account at a financial institution" };
+  document.querySelectorAll(".att-word").forEach(function(w){
+    w.setAttribute("aria-pressed", "false");
+    w.addEventListener("click", function(){
+      if (w.getAttribute("aria-pressed") === "true") return;
+      w.setAttribute("aria-pressed", "true");
+      var panel = w.getAttribute("data-panel");
+      attState[panel] = Math.min(100, attState[panel] + parseInt(w.getAttribute("data-w"), 10) * 1.25);
+      var pctEl = document.getElementById(panel + "Pct");
+      document.getElementById(panel + "Fill").style.width = attState[panel] + "%";
+      IS311.countUp(pctEl, attState[panel], { format: function(n){ return Math.round(n) + "%"; } });
+      var verdict = document.getElementById(panel + "Verdict");
+      if (attState[panel] >= 60) {
+        verdict.innerHTML = "Resolved: <b>bank = " + attSense[panel] + "</b>. The neighbors did that.";
+        document.getElementById("wing3").classList.add("is-shown");
+        IS311.announce("Meaning resolved. Bank is " + attSense[panel] + ".");
+      } else {
+        verdict.innerHTML = "“" + w.textContent + "” pulls the meaning&hellip; keep going.";
+        IS311.announce(w.textContent + " added context. Keep clicking neighbors.");
+      }
+    });
+  });
+
+  /* ---------------- Reveal 4: the hallucination catcher ---------------- */
+  var halClaims = document.querySelectorAll(".hal-claim");
+  var halFeedback = document.getElementById("halFeedback");
+  var trickBadge = document.getElementById("trickBadge");
+  var halSolved = false;
+  halClaims.forEach(function(claim){
+    claim.setAttribute("aria-pressed", "false");
+    claim.addEventListener("click", function(){
+      if (halSolved) return;
+      halClaims.forEach(function(c){ c.setAttribute("aria-pressed", c === claim ? "true" : "false"); });
+      if (claim.getAttribute("data-fake") === "true") {
+        halSolved = true;
+        showFeedback(halFeedback, "success", "<strong>Caught it.</strong> The report never mentions churn — no metric, no filing, nothing. The model needed a coherent continuation, and a churn number with a citation is exactly what summaries like this usually contain. So it generated one. Fluent, specific, confident — and fabricated. This is why output gets verified before it ships.");
+        halClaims.forEach(function(c){ if (c.getAttribute("data-fake") === "false") c.classList.add("is-cleared"); });
+        trickBadge.textContent = "Wires visible";
+        trickBadge.setAttribute("data-tone", "success");
+        IS311.pulseOnce(trickBadge);
+        document.getElementById("wing4").classList.add("is-shown");
+        IS311.announce("Correct. The churn claim was hallucinated — it appears nowhere in the source.");
+      } else {
+        showFeedback(halFeedback, "danger", claim.getAttribute("data-why"));
+        IS311.announce("That claim is backed by the source. Try again.");
+      }
+    });
+  });
+
+  /* ---------------- Reveal 5: the prompt sharpener ---------------- */
+  var sharpState = { scope: false, table: false, revenue: false, change: false, insight: false, decoy: false };
+  var sharpPrompt = document.getElementById("sharpPrompt");
+  var sharpPreview = document.getElementById("sharpPreview");
+  var sharpBadge = document.getElementById("sharpBadge");
+  var sharpFeedback = document.getElementById("sharpFeedback");
+  var sharpDone = false;
+
+  function sharpRender(){
+    var parts = [];
+    if (sharpState.scope) parts.push("summarize quarterly sales by region");
+    if (sharpState.table) parts.push("format the answer as a table");
+    if (sharpState.revenue) parts.push("include total revenue");
+    if (sharpState.change) parts.push("include percentage change");
+    if (sharpState.insight) parts.push("add one sentence interpreting the trend");
+    if (parts.length === 0) {
+      sharpPrompt.textContent = "Tell me about sales." + (sharpState.decoy ? " Make it sound impressive." : "");
+    } else {
+      var p = parts[0].charAt(0).toUpperCase() + parts[0].slice(1);
+      sharpPrompt.textContent = p + (parts.length > 1 ? ". " + parts.slice(1).map(function(s){ return s.charAt(0).toUpperCase() + s.slice(1); }).join(". ") : "") + "." + (sharpState.decoy ? " Make it sound impressive." : "");
+    }
+    var html = "";
+    if (!sharpState.table) {
+      if (!sharpState.scope) {
+        html = '<p class="vague">Sales are important to every business. Many factors can influence sales performance, including marketing, pricing, and the economy. Companies should generally try to increase sales over time&hellip;</p>';
+      } else {
+        html = '<p class="vague" style="font-style:normal; color:var(--foreground);">Q3 sales varied by region: East performed strongest, followed by North; South and West trailed. (Structure it further to make this usable.)</p>';
+      }
+    } else {
+      var rows = sharpState.scope ? [["North", "$1.9M", "+4%"], ["South", "$1.4M", "&minus;2%"], ["East", "$2.6M", "+11%"], ["West", "$1.6M", "+1%"]] : [["All regions (unspecified)", "$7.5M", "+5%"]];
+      html = '<table><thead><tr><th>Region</th>' + (sharpState.revenue ? "<th>Revenue</th>" : "") + (sharpState.change ? "<th>Change</th>" : "") + "</tr></thead><tbody>";
+      rows.forEach(function(r){
+        html += "<tr><td>" + r[0] + "</td>" + (sharpState.revenue ? "<td>" + r[1] + "</td>" : "") + (sharpState.change ? "<td>" + r[2] + "</td>" : "") + "</tr>";
+      });
+      html += "</tbody></table>";
+      if (sharpState.insight) html += '<p class="insight">East grew fastest for the third straight quarter — inventory and staffing should follow the trend.</p>';
+    }
+    sharpPreview.innerHTML = html;
+    var onCount = ["scope", "table", "revenue", "change", "insight"].filter(function(k){ return sharpState[k]; }).length;
+    sharpBadge.textContent = onCount === 0 ? "vague" : onCount < 5 ? "sharper (" + onCount + "/5)" : "structured";
+    if (onCount === 5) sharpBadge.setAttribute("data-tone", "success"); else sharpBadge.removeAttribute("data-tone");
+    if (onCount === 5 && !sharpDone) {
+      sharpDone = true;
+      showFeedback(sharpFeedback, "success", "<strong>Path narrowed.</strong> Same model, same data — the only thing that changed is your prompt. A vague prompt leaves thousands of likely continuations; this one makes the useful output the probable draw. Good prompting doesn't make AI perfect. It makes useful much more likely.");
+      document.getElementById("wing5").classList.add("is-shown");
+      IS311.pulseOnce(sharpPreview.parentElement);
+      IS311.announce("All five parts in. The output is now a structured, usable table.");
+    }
+  }
+  document.querySelectorAll("#sharpParts .chip").forEach(function(chip){
+    chip.setAttribute("aria-pressed", "false");
+    chip.addEventListener("click", function(){
+      var key = chip.getAttribute("data-part");
+      var on = chip.getAttribute("aria-pressed") !== "true";
+      chip.setAttribute("aria-pressed", String(on));
+      sharpState[key] = on;
+      if (key === "decoy" && on) {
+        showFeedback(sharpFeedback, "danger", "That added adjectives, not structure — look right: the output didn't move. The model needs constraints, not encouragement.");
+        IS311.announce("No change. Flattery adds words, not structure.");
+      }
+      sharpRender();
+    });
+  });
+  sharpRender();
+
+  /* ---------------- Recall: the video in one breath ---------------- */
+  IS311.recall(document.getElementById("recallList"));
+})();
+</script>
+<!-- IS311_TUTOR_START -->
+<style>
+  .ist311-fab{position:fixed;right:24px;bottom:24px;z-index:2147482000;display:inline-flex;align-items:center;gap:10px;
+    padding:12px 18px 12px 15px;border:0;cursor:pointer;border-radius:var(--radius-full,999px);
+    font-family:var(--font-display,system-ui);font-weight:700;font-size:15px;color:hsl(var(--ink,240 6% 10%));
+    background:linear-gradient(135deg,hsl(var(--gold,48 100% 51%)),hsl(var(--gold-deep,44 100% 44%)));
+    box-shadow:var(--shadow-lg,0 16px 40px -12px rgba(20,20,24,.22));
+    transition:transform var(--dur-fast,200ms) var(--ease-out,ease),box-shadow var(--dur-fast,200ms) var(--ease-out,ease)}
+  .ist311-fab:hover{transform:translateY(-2px);box-shadow:var(--shadow-lg),var(--shadow-gold,0 8px 24px -8px rgba(196,158,0,.45))}
+  .ist311-fab:focus-visible{outline:3px solid var(--ring,rgba(196,158,0,.55));outline-offset:3px}
+  .ist311-fab svg{width:22px;height:22px;display:block}
+  .ist311-fab .ist311-dot{width:9px;height:9px;border-radius:50%;background:hsl(var(--ink,240 6% 10%));animation:ist311pulse 2.6s infinite}
+  @keyframes ist311pulse{0%{box-shadow:0 0 0 0 hsl(var(--ink,240 6% 10%) / .45)}70%{box-shadow:0 0 0 10px transparent}100%{box-shadow:0 0 0 0 transparent}}
+  .ist311-scrim{position:fixed;inset:0;z-index:2147482050;background:hsl(var(--ink,240 6% 10%) / .34);
+    -webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity var(--dur-base,320ms)}
+  .ist311-panel{position:fixed;right:0;top:0;height:100dvh;height:100vh;width:min(440px,100vw);z-index:2147482100;
+    display:flex;flex-direction:column;transform:translateX(104%);transition:transform var(--dur-slow,520ms) var(--ease-out,ease);
+    background:hsl(var(--bone,42 45% 97%) / .88);-webkit-backdrop-filter:blur(22px) saturate(1.4);backdrop-filter:blur(22px) saturate(1.4);
+    border-left:1px solid var(--border,rgba(20,20,24,.12));box-shadow:-24px 0 60px hsl(var(--ink,240 6% 10%) / .28)}
+  .ist311-panel[hidden],.ist311-scrim[hidden]{display:none}
+  .ist311-open .ist311-panel{transform:translateX(0)}
+  .ist311-open .ist311-scrim{opacity:1;pointer-events:auto}
+  .ist311-head{display:flex;align-items:center;gap:12px;padding:15px 15px 13px;border-bottom:1px solid var(--border,rgba(20,20,24,.12));
+    font-family:var(--font-display,system-ui)}
+  .ist311-ring{width:34px;height:34px;flex:0 0 auto;border-radius:50%;border:3px solid hsl(var(--gold,48 100% 51%));display:grid;place-items:center;
+    font-weight:800;font-size:11px;color:hsl(var(--ink,240 6% 10%));background:var(--surface-2,rgba(255,255,255,.86))}
+  .ist311-title{font-weight:800;font-size:15px;color:hsl(var(--ink,240 6% 10%));line-height:1.15}
+  .ist311-sub{font-size:11.5px;color:var(--muted-foreground,#5A5A62);font-family:var(--font-mono,monospace);letter-spacing:.01em;margin-top:1px}
+  .ist311-x{margin-left:auto;width:34px;height:34px;border:0;border-radius:var(--radius-sm,8px);cursor:pointer;background:hsl(var(--ink,240 6% 10%) / .06);
+    color:hsl(var(--ink,240 6% 10%));font-size:21px;line-height:1;display:grid;place-items:center;transition:background var(--dur-instant,120ms)}
+  .ist311-x:hover{background:hsl(var(--ink,240 6% 10%) / .13)}
+  .ist311-x:focus-visible{outline:3px solid var(--ring,rgba(196,158,0,.55));outline-offset:2px}
+  .ist311-body{flex:1;min-height:0;position:relative;background:#fff}
+  .ist311-body iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+  .ist311-load{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;
+    color:var(--muted-foreground,#5A5A62);font-family:var(--font-mono,monospace);font-size:13px}
+  @media (prefers-reduced-motion:reduce){.ist311-fab,.ist311-panel,.ist311-scrim{transition:none}.ist311-fab .ist311-dot{animation:none}}
+</style>
+<button class="ist311-fab" type="button" id="ist311-fab" aria-haspopup="dialog" aria-expanded="false" aria-controls="ist311-panel">
+  <span class="ist311-dot" aria-hidden="true"></span>
+  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4.2 5.6A2.4 2.4 0 0 1 6.6 3.2h10.8A2.4 2.4 0 0 1 19.8 5.6v6.6a2.4 2.4 0 0 1-2.4 2.4H10l-4.1 3.3a.55.55 0 0 1-.9-.43V14.6a2.4 2.4 0 0 1-.6-1.6z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="9" cy="9" r="1" fill="currentColor"/><circle cx="12.4" cy="9" r="1" fill="currentColor"/><circle cx="15.8" cy="9" r="1" fill="currentColor"/></svg>
+  Ask the AI Tutor
+</button>
+<div class="ist311-scrim" id="ist311-scrim" hidden></div>
+<aside class="ist311-panel" id="ist311-panel" role="dialog" aria-modal="true" aria-label="IS 311 AI Tutor" hidden>
+  <div class="ist311-head">
+    <span class="ist311-ring" aria-hidden="true">311</span>
+    <div>
+      <div class="ist311-title">IS 311 AI Tutor</div>
+      <div class="ist311-sub">Module 12 &middot; ask about this lesson</div>
+    </div>
+    <button class="ist311-x" type="button" id="ist311-close" aria-label="Close AI Tutor">&times;</button>
+  </div>
+  <div class="ist311-body">
+    <div class="ist311-load" id="ist311-load">Loading the tutor&hellip;</div>
+    <iframe id="ist311-frame" title="IS 311 AI Tutor" data-src="https://www.playlab.ai/embedded/cmt33u8fa1jz7m50x1e9ayc7e" allow="clipboard-write" loading="lazy"></iframe>
+  </div>
+</aside>
+<script>
+(function(){
+  // b-roll capture guard: the capture fitter loads pages with ?cap=N and only
+  // hides sections inside <main>; a fixed pill would land in every frame.
+  if (new URLSearchParams(location.search).has('cap')) {
+    ['ist311-fab','ist311-panel','ist311-scrim'].forEach(function(id){
+      var n=document.getElementById(id); if(n&&n.parentNode){n.parentNode.removeChild(n);}
+    });
+    return;
+  }
+  var root=document.documentElement,
+      fab=document.getElementById('ist311-fab'),
+      panel=document.getElementById('ist311-panel'),
+      scrim=document.getElementById('ist311-scrim'),
+      closeBtn=document.getElementById('ist311-close'),
+      frame=document.getElementById('ist311-frame'),
+      load=document.getElementById('ist311-load'),
+      lastFocus=null, loaded=false;
+  function openPanel(){
+    if(!loaded){ loaded=true; frame.src=frame.getAttribute('data-src');
+      frame.addEventListener('load',function(){ load.style.display='none'; }); }
+    lastFocus=document.activeElement;
+    panel.hidden=false; scrim.hidden=false;
+    requestAnimationFrame(function(){ root.classList.add('ist311-open'); });
+    fab.setAttribute('aria-expanded','true');
+    closeBtn.focus();
+    document.addEventListener('keydown',onKey);
+  }
+  function closePanel(){
+    root.classList.remove('ist311-open');
+    fab.setAttribute('aria-expanded','false');
+    document.removeEventListener('keydown',onKey);
+    setTimeout(function(){ panel.hidden=true; scrim.hidden=true; },400);
+    if(lastFocus&&lastFocus.focus){lastFocus.focus();}else{fab.focus();}
+  }
+  function onKey(e){ if(e.key==='Escape'||e.key==='Esc'){ closePanel(); } }
+  fab.addEventListener('click',openPanel);
+  closeBtn.addEventListener('click',closePanel);
+  scrim.addEventListener('click',closePanel);
+})();
+</script>
+<!-- IS311_TUTOR_END -->
+</body>
+</html>

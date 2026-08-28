@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>IS 311 · Module 11 · Video 4 — Planning &amp; Risk Management</title>
+<meta name="description" content="Interactive companion to UW Oshkosh IS 311 Module 11, Video 4: map threat, exposure, vulnerability, and risk onto real scenarios, walk the data path through a 'perfectly secure' room, triage six risks with accept/limit/transfer, and discover why humans spot flaws easily but judge probabilities badly." />
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="_system/theme.css" />
+<link rel="stylesheet" href="_system/components.css" />
+
+<style>
+/* Page-specific styling only. Namespace: fv4- */
+
+.hero { padding: clamp(96px, 14vh, 150px) 0 clamp(50px, 7vh, 80px); }
+.hero h1 { font-size: var(--fs-4xl); line-height: .98; max-width: 17ch; margin: .6rem 0 1rem; }
+.hero p.lede { font-size: var(--fs-lg); color: var(--muted-foreground); max-width: 52ch; margin-bottom: var(--sp-6); }
+.hero-grid { display: grid; grid-template-columns: 1.2fr .8fr; gap: clamp(24px, 4vw, 56px); align-items: start; }
+@media (max-width: 860px) { .hero-grid { grid-template-columns: 1fr; } }
+.fv4-board { background: var(--surface-inverse); color: var(--foreground-inverse); border-radius: var(--radius-lg); padding: clamp(20px, 3vw, 32px); box-shadow: var(--shadow-lg); transform: rotate(1.2deg); }
+.fv4-board .bh { font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .18em; text-transform: uppercase; color: hsl(var(--gold)); margin-bottom: var(--sp-3); display: flex; justify-content: space-between; }
+.fv4-board .words { font-size: var(--fs-2xl); font-weight: 800; line-height: 1.4; letter-spacing: -.01em; }
+.fv4-board .words em { font-style: normal; color: hsl(var(--gold)); }
+.fv4-board .bf { margin-top: var(--sp-3); font-size: var(--fs-xs); color: hsl(var(--bone) / .6); border-top: 1px solid hsl(var(--bone) / .14); padding-top: var(--sp-3); }
+
+.playnote { border-left: 3px solid var(--primary-deep); background: hsl(var(--gold) / .06); padding: var(--sp-3) var(--sp-4); border-radius: 0 var(--radius) var(--radius) 0; font-size: var(--fs-sm); color: var(--muted-foreground); opacity: 0; max-height: 0; overflow: hidden; margin-top: 0; transition: opacity var(--dur-base), max-height var(--dur-base) var(--ease-out), margin-top var(--dur-base); }
+.playnote.is-shown { opacity: 1; max-height: 220px; margin-top: var(--sp-5); }
+.playnote .tag { display: block; font-family: var(--font-mono); font-size: .62rem; letter-spacing: .14em; text-transform: uppercase; color: var(--primary-deep); margin-bottom: 4px; }
+
+/* vocab mapper + generic claim rows */
+.fv4-claim { display: grid; grid-template-columns: 1fr auto; gap: var(--sp-3); align-items: center; padding: var(--sp-3) 0; border-bottom: 1px solid var(--border-soft); }
+.fv4-claim:last-of-type { border-bottom: none; }
+@media (max-width: 760px) { .fv4-claim { grid-template-columns: 1fr; } }
+.fv4-claim .stmt { font-size: var(--fs-sm); font-weight: 600; }
+.fv4-claim .pick { display: flex; gap: var(--sp-2); flex: none; flex-wrap: wrap; }
+.fv4-claim .pick .btn[data-state="right"] { border-color: var(--success-fg); background: var(--success-bg); color: var(--success-fg); }
+.fv4-claim .pick .btn[data-state="wrong"] { border-color: var(--danger-fg); background: var(--danger-bg); color: var(--danger-fg); }
+.fv4-claim .why { grid-column: 1 / -1; display: none; font-size: var(--fs-xs); color: var(--muted-foreground); padding: 0 0 var(--sp-2); }
+.fv4-claim.is-done .why, .fv4-claim.is-missed .why { display: block; }
+.fv4-roundhead { display: flex; align-items: baseline; gap: var(--sp-3); margin: var(--sp-5) 0 var(--sp-2); }
+.fv4-roundhead h3 { font-size: var(--fs-lg); }
+.fv4-roundhead .badge { flex: none; }
+
+/* suspects */
+.fv4-options { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--sp-3); margin: var(--sp-4) 0; }
+@media (max-width: 640px) { .fv4-options { grid-template-columns: 1fr; } }
+.fv4-option { text-align: left; padding: var(--sp-4); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-1-solid); cursor: pointer; font: inherit; }
+.fv4-option:hover { border-color: hsl(var(--gold-deep) / .5); }
+.fv4-option strong { display: block; font-size: var(--fs-sm); margin-bottom: 2px; }
+.fv4-option span { font-size: var(--fs-xs); color: var(--muted-foreground); }
+.fv4-option[aria-pressed="true"][data-correct="true"] { border-color: var(--success-fg); background: var(--success-bg); }
+.fv4-option[aria-pressed="true"][data-correct="false"] { border-color: var(--danger-fg); background: var(--danger-bg); }
+.fv4-roster { display: none; margin-top: var(--sp-5); }
+.fv4-roster.is-shown { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: var(--sp-3); }
+.fv4-roster .card { padding: var(--sp-4); font-size: var(--fs-xs); color: var(--muted-foreground); }
+.fv4-roster .card strong { display: block; color: var(--foreground); font-size: var(--fs-sm); margin-bottom: 2px; }
+
+/* data path */
+.fv4-fortress { font-family: var(--font-mono); font-size: var(--fs-xs); background: hsl(var(--ink)); color: hsl(var(--bone)); border-radius: var(--radius); padding: var(--sp-4) var(--sp-5); line-height: 1.9; margin-bottom: var(--sp-5); }
+.fv4-fortress .g { color: hsl(var(--gold)); }
+.fv4-disclose { margin-top: var(--sp-5); }
+.fv4-disclose > button { width: 100%; text-align: left; font: inherit; background: var(--surface-1-solid); border: 1px solid var(--border); border-radius: var(--radius); padding: var(--sp-3) var(--sp-4); cursor: pointer; font-weight: 700; font-size: var(--fs-sm); display: flex; justify-content: space-between; gap: var(--sp-3); }
+.fv4-disclose .body { display: none; padding: var(--sp-3) var(--sp-4); font-size: var(--fs-sm); color: var(--muted-foreground); border: 1px solid var(--border-soft); border-top: none; border-radius: 0 0 var(--radius) var(--radius); }
+.fv4-disclose.is-open .body { display: block; }
+
+/* triage */
+.fv4-triage { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: var(--sp-4); }
+.fv4-risk { padding: clamp(16px, 2.2vw, 24px); display: flex; flex-direction: column; gap: var(--sp-3); }
+.fv4-risk h3 { font-size: var(--fs-base); }
+.fv4-risk .acts { display: flex; gap: var(--sp-2); flex-wrap: wrap; }
+.fv4-risk .acts .btn[data-state="right"] { border-color: var(--success-fg); background: var(--success-bg); color: var(--success-fg); }
+.fv4-risk .acts .btn[data-state="wrong"] { border-color: var(--danger-fg); background: var(--danger-bg); color: var(--danger-fg); }
+.fv4-risk .feedback { margin-top: 0; }
+
+/* calibrate */
+.fv4-scenes { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: var(--sp-4); }
+.fv4-scene { padding: clamp(14px, 2vw, 20px); }
+.fv4-scene h3 { font-size: var(--fs-sm); margin-bottom: var(--sp-3); display: flex; justify-content: space-between; gap: var(--sp-2); }
+.fv4-scene h3 .found { color: var(--success-fg); font-family: var(--font-mono); font-size: var(--fs-2xs); opacity: 0; }
+.fv4-scene.is-found h3 .found { opacity: 1; }
+.fv4-scene .items { display: flex; flex-direction: column; gap: 6px; }
+.fv4-scene .items .chip { cursor: pointer; width: 100%; justify-content: flex-start; font-weight: 500; font-size: var(--fs-xs); }
+.fv4-scene .items .chip[data-state="right"] { border-color: var(--success-fg); background: var(--success-bg); }
+.fv4-scene .items .chip[data-state="wrong"] { border-color: var(--danger-fg); background: var(--danger-bg); opacity: .7; }
+.fv4-scene .verdict { font-size: var(--fs-2xs); color: var(--muted-foreground); margin-top: var(--sp-2); min-height: 2.4em; }
+.fv4-judge { margin-top: var(--sp-6); border-top: 1px solid var(--border); padding-top: var(--sp-5); }
+.fv4-judge[hidden] { display: none; }
+.fv4-judge .pickrow { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin: var(--sp-4) 0; }
+.fv4-judge .pickrow .chip[aria-pressed="true"] { border-color: var(--primary-deep); background: hsl(var(--gold) / .12); }
+.fv4-judge .confrow { display: flex; align-items: center; gap: var(--sp-4); margin-bottom: var(--sp-4); flex-wrap: wrap; }
+.fv4-judge .confrow input[type="range"] { max-width: 240px; }
+
+.closer { text-align: center; padding: clamp(50px, 8vh, 90px) 0 clamp(80px, 10vh, 120px); }
+.closer h2 { font-size: var(--fs-3xl); max-width: 22ch; margin: 0 auto var(--sp-3); }
+.closer p { color: var(--muted-foreground); max-width: 56ch; margin: 0 auto; }
+.fv4-frame { max-width: 460px; margin: var(--sp-8) auto 0; padding: 14px; border: 6px solid hsl(var(--ink) / .85); border-radius: 4px; background: var(--surface-1-solid); box-shadow: var(--shadow-lg); text-align: left; }
+.fv4-frame .inner { background: var(--surface-inverse); color: var(--foreground-inverse); border-radius: 4px; padding: clamp(16px, 2.4vw, 24px); }
+.fv4-frame .eh { font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .18em; text-transform: uppercase; color: hsl(var(--gold)); display: flex; justify-content: space-between; margin-bottom: var(--sp-3); }
+.fv4-frame ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-2); }
+.fv4-frame li { display: flex; gap: var(--sp-3); align-items: baseline; font-size: var(--fs-sm); }
+.fv4-frame .mv { font-family: var(--font-mono); font-size: var(--fs-2xs); color: hsl(var(--bone) / .55); flex: none; width: 5.2em; }
+.fv4-frame .nm { font-weight: 700; text-decoration: line-through; text-decoration-thickness: 2px; text-decoration-color: hsl(var(--gold)); }
+.fv4-frame .st { margin-left: auto; font-family: var(--font-mono); font-size: .62rem; letter-spacing: .1em; text-transform: uppercase; color: hsl(var(--gold)); flex: none; text-align: right; }
+.fv4-frame .ef { margin-top: var(--sp-3); font-size: var(--fs-xs); color: hsl(var(--bone) / .6); border-top: 1px solid hsl(var(--bone) / .14); padding-top: var(--sp-3); }
+.fv4-frame .plaque { text-align: center; font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .12em; text-transform: uppercase; color: var(--muted-foreground); padding-top: 10px; }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="site-header__inner">
+    <a class="brand" href="#top"><span class="brand-ring" aria-hidden="true"></span>IS 311 <span class="brand-label">&middot; UW Oshkosh</span></a>
+    <div class="cluster">
+      <span class="badge">Module 11 &middot; Video 4 of 4</span>
+      <span class="badge" data-tone="danger" id="moveBadge">Post-mortem &middot; open</span>
+    </div>
+  </div>
+  <div class="header-progress" id="progress"></div>
+</header>
+
+<main id="top">
+
+<section class="hero">
+  <div class="wrap">
+    <div class="hero-grid">
+      <div>
+        <span class="kicker">Anatomy of a breach &middot; move four of four</span>
+        <h1>The breach that never happened still gets a meeting.</h1>
+        <p class="lede">Tuesday, 8 a.m. Nothing was stolen, no ransom paid, the wire never moved — and every manager at Fox Valley Outfitters is in the conference room anyway, because a near-miss is the cheapest education a company ever gets. The C&thinsp;E&thinsp;O opens: &ldquo;We're locked down. The credit card machine isn't even on the network.&rdquo; The consultant doesn't argue. She writes four words on the whiteboard.</p>
+        <div class="cluster">
+          <span class="badge" data-tone="primary">Security is a judgment, not a wall</span>
+          <span class="badge">Risk is never zero</span>
+        </div>
+      </div>
+      <div class="fv4-board" data-reveal aria-label="The whiteboard: threat, exposure, vulnerability, risk">
+        <div class="bh"><span>The whiteboard</span><span>Tue 8:02 AM</span></div>
+        <p class="words">Threat.<br />Exposure.<br /><em>Vulnerability.</em><br /><em>Risk.</em></p>
+        <div class="bf">Two of these get used interchangeably in everyday speech — and mean completely different things in this room. The difference decides where the money goes.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="vocab">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">The four words</span>
+      <h2>Why is &ldquo;vulnerability&rdquo; not &ldquo;risk&rdquo;?</h2>
+      <p>A <strong>threat</strong> could do damage. <strong>Exposure</strong> is what stands to be lost. A <strong>vulnerability</strong> is the flaw — the <em>possibility</em>. <strong>Risk</strong> is the <em>probability</em> the flaw actually gets exploited. Now prove you can tell them apart: label every piece of both scenarios.</p>
+    </div>
+    <div class="stage stage--pad stage--live" data-reveal>
+      <div class="fv4-roundhead"><span class="badge" data-tone="primary">Scenario A</span><h3>The basement server room</h3></div>
+      <div id="floodMap">
+        <div class="fv4-claim" data-answer="threat" data-why-wrong="The flood is the thing that could do the damage — the threat. What stands to be lost is exposure; the flaw is the vulnerability; the odds are the risk.">
+          <span class="stmt">A flood.</span>
+          <span class="pick"><button class="btn" data-size="sm" data-pick="threat" type="button">Threat</button><button class="btn" data-size="sm" data-variant="outline" data-pick="exposure" type="button">Exposure</button><button class="btn" data-size="sm" data-variant="outline" data-pick="vuln" type="button">Vulnerability</button><button class="btn" data-size="sm" data-variant="outline" data-pick="risk" type="button">Risk</button></span>
+          <span class="why"></span>
+        </div>
+        <div class="fv4-claim" data-answer="exposure" data-why-wrong="The servers and data are what stands to be lost or damaged — the exposure. (In the real inventory, reputation belongs on this line too.)">
+          <span class="stmt">The servers, and every byte of data on them.</span>
+          <span class="pick"><button class="btn" data-size="sm" data-pick="threat" type="button">Threat</button><button class="btn" data-size="sm" data-variant="outline" data-pick="exposure" type="button">Exposure</button><button class="btn" data-size="sm" data-variant="outline" data-pick="vuln" type="button">Vulnerability</button><button class="btn" data-size="sm" data-variant="outline" data-pick="risk" type="button">Risk</button></span>
+          <span class="why"></span>
+        </div>
+        <div class="fv4-claim" data-answer="vuln" data-why-wrong="This is the flaw itself — the POSSIBILITY of harm. Risk is the PROBABILITY the flaw actually gets exploited. Possibility vs. probability: the distinction this whole section runs on.">
+          <span class="stmt">The room is in the basement — exactly where water goes.</span>
+          <span class="pick"><button class="btn" data-size="sm" data-pick="threat" type="button">Threat</button><button class="btn" data-size="sm" data-variant="outline" data-pick="exposure" type="button">Exposure</button><button class="btn" data-size="sm" data-variant="outline" data-pick="vuln" type="button">Vulnerability</button><button class="btn" data-size="sm" data-variant="outline" data-pick="risk" type="button">Risk</button></span>
+          <span class="why"></span>
+        </div>
+        <div class="fv4-claim" data-answer="risk" data-why-wrong="A chance is a probability, and probability is risk. The basement location is the vulnerability; the odds the water actually arrives is the risk.">
+          <span class="stmt">The chance the basement actually floods this year.</span>
+          <span class="pick"><button class="btn" data-size="sm" data-pick="threat" type="button">Threat</button><button class="btn" data-size="sm" data-variant="outline" data-pick="exposure" type="button">Exposure</button><button class="btn" data-size="sm" data-variant="outline" data-pick="vuln" type="button">Vulnerability</button><button class="btn" data-size="sm" data-variant="outline" data-pick="risk" type="button">Risk</button></span>
+          <span class="why"></span>
+        </div>
+      </div>
+
+      <div class="fv4-roundhead"><span class="badge" data-tone="primary">Scenario B</span><h3>Friday, at Fox Valley Outfitters</h3></div>
+      <div id="fridayMap">
+        <div class="fv4-claim" data-answer="threat" data-why-wrong="The attacker is the one who could do the damage — the threat. Everything else on this list is what they aimed at, exploited, or gambled on.">
+          <span class="stmt">The attacker, drawing up the play.</span>
+          <span class="pick"><button class="btn" data-size="sm" data-pick="threat" type="button">Threat</button><button class="btn" data-size="sm" data-variant="outline" data-pick="exposure" type="button">Exposure</button><button class="btn" data-size="sm" data-variant="outline" data-pick="vuln" type="button">Vulnerability</button><button class="btn" data-size="sm" data-variant="outline" data-pick="risk" type="button">Risk</button></span>
+          <span class="why"></span>
+        </div>
+        <div class="fv4-claim" data-answer="exposure" data-why-wrong="The money, the customer data, and the company's name are what stood to be lost — the exposure.">
+          <span class="stmt">$150,432.26, the customer data — and the company's reputation.</span>
+          <span class="pick"><button class="btn" data-size="sm" data-pick="threat" type="button">Threat</button><button class="btn" data-size="sm" data-variant="outline" data-pick="exposure" type="button">Exposure</button><button class="btn" data-size="sm" data-variant="outline" data-pick="vuln" type="button">Vulnerability</button><button class="btn" data-size="sm" data-variant="outline" data-pick="risk" type="button">Risk</button></span>
+          <span class="why"></span>
+        </div>
+        <div class="fv4-claim" data-answer="vuln" data-why-wrong="A brand-new hire, alone, not yet fully trained: that's the flaw the con was written to exploit — the possibility. Whether the wire actually goes through is the probability, and that's risk.">
+          <span class="stmt">A brand-new accountant, alone at 4:45, nine days into the job.</span>
+          <span class="pick"><button class="btn" data-size="sm" data-pick="threat" type="button">Threat</button><button class="btn" data-size="sm" data-variant="outline" data-pick="exposure" type="button">Exposure</button><button class="btn" data-size="sm" data-variant="outline" data-pick="vuln" type="button">Vulnerability</button><button class="btn" data-size="sm" data-variant="outline" data-pick="risk" type="button">Risk</button></span>
+          <span class="why"></span>
+        </div>
+        <div class="fv4-claim" data-answer="risk" data-why-wrong="The odds of the wire going through is a probability — risk. And notice what training just did to it: same threat, same exposure, smaller vulnerability, collapsing risk.">
+          <span class="stmt">The odds the wire actually goes through.</span>
+          <span class="pick"><button class="btn" data-size="sm" data-pick="threat" type="button">Threat</button><button class="btn" data-size="sm" data-variant="outline" data-pick="exposure" type="button">Exposure</button><button class="btn" data-size="sm" data-variant="outline" data-pick="vuln" type="button">Vulnerability</button><button class="btn" data-size="sm" data-variant="outline" data-pick="risk" type="button">Risk</button></span>
+          <span class="why"></span>
+        </div>
+      </div>
+      <div class="feedback" id="vocabDone" role="status"></div>
+    </div>
+    <div class="playnote" id="noteVocab"><span class="tag">&#8618; the whiteboard</span>Eight for eight. Now watch the levers: fix the vulnerability — move the servers, train the hire — and the threat still exists, <strong>but the risk collapses.</strong> Each word points at a different lever, and the money follows the difference.</div>
+  </div>
+</section>
+
+<section id="suspects">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Predict, then verify</span>
+      <h2>Who actually causes most breaches?</h2>
+      <p>The threat list is wider than your instinct says: employees, consultants, hackers, natural and man-made disasters. Before the reveal — commit to the volume leader.</p>
+    </div>
+    <div class="stage stage--pad" data-reveal>
+      <div class="fv4-options" id="suspectOptions">
+        <button class="fv4-option" data-correct="false" aria-pressed="false" type="button"
+          data-why="The vivid answer — hoodies, Bucharest, glowing terminals. But the boring truth wins on volume: most breaches are internal, and most of those aren't even malicious. The laptop on the bus beats the hacker in the café. Try again.">
+          <strong>Outside hackers</strong><span>Breaking in from the internet.</span></button>
+        <button class="fv4-option" data-correct="false" aria-pressed="false" type="button"
+          data-why="Half right — most breaches ARE internal. But the insiders usually aren't attacking anyone. They're forgetting laptops, propping doors, and tossing paper in the wrong bin. Try again.">
+          <strong>Malicious insiders</strong><span>Employees out to hurt the company.</span></button>
+        <button class="fv4-option" data-correct="true" aria-pressed="false" type="button">
+          <strong>Well-meaning insiders</strong><span>Ordinary people making ordinary mistakes.</span></button>
+        <button class="fv4-option" data-correct="false" aria-pressed="false" type="button"
+          data-why="Real threats — floods and fires earn their spot on the list, and Wisconsin supplies the weather. But they're not the volume leader. People are. Try again.">
+          <strong>Disasters</strong><span>Floods, fires, storms.</span></button>
+      </div>
+      <div class="feedback" id="suspectFeedback" role="status"></div>
+      <div class="fv4-roster" id="roster">
+        <div class="card"><strong>The usual "breach"</strong>A laptop forgotten on the bus. A secure door propped open, hands full. Sensitive paper in the wrong bin. Careless devices, careless waste, nobody watching the basics.</div>
+        <div class="card"><strong>Highest access, highest impact</strong>The C E O, C I O, C F O, and H R director aren't villains — their keys open everything, so their mistakes and their compromised accounts cost the most.</div>
+        <div class="card"><strong>Target departments</strong>H R, I T, and Accounting sit on the sensitive data — the biggest targets for attackers, the first priorities for planning. Remember whose name Friday's attacker borrowed: <em>Tracy Smith, C F O.</em> Not random.</div>
+      </div>
+    </div>
+    <div class="playnote" id="noteSuspects"><span class="tag">&#8618; the whiteboard</span>A serious plan spends at least as much effort on honest mistakes as on villains — and watches the people with the biggest keys most closely of all.</div>
+  </div>
+</section>
+
+<section id="datapath">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">The consultant's exercise</span>
+      <h2>Walk the data path through the &ldquo;perfectly secure&rdquo; room.</h2>
+      <p>Fox Valley's credit card data, on paper a fortress. But the data still moves — and every move is exposure. Audit each step of an order's journey: solid, or exposed?</p>
+    </div>
+    <div class="stage stage--pad stage--live" data-reveal>
+      <div class="fv4-fortress" aria-label="The setup, as described in the security binder">&gt; CARD DATA: Microsoft Access database &middot; one computer<br />&gt; ROOM: locked &middot; <span class="g">3 keys total</span><br />&gt; NETWORK: <span class="g">none</span> — no internet, not even the company L A N<br />&gt; VERDICT (the binder's): "locked down"</div>
+      <div id="pathSteps">
+        <div class="fv4-claim" data-answer="solid" data-why-wrong="This leg is actually fine — the order rides an encrypted connection into the building. The trouble starts the moment the data leaves the wire for paper.">
+          <span class="stmt">1 &middot; An order arrives through the secure website.</span>
+          <span class="pick"><button class="btn" data-size="sm" data-pick="solid" type="button">Solid</button><button class="btn" data-size="sm" data-variant="outline" data-pick="exposed" type="button">Exposed</button></span>
+          <span class="why"></span>
+        </div>
+        <div class="fv4-claim" data-answer="exposed" data-why-wrong="The tray is open to anyone who walks past. The instant card data hits paper, it steps out from behind every technical control the binder brags about.">
+          <span class="stmt">2 &middot; One person prints the order. The printout sits in the tray.</span>
+          <span class="pick"><button class="btn" data-size="sm" data-pick="solid" type="button">Solid</button><button class="btn" data-size="sm" data-variant="outline" data-pick="exposed" type="button">Exposed</button></span>
+          <span class="why"></span>
+        </div>
+        <div class="fv4-claim" data-answer="exposed" data-why-wrong="Every desk it passes is a shoulder-surf; every stumble is a drop. Data in motion is exposure — the hallway is the least controlled space in the building.">
+          <span class="stmt">3 &middot; The printout travels down the hallway in somebody's hand.</span>
+          <span class="pick"><button class="btn" data-size="sm" data-pick="solid" type="button">Solid</button><button class="btn" data-size="sm" data-variant="outline" data-pick="exposed" type="button">Exposed</button></span>
+          <span class="why"></span>
+        </div>
+        <div class="fv4-claim" data-answer="solid" data-why-wrong="Credit where due: three keys, no network — the room itself is the strong link. The fortress is real. It's the path TO the fortress that leaks.">
+          <span class="stmt">4 &middot; In the locked room, the transaction is keyed into the air-gapped machine.</span>
+          <span class="pick"><button class="btn" data-size="sm" data-pick="solid" type="button">Solid</button><button class="btn" data-size="sm" data-variant="outline" data-pick="exposed" type="button">Exposed</button></span>
+          <span class="why"></span>
+        </div>
+        <div class="fv4-claim" data-answer="exposed" data-why-wrong="A shared bin where sensitive paper waits its turn. Bins get emptied by whoever; shredders jam; shredders get bypassed on busy days.">
+          <span class="stmt">5 &middot; The printout goes to the common shredder over in Accounting.</span>
+          <span class="pick"><button class="btn" data-size="sm" data-pick="solid" type="button">Solid</button><button class="btn" data-size="sm" data-variant="outline" data-pick="exposed" type="button">Exposed</button></span>
+          <span class="why"></span>
+        </div>
+        <div class="fv4-claim" data-answer="exposed" data-why-wrong="Careless, absent, or compromised — if one person is the whole process, the fortress has a single point of failure with a heartbeat.">
+          <span class="stmt">6 &middot; And the entire process is one person's job.</span>
+          <span class="pick"><button class="btn" data-size="sm" data-pick="solid" type="button">Solid</button><button class="btn" data-size="sm" data-variant="outline" data-pick="exposed" type="button">Exposed</button></span>
+          <span class="why"></span>
+        </div>
+      </div>
+      <div class="feedback" id="pathDone" role="status"></div>
+      <div class="fv4-disclose" id="disclose1">
+        <button type="button" aria-expanded="false"><span>Two fixes this audit demands — and the strangest question in security planning</span><span aria-hidden="true">+</span></button>
+        <div class="body">
+          <p><strong>Separation of duties.</strong> The person who creates accounts should not be the person who assigns their access — when one person controls the whole chain, nobody checks them, and both abuse and honest error go unnoticed. Split the chain and every link watches another.</p>
+          <p style="margin-top:8px"><strong>And the strange one:</strong> why would Fox Valley's security officer need to know whether an executive is having an affair? Not gossip — blackmail. A secret that big makes its keeper vulnerable to coercion, and coercion is a direct path to a breach. The people with the most access are the most valuable people to compromise, which makes their secrets, uncomfortably, a company security concern.</p>
+        </div>
+      </div>
+    </div>
+    <div class="playnote" id="notePath"><span class="tag">&#8618; the whiteboard</span>The database never touched the network — and the data still took a walk through the building. <strong>Every time data moves, there's exposure.</strong> Audit end to end, not just the parts that look impressive.</div>
+  </div>
+</section>
+
+<section id="triage">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">The cycle &middot; analyze, mitigate, evaluate</span>
+      <h2>Risk is never zero. So triage it.</h2>
+      <p>Analysis asks three questions: how likely? how bad? what would mitigating cost? Then mitigation picks a strategy per risk — <strong>accept</strong> it knowingly, <strong>limit</strong> it with controls, or <strong>transfer</strong> it (that's what insurance is). Triage all six. Fair warning: two of these have no single right answer.</p>
+    </div>
+    <div class="fv4-triage" data-reveal>
+      <div class="card card--solid fv4-risk" data-risk="flood">
+        <h3>The Fox River takes the basement server room</h3>
+        <div class="acts">
+          <button class="btn" data-size="sm" data-pick="accept" type="button">Accept</button>
+          <button class="btn" data-size="sm" data-variant="outline" data-pick="limit" type="button">Limit</button>
+          <button class="btn" data-size="sm" data-variant="outline" data-pick="transfer" type="button">Transfer</button>
+        </div>
+        <div class="feedback" role="status"></div>
+      </div>
+      <div class="card card--solid fv4-risk" data-risk="phone">
+        <h3>A company phone, full of customer email, left on a city bus</h3>
+        <div class="acts">
+          <button class="btn" data-size="sm" data-pick="accept" type="button">Accept</button>
+          <button class="btn" data-size="sm" data-variant="outline" data-pick="limit" type="button">Limit</button>
+          <button class="btn" data-size="sm" data-variant="outline" data-pick="transfer" type="button">Transfer</button>
+        </div>
+        <div class="feedback" role="status"></div>
+      </div>
+      <div class="card card--solid fv4-risk" data-risk="zeroday">
+        <h3>A flaw nobody has discovered yet, in software you run</h3>
+        <div class="acts">
+          <button class="btn" data-size="sm" data-pick="accept" type="button">Accept</button>
+          <button class="btn" data-size="sm" data-variant="outline" data-pick="limit" type="button">Limit</button>
+          <button class="btn" data-size="sm" data-variant="outline" data-pick="transfer" type="button">Transfer</button>
+        </div>
+        <div class="feedback" role="status"></div>
+      </div>
+      <div class="card card--solid fv4-risk" data-risk="ransom">
+        <h3>Ransomware locks the sales database</h3>
+        <div class="acts">
+          <button class="btn" data-size="sm" data-pick="accept" type="button">Accept</button>
+          <button class="btn" data-size="sm" data-variant="outline" data-pick="limit" type="button">Limit</button>
+          <button class="btn" data-size="sm" data-variant="outline" data-pick="transfer" type="button">Transfer</button>
+        </div>
+        <div class="feedback" role="status"></div>
+      </div>
+      <div class="card card--solid fv4-risk" data-risk="con">
+        <h3>A supplier-payment con, like Friday's email</h3>
+        <div class="acts">
+          <button class="btn" data-size="sm" data-pick="accept" type="button">Accept</button>
+          <button class="btn" data-size="sm" data-variant="outline" data-pick="limit" type="button">Limit</button>
+          <button class="btn" data-size="sm" data-variant="outline" data-pick="transfer" type="button">Transfer</button>
+        </div>
+        <div class="feedback" role="status"></div>
+      </div>
+      <div class="card card--solid fv4-risk" data-risk="tornado">
+        <h3>A tornado levels the warehouse</h3>
+        <div class="acts">
+          <button class="btn" data-size="sm" data-pick="accept" type="button">Accept</button>
+          <button class="btn" data-size="sm" data-variant="outline" data-pick="limit" type="button">Limit</button>
+          <button class="btn" data-size="sm" data-variant="outline" data-pick="transfer" type="button">Transfer</button>
+        </div>
+        <div class="feedback" role="status"></div>
+      </div>
+    </div>
+    <div class="playnote" id="noteTriage"><span class="tag">&#8618; the whiteboard</span>Two cards took two defensible answers — mitigation is judgment, not lookup. And part three of the cycle: <strong>controls evaluation.</strong> Circle back and test, because a control that fails in practice is worse than none — it sells you false confidence. The cycle never stops.</div>
+  </div>
+</section>
+
+<section id="calibrate">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">The module's last question</span>
+      <h2>You can spot the flaw in seconds. Can you judge it?</h2>
+      <p>Five scenes from an ordinary office. Click the vulnerability in each — this part will take you about ten seconds, and that's the point.</p>
+    </div>
+    <div class="stage stage--pad stage--live" data-reveal>
+      <div class="fv4-scenes" id="scenes">
+        <div class="card fv4-scene" data-vuln="A propped-open secure door">
+          <h3>The server-room door <span class="found">&#10003; spotted</span></h3>
+          <div class="items">
+            <button class="chip" data-v="0" data-why="Safety equipment, doing its job." type="button">Fire extinguisher on the wall</button>
+            <button class="chip" data-v="1" type="button">Door propped open with a chair</button>
+            <button class="chip" data-v="0" data-why="The camera is a control, not a flaw." type="button">Camera in the ceiling</button>
+          </div>
+          <p class="verdict"></p>
+        </div>
+        <div class="card fv4-scene" data-vuln="A written-down password">
+          <h3>Reception desk <span class="found">&#10003; spotted</span></h3>
+          <div class="items">
+            <button class="chip" data-v="1" type="button">Sticky note under the keyboard</button>
+            <button class="chip" data-v="0" data-why="Public by design — nothing sensitive here." type="button">Company newsletter</button>
+            <button class="chip" data-v="0" data-why="The plant has never breached anyone." type="button">Potted plant</button>
+          </div>
+          <p class="verdict"></p>
+        </div>
+        <div class="card fv4-scene" data-vuln="Sensitive paper in the open">
+          <h3>The printer corner <span class="found">&#10003; spotted</span></h3>
+          <div class="items">
+            <button class="chip" data-v="1" type="button">Customer printouts waiting in the tray</button>
+            <button class="chip" data-v="0" data-why="Toner is a supply-closet problem, not a security one." type="button">Boxes of toner</button>
+            <button class="chip" data-v="0" data-why="Unless the calendar lists passwords, it's fine." type="button">Wall calendar</button>
+          </div>
+          <p class="verdict"></p>
+        </div>
+        <div class="card fv4-scene" data-vuln="A found U S B drive">
+          <h3>The parking lot <span class="found">&#10003; spotted</span></h3>
+          <div class="items">
+            <button class="chip" data-v="1" type="button">U S B drive lying by the door</button>
+            <button class="chip" data-v="0" data-why="A shovel is a shovel. February needs it." type="button">Snow shovel</button>
+            <button class="chip" data-v="0" data-why="The bike rack threatens nobody's data." type="button">Bike rack</button>
+          </div>
+          <p class="verdict"></p>
+        </div>
+        <div class="card fv4-scene" data-vuln="An unlocked, unattended session">
+          <h3>The break room <span class="found">&#10003; spotted</span></h3>
+          <div class="items">
+            <button class="chip" data-v="1" type="button">Laptop open, signed in, owner gone</button>
+            <button class="chip" data-v="0" data-why="The coffee pot is arguably the most SECURE thing in the building — everyone watches it." type="button">Coffee pot</button>
+            <button class="chip" data-v="0" data-why="Overpriced, yes. A breach, no." type="button">Vending machine</button>
+          </div>
+          <p class="verdict"></p>
+        </div>
+      </div>
+      <div class="feedback" id="spotDone" role="status"></div>
+
+      <div class="fv4-judge" id="judge" hidden>
+        <h3 style="font-size:var(--fs-lg)">Now judge: which one causes an actual incident first?</h3>
+        <p class="text-muted" style="font-size:var(--fs-sm);max-width:58ch">Pick the vulnerability your gut says gets exploited first this year, and say how confident you are.</p>
+        <div class="pickrow" id="judgePicks"></div>
+        <div class="confrow">
+          <label for="confSlider" style="font-weight:600;font-size:var(--fs-sm)">Confidence:</label>
+          <input type="range" id="confSlider" min="0" max="100" value="50" aria-label="Your confidence, 0 to 100 percent" />
+          <span class="mono" id="confVal" style="min-width:3.2ch">50%</span>
+          <button class="btn" data-variant="primary" data-size="sm" id="judgeCommit" type="button" disabled>Commit</button>
+        </div>
+        <div class="feedback" id="judgeFeedback" role="status"></div>
+      </div>
+    </div>
+    <div class="playnote" id="noteJudge"><span class="tag">&#8618; the whiteboard</span>Spotting took seconds. The percentage took a guess. <strong>That gap is the entire reason structured planning and real data exist</strong> — the four words, the three questions, the cycle. They're not paperwork; they're the correction for a known bug in human judgment.</div>
+  </div>
+</section>
+
+<section id="recall">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Before you go &middot; the video in one breath</span>
+      <h2>Say each answer out loud. Then check.</h2>
+      <p>Four lines, in the video's own words. If one stalls, that's the section to replay.</p>
+    </div>
+    <ol class="recall" id="recallList" data-reveal>
+      <li>
+        <button type="button"><span class="recall__q">The four whiteboard words, precisely:&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;a <strong>threat</strong> is anything that could damage the system; <strong>exposure</strong> is what's actually at risk; a <strong>vulnerability</strong> is the flaw a threat can exploit — the <em>possibility</em>; <strong>risk</strong> is the <em>probability</em> the threat successfully exploits it. Move the servers out of the basement and the threat still exists — but the risk collapses. Each word points at a different lever.</div>
+      </li>
+      <li>
+        <button type="button"><span class="recall__q">Most breaches are&hellip; and the most dangerous people are&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;<strong>internal — and mostly not malicious</strong>: the forgotten laptop, the propped door, the wrong bin. The most dangerous people are <strong>the ones with the most access</strong> (CEO, CIO, CFO, HR) — their mistakes and compromised accounts cost the most. Remember whose name the attacker borrowed: Tracy Smith, CFO. Not random.</div>
+      </li>
+      <li>
+        <button type="button"><span class="recall__q">Risk is never&hellip; and the three-part cycle is&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;<strong>zero</strong> — the goal is bringing it to a level you accept <em>on purpose, in writing</em>. The cycle: <strong>risk analysis</strong> (likelihood, damage, cost to mitigate), <strong>risk mitigation</strong> (acceptance, limitation, transference — insurance), <strong>controls evaluation</strong> (a control that fails in practice sells you false confidence). Then it runs again.</div>
+      </li>
+      <li>
+        <button type="button"><span class="recall__q">Walk the data path &mdash; and the known bug in human judgment:&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;<strong>every time the data moves, there's exposure</strong> — the offline fortress still leaked through a printer tray, a hallway, and a shared shredder bin, with a single person as the point of failure (hence <strong>separation of duties</strong>). The bug: we're superb at <em>spotting</em> vulnerabilities and genuinely bad at <em>estimating probabilities</em> — structured planning is the correction.</div>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section class="closer" id="debrief">
+  <div class="wrap">
+    <h2>The play-card goes in a frame.</h2>
+    <p>Four videos ago, an attacker drew up a play against a company full of busy, decent people. It died in thirty seconds, on a phone call, because one brand-new accountant had been trained to pause. The consultant's reconstruction goes up on the break-room wall — a reminder that threats are everywhere, risk is never zero, and the best story a security team can ever tell is the breach that never happened.</p>
+    <div class="fv4-frame" data-reveal aria-label="The framed play-card: all four moves defeated">
+      <div class="inner">
+        <div class="eh"><span>The play &middot; final</span><span>framed</span></div>
+        <ol>
+          <li><span class="mv">Move 01</span><span class="nm">The con</span><span class="st">dead &middot; out-of-band call</span></li>
+          <li><span class="mv">Move 02</span><span class="nm">The toolkit</span><span class="st">never fired</span></li>
+          <li><span class="mv">Move 03</span><span class="nm">The walls</span><span class="st">never tested &middot; six deep</span></li>
+          <li><span class="mv">Move 04</span><span class="nm">The getaway</span><span class="st">cancelled</span></li>
+        </ol>
+        <div class="ef">Break-room wall, Fox Valley Outfitters. Next module: we leave the attackers behind and meet a different kind of unsettling — artificial intelligence.</div>
+      </div>
+      <div class="plaque">"The breach that never happened" &middot; est. Friday, 4:45 PM</div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<script src="_system/interactions.js"></script>
+<script>
+(function(){
+  "use strict";
+  IS311.reveal("[data-reveal]");
+
+  var progress = document.getElementById("progress");
+  document.addEventListener("scroll", function(){
+    var h = document.documentElement;
+    progress.style.width = (h.scrollTop / (h.scrollHeight - h.clientHeight) * 100) + "%";
+  }, { passive: true });
+
+  /* ---------------- generic labeled-claim rows ---------------- */
+  function wireClaims(rootId, onAllDone){
+    var claims = document.querySelectorAll("#" + rootId + " .fv4-claim");
+    var done = 0;
+    claims.forEach(function(claim){
+      var answer = claim.getAttribute("data-answer");
+      var why = claim.querySelector(".why");
+      claim.querySelectorAll(".pick .btn").forEach(function(btn){
+        btn.addEventListener("click", function(){
+          if (claim.classList.contains("is-done")) return;
+          if (btn.getAttribute("data-pick") === answer) {
+            btn.setAttribute("data-state", "right");
+            claim.classList.add("is-done");
+            why.textContent = (claim.classList.contains("is-missed") ? "That's it. " : "Right. ") + claim.getAttribute("data-why-wrong");
+            done++;
+            IS311.announce("Correct.");
+            if (done === claims.length && onAllDone) onAllDone();
+          } else {
+            btn.setAttribute("data-state", "wrong");
+            claim.classList.add("is-missed");
+            why.textContent = claim.getAttribute("data-why-wrong") + " Pick again.";
+            IS311.announce("Not quite. " + claim.getAttribute("data-why-wrong"));
+          }
+        });
+      });
+    });
+  }
+
+  /* vocab: two rounds */
+  var vocabRounds = 0;
+  function vocabRoundDone(){
+    vocabRounds++;
+    if (vocabRounds === 2) {
+      var fb = document.getElementById("vocabDone");
+      fb.setAttribute("data-tone", "success");
+      fb.innerHTML = "<span>Eight for eight. Same four words organized a flood and a con — that's why they're on the whiteboard.</span>";
+      fb.classList.add("is-shown");
+      document.getElementById("noteVocab").classList.add("is-shown");
+      IS311.announce("Both scenarios fully labeled.");
+    }
+  }
+  wireClaims("floodMap", vocabRoundDone);
+  wireClaims("fridayMap", vocabRoundDone);
+
+  /* ---------------- suspects ---------------- */
+  var suspectOptions = document.querySelectorAll("#suspectOptions .fv4-option");
+  var suspectFeedback = document.getElementById("suspectFeedback");
+  suspectOptions.forEach(function(opt){
+    opt.addEventListener("click", function(){
+      suspectOptions.forEach(function(o){ o.setAttribute("aria-pressed", o === opt ? "true" : "false"); });
+      var correct = opt.getAttribute("data-correct") === "true";
+      suspectFeedback.setAttribute("data-tone", correct ? "success" : "danger");
+      suspectFeedback.innerHTML = correct
+        ? "<span><strong>Most breaches are internal — and not malicious.</strong> Nobody's betraying the company; somebody's hands were full. That's why a serious plan budgets for honest mistakes, not just villains.</span>"
+        : "<span>" + opt.getAttribute("data-why") + "</span>";
+      suspectFeedback.classList.add("is-shown");
+      if (correct) {
+        document.getElementById("roster").classList.add("is-shown");
+        document.getElementById("noteSuspects").classList.add("is-shown");
+        IS311.announce("Correct: well-meaning insiders cause most breaches.");
+      } else {
+        IS311.announce("Not the volume leader. Try again.");
+      }
+    });
+  });
+
+  /* ---------------- data path ---------------- */
+  wireClaims("pathSteps", function(){
+    var fb = document.getElementById("pathDone");
+    fb.setAttribute("data-tone", "success");
+    fb.innerHTML = "<span>Audit complete: <strong>four of six steps leak.</strong> The technology was never the problem — the people and the process around it introduce exposure at every step. End to end is the only audit that counts.</span>";
+    fb.classList.add("is-shown");
+    document.getElementById("notePath").classList.add("is-shown");
+    IS311.announce("Data path audit complete. Four of six steps exposed.");
+  });
+
+  var disclose = document.getElementById("disclose1");
+  var discloseBtn = disclose.querySelector("button");
+  discloseBtn.addEventListener("click", function(){
+    var open = disclose.classList.toggle("is-open");
+    discloseBtn.setAttribute("aria-expanded", String(open));
+    discloseBtn.querySelector("span:last-child").textContent = open ? "−" : "+";
+  });
+
+  /* ---------------- triage ---------------- */
+  var TRIAGE = {
+    flood: {
+      accept: { ok: false, msg: "The damage is existential and cheap mitigations exist — moving the servers upstairs, insuring what remains. Accepting this one isn't strategy; it's hope. Try again." },
+      limit: { ok: true, msg: "Defensible — move the servers upstairs and the vulnerability itself disappears. (Flood insurance for what remains is also defensible: this is a judgment card, not a lookup.)" },
+      transfer: { ok: true, msg: "Defensible — flood insurance moves the financial hit to someone else. (So is moving the servers upstairs, which kills the vulnerability outright. Judgment card.)" }
+    },
+    phone: {
+      accept: { ok: false, msg: "Phones WILL get left on buses — but you don't have to accept the damage. Encryption and remote wipe turn a lost phone into an annoyance. Try again." },
+      limit: { ok: true, msg: "Right — encryption, remote wipe, and a lock-screen policy shrink this from breach to annoyance. Cheap controls exist; use them." },
+      transfer: { ok: false, msg: "Insurance replaces the phone. It cannot un-read the customer email on it — the data risk stays yours. Reduce it instead. Try again." }
+    },
+    zeroday: {
+      accept: { ok: true, msg: "Right — you can't patch a hole nobody has found. You keep patching the known ones, and what's left is the risk you knowingly accept. Risk is never zero; this is what that sentence means in practice." },
+      limit: { ok: false, msg: "You can't act on a flaw nobody has found — limitation handles KNOWN holes. The leftover unknown is exactly the risk you accept. Try again." },
+      transfer: { ok: false, msg: "No policy patches the unknown. Insurance may soften the aftermath, but day to day this is the textbook residual risk you accept. Try again." }
+    },
+    ransom: {
+      accept: { ok: false, msg: "With backups this cheap and the downside this big, accepting ransomware exposure is the one indefensible pick on this card. Try again." },
+      limit: { ok: true, msg: "Defensible — nightly backups turn the kidnapper into an inconvenience: restore and refuse. (Cyber insurance for the downtime cost is also defensible. Judgment card.)" },
+      transfer: { ok: true, msg: "Defensible — cyber insurance absorbs the downtime cost. (But only the backup gets your data back; most real plans do both. Judgment card.)" }
+    },
+    con: {
+      accept: { ok: false, msg: "You watched this one almost happen on Friday. A control that costs a training session beats accepting a six-figure wire risk. Try again." },
+      limit: { ok: true, msg: "Right — training plus a verify-out-of-band policy is exactly the control that already worked once at Fox Valley." },
+      transfer: { ok: false, msg: "Crime insurance exists, but it pays after the money is gone — and claims get contested. The cheap, proven control is training. Try again." }
+    },
+    tornado: {
+      accept: { ok: false, msg: "An insurable, building-flattening loss is the classic transference case. Accepting it is betting the company on weather. Try again." },
+      limit: { ok: false, msg: "You can bolt down the racks, but you can't lower a tornado's probability. When you can't touch likelihood, move the financial consequence instead. Try again." },
+      transfer: { ok: true, msg: "Right — you can't train away a tornado. You move the financial risk to another entity: that is precisely what insurance is." }
+    }
+  };
+  var triageDone = {};
+  document.querySelectorAll(".fv4-risk").forEach(function(card){
+    var key = card.getAttribute("data-risk");
+    var fb = card.querySelector(".feedback");
+    card.querySelectorAll(".acts .btn").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        var pick = btn.getAttribute("data-pick");
+        var r = TRIAGE[key][pick];
+        card.querySelectorAll(".acts .btn").forEach(function(b){ if (b.getAttribute("data-state") !== "right") b.removeAttribute("data-state"); });
+        btn.setAttribute("data-state", r.ok ? "right" : "wrong");
+        fb.setAttribute("data-tone", r.ok ? "success" : "danger");
+        fb.innerHTML = "<span>" + r.msg + "</span>";
+        fb.classList.add("is-shown");
+        IS311.announce(r.msg);
+        if (r.ok) {
+          triageDone[key] = true;
+          if (Object.keys(triageDone).length === 6) document.getElementById("noteTriage").classList.add("is-shown");
+        }
+      });
+    });
+  });
+
+  /* ---------------- calibrate: spot, then judge ---------------- */
+  var scenes = document.querySelectorAll("#scenes .fv4-scene");
+  var spotted = 0, firstClickHits = 0;
+  var spotDone = document.getElementById("spotDone");
+  scenes.forEach(function(scene){
+    var missed = false;
+    scene.querySelectorAll(".items .chip").forEach(function(chip){
+      chip.addEventListener("click", function(){
+        if (scene.classList.contains("is-found")) return;
+        if (chip.getAttribute("data-v") === "1") {
+          chip.setAttribute("data-state", "right");
+          scene.classList.add("is-found");
+          scene.querySelector(".verdict").textContent = "Vulnerability: " + scene.getAttribute("data-vuln") + ".";
+          if (!missed) firstClickHits++;
+          spotted++;
+          IS311.announce("Spotted: " + scene.getAttribute("data-vuln") + ".");
+          if (spotted === scenes.length) {
+            spotDone.setAttribute("data-tone", "success");
+            spotDone.innerHTML = "<span>Five for five" + (firstClickHits === 5 ? " — every one on the first click" : " (" + firstClickHits + " on the first click)") + ", and it took you seconds. <strong>Humans are superb at spotting.</strong> Now for the other half of the question…</span>";
+            spotDone.classList.add("is-shown");
+            var judge = document.getElementById("judge");
+            judge.hidden = false;
+            buildJudge();
+            IS311.announce("All five vulnerabilities spotted. Now judge which gets exploited first.");
+          }
+        } else {
+          chip.setAttribute("data-state", "wrong");
+          missed = true;
+          scene.querySelector(".verdict").textContent = chip.getAttribute("data-why");
+          IS311.announce(chip.getAttribute("data-why"));
+        }
+      });
+    });
+  });
+
+  var judgePick = null;
+  function buildJudge(){
+    var row = document.getElementById("judgePicks");
+    if (row.children.length) return;
+    scenes.forEach(function(scene){
+      var b = document.createElement("button");
+      b.className = "chip"; b.type = "button";
+      b.textContent = scene.getAttribute("data-vuln");
+      b.setAttribute("aria-pressed", "false");
+      b.addEventListener("click", function(){
+        row.querySelectorAll(".chip").forEach(function(c){ c.setAttribute("aria-pressed", c === b ? "true" : "false"); });
+        judgePick = b.textContent;
+        document.getElementById("judgeCommit").disabled = false;
+      });
+      row.appendChild(b);
+    });
+  }
+  var confSlider = document.getElementById("confSlider");
+  var confVal = document.getElementById("confVal");
+  confSlider.addEventListener("input", function(){ confVal.textContent = confSlider.value + "%"; });
+  document.getElementById("judgeCommit").addEventListener("click", function(){
+    if (!judgePick) return;
+    this.disabled = true;
+    confSlider.disabled = true;
+    var fb = document.getElementById("judgeFeedback");
+    fb.setAttribute("data-tone", "info");
+    fb.innerHTML = "<span>You picked <strong>" + judgePick.toLowerCase() + "</strong> at " + confSlider.value + "% confidence. Here's the answer key: <strong>there isn't one.</strong> Spotting those five flaws took you seconds; the percentage you just committed to, your gut invented on the spot — no incident data, no base rates, pure vividness. That's not an insult. It's the design flaw this whole module ends on: humans spot problems brilliantly and judge probabilities badly. Closing that gap is what risk analysis, the three questions, and the cycle are for.</span>";
+    fb.classList.add("is-shown");
+    var badge = document.getElementById("moveBadge");
+    badge.textContent = "Play-card · framed";
+    badge.setAttribute("data-tone", "success");
+    IS311.pulseOnce(badge);
+    document.getElementById("noteJudge").classList.add("is-shown");
+    IS311.announce("There is no answer key — that is the point. Humans spot well and judge probability badly.");
+  });
+
+  /* ---------------- Recall: the video in one breath ---------------- */
+  IS311.recall(document.getElementById("recallList"));
+})();
+</script>
+<!-- IS311_TUTOR_START -->
+<style>
+  .ist311-fab{position:fixed;right:24px;bottom:24px;z-index:2147482000;display:inline-flex;align-items:center;gap:10px;
+    padding:12px 18px 12px 15px;border:0;cursor:pointer;border-radius:var(--radius-full,999px);
+    font-family:var(--font-display,system-ui);font-weight:700;font-size:15px;color:hsl(var(--ink,240 6% 10%));
+    background:linear-gradient(135deg,hsl(var(--gold,48 100% 51%)),hsl(var(--gold-deep,44 100% 44%)));
+    box-shadow:var(--shadow-lg,0 16px 40px -12px rgba(20,20,24,.22));
+    transition:transform var(--dur-fast,200ms) var(--ease-out,ease),box-shadow var(--dur-fast,200ms) var(--ease-out,ease)}
+  .ist311-fab:hover{transform:translateY(-2px);box-shadow:var(--shadow-lg),var(--shadow-gold,0 8px 24px -8px rgba(196,158,0,.45))}
+  .ist311-fab:focus-visible{outline:3px solid var(--ring,rgba(196,158,0,.55));outline-offset:3px}
+  .ist311-fab svg{width:22px;height:22px;display:block}
+  .ist311-fab .ist311-dot{width:9px;height:9px;border-radius:50%;background:hsl(var(--ink,240 6% 10%));animation:ist311pulse 2.6s infinite}
+  @keyframes ist311pulse{0%{box-shadow:0 0 0 0 hsl(var(--ink,240 6% 10%) / .45)}70%{box-shadow:0 0 0 10px transparent}100%{box-shadow:0 0 0 0 transparent}}
+  .ist311-scrim{position:fixed;inset:0;z-index:2147482050;background:hsl(var(--ink,240 6% 10%) / .34);
+    -webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity var(--dur-base,320ms)}
+  .ist311-panel{position:fixed;right:0;top:0;height:100dvh;height:100vh;width:min(440px,100vw);z-index:2147482100;
+    display:flex;flex-direction:column;transform:translateX(104%);transition:transform var(--dur-slow,520ms) var(--ease-out,ease);
+    background:hsl(var(--bone,42 45% 97%) / .88);-webkit-backdrop-filter:blur(22px) saturate(1.4);backdrop-filter:blur(22px) saturate(1.4);
+    border-left:1px solid var(--border,rgba(20,20,24,.12));box-shadow:-24px 0 60px hsl(var(--ink,240 6% 10%) / .28)}
+  .ist311-panel[hidden],.ist311-scrim[hidden]{display:none}
+  .ist311-open .ist311-panel{transform:translateX(0)}
+  .ist311-open .ist311-scrim{opacity:1;pointer-events:auto}
+  .ist311-head{display:flex;align-items:center;gap:12px;padding:15px 15px 13px;border-bottom:1px solid var(--border,rgba(20,20,24,.12));
+    font-family:var(--font-display,system-ui)}
+  .ist311-ring{width:34px;height:34px;flex:0 0 auto;border-radius:50%;border:3px solid hsl(var(--gold,48 100% 51%));display:grid;place-items:center;
+    font-weight:800;font-size:11px;color:hsl(var(--ink,240 6% 10%));background:var(--surface-2,rgba(255,255,255,.86))}
+  .ist311-title{font-weight:800;font-size:15px;color:hsl(var(--ink,240 6% 10%));line-height:1.15}
+  .ist311-sub{font-size:11.5px;color:var(--muted-foreground,#5A5A62);font-family:var(--font-mono,monospace);letter-spacing:.01em;margin-top:1px}
+  .ist311-x{margin-left:auto;width:34px;height:34px;border:0;border-radius:var(--radius-sm,8px);cursor:pointer;background:hsl(var(--ink,240 6% 10%) / .06);
+    color:hsl(var(--ink,240 6% 10%));font-size:21px;line-height:1;display:grid;place-items:center;transition:background var(--dur-instant,120ms)}
+  .ist311-x:hover{background:hsl(var(--ink,240 6% 10%) / .13)}
+  .ist311-x:focus-visible{outline:3px solid var(--ring,rgba(196,158,0,.55));outline-offset:2px}
+  .ist311-body{flex:1;min-height:0;position:relative;background:#fff}
+  .ist311-body iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+  .ist311-load{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;
+    color:var(--muted-foreground,#5A5A62);font-family:var(--font-mono,monospace);font-size:13px}
+  @media (prefers-reduced-motion:reduce){.ist311-fab,.ist311-panel,.ist311-scrim{transition:none}.ist311-fab .ist311-dot{animation:none}}
+</style>
+<button class="ist311-fab" type="button" id="ist311-fab" aria-haspopup="dialog" aria-expanded="false" aria-controls="ist311-panel">
+  <span class="ist311-dot" aria-hidden="true"></span>
+  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4.2 5.6A2.4 2.4 0 0 1 6.6 3.2h10.8A2.4 2.4 0 0 1 19.8 5.6v6.6a2.4 2.4 0 0 1-2.4 2.4H10l-4.1 3.3a.55.55 0 0 1-.9-.43V14.6a2.4 2.4 0 0 1-.6-1.6z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="9" cy="9" r="1" fill="currentColor"/><circle cx="12.4" cy="9" r="1" fill="currentColor"/><circle cx="15.8" cy="9" r="1" fill="currentColor"/></svg>
+  Ask the AI Tutor
+</button>
+<div class="ist311-scrim" id="ist311-scrim" hidden></div>
+<aside class="ist311-panel" id="ist311-panel" role="dialog" aria-modal="true" aria-label="IS 311 AI Tutor" hidden>
+  <div class="ist311-head">
+    <span class="ist311-ring" aria-hidden="true">311</span>
+    <div>
+      <div class="ist311-title">IS 311 AI Tutor</div>
+      <div class="ist311-sub">Module 11 &middot; ask about this lesson</div>
+    </div>
+    <button class="ist311-x" type="button" id="ist311-close" aria-label="Close AI Tutor">&times;</button>
+  </div>
+  <div class="ist311-body">
+    <div class="ist311-load" id="ist311-load">Loading the tutor&hellip;</div>
+    <iframe id="ist311-frame" title="IS 311 AI Tutor" data-src="https://www.playlab.ai/embedded/cmt33u8fa1jz7m50x1e9ayc7e" allow="clipboard-write" loading="lazy"></iframe>
+  </div>
+</aside>
+<script>
+(function(){
+  // b-roll capture guard: the capture fitter loads pages with ?cap=N and only
+  // hides sections inside <main>; a fixed pill would land in every frame.
+  if (new URLSearchParams(location.search).has('cap')) {
+    ['ist311-fab','ist311-panel','ist311-scrim'].forEach(function(id){
+      var n=document.getElementById(id); if(n&&n.parentNode){n.parentNode.removeChild(n);}
+    });
+    return;
+  }
+  var root=document.documentElement,
+      fab=document.getElementById('ist311-fab'),
+      panel=document.getElementById('ist311-panel'),
+      scrim=document.getElementById('ist311-scrim'),
+      closeBtn=document.getElementById('ist311-close'),
+      frame=document.getElementById('ist311-frame'),
+      load=document.getElementById('ist311-load'),
+      lastFocus=null, loaded=false;
+  function openPanel(){
+    if(!loaded){ loaded=true; frame.src=frame.getAttribute('data-src');
+      frame.addEventListener('load',function(){ load.style.display='none'; }); }
+    lastFocus=document.activeElement;
+    panel.hidden=false; scrim.hidden=false;
+    requestAnimationFrame(function(){ root.classList.add('ist311-open'); });
+    fab.setAttribute('aria-expanded','true');
+    closeBtn.focus();
+    document.addEventListener('keydown',onKey);
+  }
+  function closePanel(){
+    root.classList.remove('ist311-open');
+    fab.setAttribute('aria-expanded','false');
+    document.removeEventListener('keydown',onKey);
+    setTimeout(function(){ panel.hidden=true; scrim.hidden=true; },400);
+    if(lastFocus&&lastFocus.focus){lastFocus.focus();}else{fab.focus();}
+  }
+  function onKey(e){ if(e.key==='Escape'||e.key==='Esc'){ closePanel(); } }
+  fab.addEventListener('click',openPanel);
+  closeBtn.addEventListener('click',closePanel);
+  scrim.addEventListener('click',closePanel);
+})();
+</script>
+<!-- IS311_TUTOR_END -->
+</body>
+</html>

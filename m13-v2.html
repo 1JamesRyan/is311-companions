@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>IS 311 · Module 13 · Video 2 — Making Ethical Business Decisions</title>
+<meta name="description" content="Interactive companion to UW Oshkosh IS 311 Module 13, Video 2: x-ray three framings of the same case, run a real brainstorm under the rules, drive three candidate solutions through the four ethical tests, and tell responsibility, accountability, and liability apart." />
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="_system/theme.css" />
+<link rel="stylesheet" href="_system/components.css" />
+
+<style>
+/* Page-specific styling — deliberation-room, session two. Namespaced dr- / fx- / bb- / gt- */
+
+.hero { padding: clamp(96px, 14vh, 150px) 0 clamp(50px, 7vh, 80px); }
+.hero h1 { font-size: var(--fs-4xl); line-height: .98; max-width: 15ch; margin: .6rem 0 1rem; }
+.hero p.lede { font-size: var(--fs-lg); color: var(--muted-foreground); max-width: 50ch; margin-bottom: var(--sp-6); }
+.dr-solvers { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-3); }
+@media (max-width: 860px) { .dr-solvers { grid-template-columns: 1fr; } }
+.dr-solver { padding: var(--sp-4) var(--sp-5); }
+.dr-solver .role { font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .12em; text-transform: uppercase; color: var(--primary-deep); display: block; margin-bottom: 6px; }
+.dr-solver p { font-size: var(--fs-sm); color: var(--muted-foreground); font-style: italic; }
+
+.dr-note { border-left: 3px solid hsl(var(--ink) / .55); background: hsl(var(--ink) / .04); padding: var(--sp-3) var(--sp-4); border-radius: 0 var(--radius) var(--radius) 0; font-size: var(--fs-sm); color: var(--muted-foreground); opacity: 0; max-height: 0; overflow: hidden; margin-top: 0; transition: opacity var(--dur-base), max-height var(--dur-base) var(--ease-out), margin-top var(--dur-base); }
+.dr-note.is-shown { opacity: 1; max-height: 220px; margin-top: var(--sp-5); }
+.dr-note .dr-note__tag { display: block; font-family: var(--font-mono); font-size: .62rem; letter-spacing: .14em; text-transform: uppercase; color: var(--primary-deep); margin-bottom: 4px; }
+.dr-motion { border-left: 3px solid var(--primary-deep); background: hsl(var(--gold) / .07); padding: var(--sp-4) var(--sp-5); border-radius: 0 var(--radius) var(--radius) 0; }
+.dr-motion__tag { display: block; font-family: var(--font-mono); font-size: .64rem; letter-spacing: .14em; text-transform: uppercase; color: var(--primary-deep); margin-bottom: 4px; }
+.dr-motion p { font-size: var(--fs-lg); font-weight: 600; letter-spacing: -.01em; }
+
+/* ---- Framing x-ray ---- */
+.fx-doc { padding: clamp(20px, 3vw, 32px); font-size: var(--fs-lg); line-height: 1.8; max-width: 62ch; }
+.fx-doc .fx-byline { font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .12em; text-transform: uppercase; color: var(--muted-foreground); display: block; margin-bottom: var(--sp-3); }
+.fx-tok { font: inherit; color: inherit; background: none; border: none; padding: 0 2px; cursor: pointer; border-bottom: 2px dotted hsl(var(--ink) / .35); border-radius: 3px; transition: background var(--dur-fast), border-color var(--dur-fast); }
+.fx-tok:hover { background: hsl(var(--gold) / .12); }
+.fx-tok[data-found="true"] { background: hsl(var(--gold) / .22); border-bottom-color: var(--primary-deep); font-weight: 600; }
+.fx-tok[data-cleared="true"] { border-bottom-color: transparent; color: var(--muted-foreground); }
+.fx-foot { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-4); margin-top: var(--sp-4); flex-wrap: wrap; }
+.dr-score { font-family: var(--font-mono); font-size: var(--fs-xs); letter-spacing: .08em; text-transform: uppercase; color: var(--muted-foreground); }
+.dr-score b { color: var(--primary-deep); }
+
+/* ---- The machine (S D L C map) ---- */
+.mc-rail { display: grid; grid-template-columns: 150px 1fr 1fr; gap: 1px; background: var(--border); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; }
+.mc-cell { background: var(--surface-1-solid); padding: var(--sp-3) var(--sp-4); font-size: var(--fs-sm); }
+.mc-cell.head { font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .12em; text-transform: uppercase; color: var(--muted-foreground); }
+.mc-cell .step { font-family: var(--font-mono); font-size: var(--fs-2xs); color: var(--primary-deep); display: block; }
+.mc-cell strong { font-size: var(--fs-sm); }
+.mc-cell.eth { background: hsl(var(--gold) / .06); }
+@media (max-width: 720px) { .mc-rail { grid-template-columns: 90px 1fr 1fr; } }
+
+/* ---- Brainstorm board ---- */
+.bb-rules { display: flex; gap: var(--sp-2); flex-wrap: wrap; margin-bottom: var(--sp-4); }
+.bb-controls { display: flex; gap: var(--sp-3); align-items: center; flex-wrap: wrap; margin-bottom: var(--sp-4); }
+.bb-phase { font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .12em; text-transform: uppercase; color: var(--primary-deep); }
+.bb-board { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--sp-3); min-height: 120px; }
+@media (max-width: 780px) { .bb-board { grid-template-columns: 1fr; } }
+.bb-card { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-1-solid); padding: var(--sp-3) var(--sp-4); display: none; }
+.bb-card.is-dealt { display: block; }
+.bb-card p { font-weight: 600; font-size: var(--fs-sm); }
+.bb-card .blurt { font-family: var(--font-mono); font-size: .62rem; letter-spacing: .12em; text-transform: uppercase; color: var(--danger-fg); }
+.bb-card .bb-actions { display: none; gap: var(--sp-2); margin-top: var(--sp-3); }
+.bb-card .bb-why { display: none; font-size: var(--fs-xs); color: var(--danger-fg); margin-top: var(--sp-2); }
+.bb-card .bb-why.is-on { display: block; }
+.bb-card .bb-stamp { display: none; font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .14em; text-transform: uppercase; font-weight: 600; margin-top: var(--sp-3); }
+.bb-refining .bb-card .bb-actions { display: flex; }
+.bb-card.is-resolved .bb-actions { display: none; }
+.bb-card.is-resolved .bb-stamp { display: inline-block; }
+.bb-card[data-fate="toss"].is-resolved { opacity: .45; }
+.bb-card[data-fate="toss"].is-resolved p { text-decoration: line-through; }
+.bb-card[data-fate="toss"].is-resolved .bb-stamp { color: var(--danger-fg); }
+.bb-card[data-fate="keep"].is-resolved { border-color: var(--success-bd); background: var(--success-bg); }
+.bb-card[data-fate="keep"].is-resolved .bb-stamp { color: var(--success-fg); }
+.bb-card[data-fate="merge"].is-resolved { border-style: dashed; }
+.bb-card[data-fate="merge"].is-resolved .bb-stamp { color: var(--primary-deep); }
+.bb-survivors { margin-top: var(--sp-5); display: none; }
+.bb-survivors.is-on { display: block; }
+.bb-survivors .cluster { margin-top: var(--sp-2); }
+
+/* ---- Gauntlet ---- */
+.gt-pick { display: flex; gap: var(--sp-2); flex-wrap: wrap; margin-bottom: var(--sp-4); }
+.gt-pick .btn[aria-pressed="true"] { background: var(--primary); border-color: hsl(var(--gold-deep)); }
+.gt-row { display: grid; grid-template-columns: 200px auto 1fr; gap: var(--sp-4); align-items: start; padding: var(--sp-3) 0; border-bottom: 1px solid var(--border-soft); }
+.gt-row:last-of-type { border-bottom: none; }
+@media (max-width: 820px) { .gt-row { grid-template-columns: 1fr; gap: var(--sp-2); } }
+.gt-test { font-weight: 700; font-size: var(--fs-sm); }
+.gt-test span { display: block; font-weight: 400; font-family: var(--font-mono); font-size: .64rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted-foreground); margin-top: 2px; }
+.gt-guess { display: flex; gap: var(--sp-2); }
+.gt-guess .btn[aria-pressed="true"] { background: var(--primary); border-color: hsl(var(--gold-deep)); }
+.gt-verdict { font-size: var(--fs-sm); color: var(--muted-foreground); display: none; }
+.gt-row.is-revealed .gt-verdict { display: block; }
+.gt-verdict .stamp { font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .12em; text-transform: uppercase; font-weight: 600; margin-right: 6px; }
+.gt-verdict .stamp[data-v="pass"] { color: var(--success-fg); }
+.gt-verdict .stamp[data-v="fail"] { color: var(--danger-fg); }
+.gt-meter { display: flex; align-items: center; gap: var(--sp-4); margin-top: var(--sp-5); flex-wrap: wrap; }
+.gt-meter .bar { flex: 1; min-width: 160px; }
+.gt-scoreboard { display: flex; gap: var(--sp-2); flex-wrap: wrap; margin-top: var(--sp-4); }
+
+/* ---- R-A-L ---- */
+.ral-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-4); }
+@media (max-width: 900px) { .ral-grid { grid-template-columns: 1fr; } }
+.ral-card { padding: var(--sp-5); display: flex; flex-direction: column; gap: var(--sp-3); }
+.ral-card p.q { font-weight: 600; font-size: var(--fs-sm); min-height: 4.2em; }
+.ral-card .opts { display: flex; flex-direction: column; gap: var(--sp-2); }
+.ral-card .opts .btn { justify-content: flex-start; }
+.ral-card .opts .btn[data-state="right"] { background: var(--success-bg); border-color: var(--success-bd); color: var(--success-fg); }
+.ral-card .opts .btn[data-state="wrong"] { background: var(--danger-bg); border-color: var(--danger-bd); color: var(--danger-fg); }
+.ral-card .ral-why { font-size: var(--fs-xs); color: var(--muted-foreground); border-top: 1px dashed var(--border); padding-top: var(--sp-2); min-height: 3em; }
+
+.closer { text-align: center; padding: clamp(50px, 8vh, 90px) 0 clamp(80px, 10vh, 120px); }
+.closer h2 { font-size: var(--fs-3xl); max-width: 22ch; margin: 0 auto var(--sp-4); }
+.closer p { color: var(--muted-foreground); max-width: 52ch; margin: 0 auto; }
+.closer .dr-motion { text-align: left; max-width: 640px; margin: var(--sp-6) auto 0; }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="site-header__inner">
+    <a class="brand" href="#top"><span class="brand-ring" aria-hidden="true"></span>IS 311 <span class="brand-label">&middot; UW Oshkosh</span></a>
+    <div class="cluster">
+      <span class="badge">Module 13 &middot; Video 2 of 3</span>
+      <span class="badge" data-tone="danger" id="sessionBadge">Session two &middot; no machine yet</span>
+    </div>
+  </div>
+  <div class="header-progress" id="progress"></div>
+</header>
+
+<main id="top">
+
+<section class="hero">
+  <div class="wrap">
+    <span class="kicker">The Deliberation Room &middot; Session Two</span>
+    <h1>Same facts. Three different problems.</h1>
+    <p class="lede">Three committee members walked in having already solved the mailer case — each with a different case. Ethics isn't debate club, and facts alone won't save you. What saves you is a machine.</p>
+    <div class="dr-solvers" data-reveal>
+      <div class="dr-solver card"><span class="role">The salesperson</span><p>"Best campaign we've ever built is sitting on a dock. The problem is the revenue we lose while we stall."</p></div>
+      <div class="dr-solver card"><span class="role">The V P</span><p>"The problem is a headline: local retailer predicts teen pregnancies. Everything else is noise."</p></div>
+      <div class="dr-solver card"><span class="role">The union leader</span><p>"A company that mines its customers this way will mine its employees next. That's the problem."</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="framing">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Step one's hidden enemy</span>
+      <h2>The case reached you pre-framed. X-ray it.</h2>
+      <p>The same facts, written three ways. Click the words doing persuasion work — the phrases that would change if a hostile author rewrote the document. There are two framing moves hiding in each version.</p>
+    </div>
+    <div class="stage stage--pad" data-reveal id="fxRoot">
+      <div class="tablist" role="tablist" aria-label="Three versions of the case">
+        <button class="tab" role="tab" id="fxTab0" aria-controls="fxPanel0" aria-selected="true">Sales memo</button>
+        <button class="tab" role="tab" id="fxTab1" aria-controls="fxPanel1" aria-selected="false">Union flyer</button>
+        <button class="tab" role="tab" id="fxTab2" aria-controls="fxPanel2" aria-selected="false">News teaser</button>
+      </div>
+      <div class="tabpanel" role="tabpanel" id="fxPanel0" aria-labelledby="fxTab0">
+        <div class="fx-doc card--solid card" style="margin-top: var(--sp-4)">
+          <span class="fx-byline">Internal memo &middot; from: sales</span>
+          Our best-performing campaign ever is sitting on a loading dock.
+          <button class="fx-tok" data-move="1" data-why="Framing move: manufactured urgency plus loss language. Nothing new happens each week — but 'costs six figures' turns caution itself into the villain.">Every week we wait costs the company six figures.</button>
+          These are
+          <button class="fx-tok" data-why="Checkable and true — the discounts are real. A fact can serve a frame, but this one would survive a hostile rewrite untouched.">real discounts</button>
+          on products
+          <button class="fx-tok" data-move="1" data-why="Framing move: relationship language. 'Most loyal members' recasts the surveillance targets as friends we'd be helping — loyalty they expressed by buying groceries.">our most loyal members</button>
+          are about to need.
+          <button class="fx-tok" data-why="An open recommendation, stated as one. Spin hides; this announces itself.">Recommend immediate release.</button>
+        </div>
+      </div>
+      <div class="tabpanel" role="tabpanel" id="fxPanel1" aria-labelledby="fxTab1" hidden>
+        <div class="fx-doc card--solid card" style="margin-top: var(--sp-4)">
+          <span class="fx-byline">Flyer &middot; from: the union local</span>
+          <button class="fx-tok" data-why="A loaded verb, but it describes something that did happen — the app does mine purchase data. The leap comes one sentence later.">First they mined the shoppers.</button>
+          <button class="fx-tok" data-move="1" data-why="Framing move: a slippery-slope prediction stated as settled fact. No evidence connects the coupon program to employee monitoring — the sentence just welds them together.">Workers are next.</button>
+          Today it's a coupon; tomorrow it's
+          <button class="fx-tok" data-why="Vivid, but honestly flagged as 'tomorrow' — a prediction presented as a prediction. The move that smuggles it in is the sentence before.">your badge swipes, your breaks, your health claims.</button>
+          <button class="fx-tok" data-move="1" data-why="Framing move: the machine metaphor. A machine can't be reasoned with, only stopped — so the frame quietly deletes every option except shutdown.">Stop the machine</button>
+          before it turns around.
+        </div>
+      </div>
+      <div class="tabpanel" role="tabpanel" id="fxPanel2" aria-labelledby="fxTab2" hidden>
+        <div class="fx-doc card--solid card" style="margin-top: var(--sp-4)">
+          <span class="fx-byline">Promo script &middot; from: a T V newsroom</span>
+          <button class="fx-tok" data-why="Blunt, but accurate — the model really does predict pregnancy. The teaser's spin lives in the comparisons wrapped around this fact.">A Fox Valley retailer knows you're pregnant</button>
+          <button class="fx-tok" data-move="1" data-why="Framing move: of every comparison available, the teaser picks the most intimate one possible — your own family — to maximize the sense of violation.">before your family does.</button>
+          <button class="fx-tok" data-move="1" data-why="Framing move: an open-ended question with no answer attached. The viewer's imagination fills the blank with something worse than any fact the newsroom has.">What else does your loyalty app know?</button>
+          The story tonight at ten.
+        </div>
+      </div>
+      <div class="feedback" id="fxFeedback" role="status"></div>
+      <div class="fx-foot">
+        <span class="dr-score" id="fxScore">Framing moves found: <b>0</b> of 6</span>
+        <span class="text-subtle mono" style="font-size: var(--fs-2xs)">Tip: read all three tabs</span>
+      </div>
+      <div class="dr-note" id="note-fx"><span class="dr-note__tag">&#8618; entered into the minutes</span>Six moves, three authors, one set of facts. None of these documents lies — that's what makes framing dangerous. The de-escalator is <em>many frames</em>: re-describe the problem as the customer, the neighbor, and the C E O would, before you accept anyone's version of what the problem is.</div>
+    </div>
+  </div>
+</section>
+
+<section id="machine">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">The blueprint &middot; echo of module five</span>
+      <h2>You already own this machine. It's the S D L C.</h2>
+      <p>Ethical decision-making runs the same five steps you learned for building software — same skeleton, different cargo. The fights just concentrate in step one.</p>
+    </div>
+    <div class="mc-rail" data-reveal>
+      <div class="mc-cell head">Step</div><div class="mc-cell head">In software (module 4)</div><div class="mc-cell head eth">In ethics (this room)</div>
+      <div class="mc-cell"><span class="step">01</span><strong>Analysis</strong></div><div class="mc-cell">Specify requirements and expectations</div><div class="mc-cell eth">Write the problem statement — pin down the actual issue</div>
+      <div class="mc-cell"><span class="step">02</span><strong>Solution generation</strong></div><div class="mc-cell">Logical design; identify alternatives</div><div class="mc-cell eth">Brainstorm every plausible answer to the dilemma</div>
+      <div class="mc-cell"><span class="step">03</span><strong>Decision analysis</strong></div><div class="mc-cell">Pick the candidate that best fits requirements</div><div class="mc-cell eth">Solution testing — evaluate each alternative, choose</div>
+      <div class="mc-cell"><span class="step">04</span><strong>Implement</strong></div><div class="mc-cell">Build and deploy the chosen design</div><div class="mc-cell eth">Carry out the chosen decision</div>
+      <div class="mc-cell"><span class="step">05</span><strong>Evaluate</strong></div><div class="mc-cell">Did the solution meet the project's needs?</div><div class="mc-cell eth">Did the decision return the results we expected?</div>
+    </div>
+  </div>
+</section>
+
+<section id="board">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Step two &middot; solution generation</span>
+      <h2>Run the brainstorm. The rules are physical here.</h2>
+      <p>Deal the room's ideas one at a time. Notice the critique button — it's locked until the brainstorm ends, because that's the rule. Then refine: toss, merge, keep.</p>
+    </div>
+    <div class="stage stage--pad stage--live" data-reveal id="bbRoot">
+      <div class="bb-rules" aria-label="Brainstorming rules">
+        <span class="badge" data-tone="primary">non-polarized</span>
+        <span class="badge" data-tone="primary">respect &amp; trust</span>
+        <span class="badge" data-tone="primary">suspend critique</span>
+        <span class="badge" data-tone="primary">non-obvious welcome</span>
+      </div>
+      <div class="bb-controls">
+        <span class="bb-phase" id="bbPhase">Phase: brainstorm</span>
+        <button class="btn" data-variant="primary" id="bbDeal">Hear the next idea &rarr;</button>
+        <button class="btn" data-variant="outline" id="bbCritique" disabled aria-disabled="true">Critique (locked during brainstorm)</button>
+        <button class="btn" id="bbEnd" hidden>End brainstorm &rarr; refine</button>
+      </div>
+      <div class="bb-board" id="bbBoard">
+        <div class="bb-card" data-fate="keep" data-toss="You might hate it, but it's neither illegal nor a joke — serious proposals survive refinement and die (or live) in testing." data-merge="Nothing on the board overlaps with it. It stands alone as the do-it option.">
+          <p>Send the mailer as designed.</p>
+          <div class="bb-actions"><button class="btn" data-size="sm" data-act="toss">Toss</button><button class="btn" data-size="sm" data-act="merge">Merge</button><button class="btn" data-size="sm" data-act="keep">Keep</button></div>
+          <div class="bb-why" role="status"></div><span class="bb-stamp"></span>
+        </div>
+        <div class="bb-card" data-fate="keep" data-toss="Drastic isn't unethical or illegal. It stays on the board — the four tests will have opinions about it." data-merge="It overlaps with nothing — it's the opposite pole of the board.">
+          <p>Kill the prediction program entirely.</p>
+          <div class="bb-actions"><button class="btn" data-size="sm" data-act="toss">Toss</button><button class="btn" data-size="sm" data-act="merge">Merge</button><button class="btn" data-size="sm" data-act="keep">Keep</button></div>
+          <div class="bb-why" role="status"></div><span class="bb-stamp"></span>
+        </div>
+        <div class="bb-card" data-fate="toss" data-keep="Nobody meant it — it was a blurt. The rules put it on the board; refinement is where it comes off." data-merge="Merge it with what? There's no serious idea inside it to combine.">
+          <p>Well, why don't we just get rid of all the customers?</p><span class="blurt">blurted, 4:12 p m</span>
+          <div class="bb-actions"><button class="btn" data-size="sm" data-act="toss">Toss</button><button class="btn" data-size="sm" data-act="merge">Merge</button><button class="btn" data-size="sm" data-act="keep">Keep</button></div>
+          <div class="bb-why" role="status"></div><span class="bb-stamp"></span>
+        </div>
+        <div class="bb-card" data-fate="keep" data-toss="It's legal, serious, and ethical on its face. Tossing it here is critique in the wrong phase — and the wrong verdict." data-merge="It's the stronger, more specific idea — the overlapping card below should merge INTO this one.">
+          <p>Send offers only to customers who explicitly opt in.</p>
+          <div class="bb-actions"><button class="btn" data-size="sm" data-act="toss">Toss</button><button class="btn" data-size="sm" data-act="merge">Merge</button><button class="btn" data-size="sm" data-act="keep">Keep</button></div>
+          <div class="bb-why" role="status"></div><span class="bb-stamp"></span>
+        </div>
+        <div class="bb-card" data-fate="merge" data-keep="Look one card up — this overlaps hard with opt-in offers. Two ideas that similar combine into one stronger candidate: A-and-B beats A-or-B." data-toss="It's not unethical or illegal, just overlapping. Overlap gets merged, not tossed.">
+          <p>Replace targeting with a general wellness catalog anyone can request.</p>
+          <div class="bb-actions"><button class="btn" data-size="sm" data-act="toss">Toss</button><button class="btn" data-size="sm" data-act="merge">Merge</button><button class="btn" data-size="sm" data-act="keep">Keep</button></div>
+          <div class="bb-why" role="status"></div><span class="bb-stamp"></span>
+        </div>
+        <div class="bb-card" data-fate="toss" data-keep="It was proposed seriously — and it's clearly unethical, and in several places illegal. Refinement exists to remove exactly this." data-merge="Don't fold poison into a good idea. Unethical proposals get removed, not blended.">
+          <p>Sell the predictions to an insurance partner.</p>
+          <div class="bb-actions"><button class="btn" data-size="sm" data-act="toss">Toss</button><button class="btn" data-size="sm" data-act="merge">Merge</button><button class="btn" data-size="sm" data-act="keep">Keep</button></div>
+          <div class="bb-why" role="status"></div><span class="bb-stamp"></span>
+        </div>
+      </div>
+      <div class="feedback" id="bbFeedback" role="status"></div>
+      <div class="bb-survivors" id="bbSurvivors">
+        <strong>Three candidates survive refinement:</strong>
+        <div class="cluster">
+          <span class="badge" data-tone="primary">A &middot; send as designed</span>
+          <span class="badge" data-tone="primary">B &middot; kill the program</span>
+          <span class="badge" data-tone="primary">C &middot; opt-in rebuild (merged)</span>
+        </div>
+      </div>
+      <div class="dr-note" id="note-bb"><span class="dr-note__tag">&#8618; entered into the minutes</span>The blurt did its job: it kept the room loose, and it cost nothing to remove. Now the real work — three candidates walk into the four tests. At most one walks out with the room behind it.</div>
+    </div>
+  </div>
+</section>
+
+<section id="gauntlet">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Step three &middot; solution testing</span>
+      <h2>Drive each candidate through the four tests.</h2>
+      <p>Reversibility, harm &amp; beneficence, publicity, feasibility. Predict pass or fail before each verdict — and watch the convergence meter. Run all three candidates.</p>
+    </div>
+    <div class="stage stage--pad stage--live" data-reveal>
+      <div class="gt-pick" role="group" aria-label="Choose a candidate to test">
+        <button class="btn" data-size="lg" data-cand="A" aria-pressed="true">A &middot; Send as designed</button>
+        <button class="btn" data-size="lg" data-cand="B" aria-pressed="false">B &middot; Kill the program</button>
+        <button class="btn" data-size="lg" data-cand="C" aria-pressed="false">C &middot; Opt-in rebuild</button>
+      </div>
+      <div id="gtRows">
+        <div class="gt-row" data-test="0">
+          <span class="gt-test">Reversibility<span>stand where it lands</span></span>
+          <span class="gt-guess" role="group" aria-label="Reversibility, your prediction"><button class="btn" data-size="sm" data-g="pass">Pass</button><button class="btn" data-size="sm" data-g="fail">Fail</button></span>
+          <span class="gt-verdict"><span class="stamp"></span><span class="txt"></span></span>
+        </div>
+        <div class="gt-row" data-test="1">
+          <span class="gt-test">Harm &amp; beneficence<span>cost-benefit &middot; Pareto</span></span>
+          <span class="gt-guess" role="group" aria-label="Harm and beneficence, your prediction"><button class="btn" data-size="sm" data-g="pass">Pass</button><button class="btn" data-size="sm" data-g="fail">Fail</button></span>
+          <span class="gt-verdict"><span class="stamp"></span><span class="txt"></span></span>
+        </div>
+        <div class="gt-row" data-test="2">
+          <span class="gt-test">Publicity<span>the grandmother, on the news</span></span>
+          <span class="gt-guess" role="group" aria-label="Publicity, your prediction"><button class="btn" data-size="sm" data-g="pass">Pass</button><button class="btn" data-size="sm" data-g="fail">Fail</button></span>
+          <span class="gt-verdict"><span class="stamp"></span><span class="txt"></span></span>
+        </div>
+        <div class="gt-row" data-test="3">
+          <span class="gt-test">Feasibility<span>money &middot; technology &middot; law</span></span>
+          <span class="gt-guess" role="group" aria-label="Feasibility, your prediction"><button class="btn" data-size="sm" data-g="pass">Pass</button><button class="btn" data-size="sm" data-g="fail">Fail</button></span>
+          <span class="gt-verdict"><span class="stamp"></span><span class="txt"></span></span>
+        </div>
+      </div>
+      <div class="gt-meter">
+        <div class="metric"><span class="metric__label" id="gtLabel">Candidate A convergence</span><span class="metric__value" data-tone="primary" id="gtScore">0/4</span></div>
+        <div class="bar"><div class="bar__fill" id="gtBar" style="width:0%"></div></div>
+      </div>
+      <div class="gt-scoreboard" id="gtBoard" aria-label="Results so far"></div>
+      <div class="feedback" id="gtFeedback" role="status"></div>
+      <div class="dr-note" id="note-gt"><span class="dr-note__tag">&#8618; entered into the minutes</span>Meta-testing, on the record: A converges at 1 of 4 — out. B diverges on one test — and divergence is an instruction, not a verdict: study where it split, revise toward all four. C <em>is</em> that revision, and it converges at 4 of 4. When no option passes everything, remember: three of four still beats one of four.</div>
+    </div>
+  </div>
+</section>
+
+<section id="ral">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Writing it into the code</span>
+      <h2>Responsibility, accountability, liability — not synonyms.</h2>
+      <p>Any usable code of ethics names all three, precisely. The campaign is approved; here's its afterlife. Tag each moment.</p>
+    </div>
+    <div class="ral-grid" data-reveal>
+      <div class="ral-card card--solid card" data-a="r">
+        <p class="q">Before anything runs, the V P signs the decision memo: "my name goes on this."</p>
+        <div class="opts">
+          <button class="btn" data-size="sm" data-pick="r">Responsibility</button>
+          <button class="btn" data-size="sm" data-pick="a">Accountability</button>
+          <button class="btn" data-size="sm" data-pick="l">Liability</button>
+        </div>
+        <div class="ral-why" role="status"></div>
+      </div>
+      <div class="ral-card card--solid card" data-a="a">
+        <p class="q">Months later the campaign backfires in a way nobody predicted — and the V P owns the fallout anyway.</p>
+        <div class="opts">
+          <button class="btn" data-size="sm" data-pick="r">Responsibility</button>
+          <button class="btn" data-size="sm" data-pick="a">Accountability</button>
+          <button class="btn" data-size="sm" data-pick="l">Liability</button>
+        </div>
+        <div class="ral-why" role="status"></div>
+      </div>
+      <div class="ral-card card--solid card" data-a="l">
+        <p class="q">A customer sues over a wrong prediction, and the company pays the damages the court awards.</p>
+        <div class="opts">
+          <button class="btn" data-size="sm" data-pick="r">Responsibility</button>
+          <button class="btn" data-size="sm" data-pick="a">Accountability</button>
+          <button class="btn" data-size="sm" data-pick="l">Liability</button>
+        </div>
+        <div class="ral-why" role="status"></div>
+      </div>
+    </div>
+    <div class="dr-note" id="note-ral"><span class="dr-note__tag">&#8618; entered into the minutes</span>Responsibility: my name on the action. Accountability: I own the consequences, intended or not. Liability: the harmed can recover damages, and we accept the penalty. Three layers, in that order — write all three into the code or the code is decoration.</div>
+  </div>
+</section>
+
+<section id="recall">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Before you go &middot; the session in one breath</span>
+      <h2>Say each answer out loud. Then check.</h2>
+      <p>Four lines, in the video's own words. If one stalls, that's the section to replay.</p>
+    </div>
+    <ol class="recall" id="recallList" data-reveal>
+      <li>
+        <button type="button"><span class="recall__q">Ethical decision-making maps onto the SDLC:&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;<strong>problem statement → solution generation → solution testing → implement → evaluate</strong> — five familiar steps. The difference: most of the fighting happens inside step one, because <strong>agreeing on what the problem even is</strong> turns out to be the hardest step. (Same facts, three pre-framed problems.)</div>
+      </li>
+      <li>
+        <button type="button"><span class="recall__q">De-escalation pairs each conflict with a tool:&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;disputed <strong>facts → research</strong>; disputed <strong>concepts → precedent and analogy</strong> (basketball ignores height; wheelchair basketball chose accommodation); disputed <strong>values → compromise and trade-offs</strong>. And the antidote to <strong>framing</strong> — the primrose path — is <strong>many frames</strong>: re-describe the problem as the customer, the neighbor, the whole organization would.</div>
+      </li>
+      <li>
+        <button type="button"><span class="recall__q">True brainstorming's rules&hellip; then refinement means&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;<strong>non-polarized, respect and trust, suspend all critique</strong> — even "get rid of all the customers" goes up on the board; that's the rule. Refinement tosses the clearly unethical or illegal, merges overlaps, and asks: <strong>why choose A or B when you can have A and B?</strong></div>
+      </li>
+      <li>
+        <button type="button"><span class="recall__q">The four tests &mdash; and the meta-test:&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;<strong>reversibility</strong> (would you accept it opening that envelope?), <strong>harm and beneficence</strong>, <strong>publicity</strong> (the grandmother test), <strong>feasibility</strong>. Then meta-test: <strong>convergence strengthens, divergence counts against</strong> — revise toward all four (the room's answer: opt-in). And three of four still beats one of four; that's real life.</div>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section class="closer" id="adjourn">
+  <div class="wrap">
+    <h2>The machine works. The most powerful words still aren't in it.</h2>
+    <p>They're cultural: <em>we don't do that here.</em> Said at a decision-making moment, they teach a new hire the code faster than any handbook — and enforcement comes from the culture itself.</p>
+    <div class="dr-motion" data-reveal>
+      <span class="dr-motion__tag">Motion 12&ndash;02 &middot; carried</span>
+      <p>Adopt a public, documented, universal code of ethics — applying to every decision, sales or no sales, profit or no profit — with responsibility for the mailer decision named in writing.</p>
+    </div>
+    <p style="margin-top: var(--sp-6)">One member for the record: we caught this case at the loading dock. Session three writes the constitution that catches the next one at design time. Your session-one ballot is still sealed — final session opens it.</p>
+  </div>
+</section>
+
+</main>
+
+<script src="_system/interactions.js"></script>
+<script>
+(function(){
+  "use strict";
+  IS311.reveal("[data-reveal]");
+
+  var progress = document.getElementById("progress");
+  document.addEventListener("scroll", function(){
+    var h = document.documentElement;
+    progress.style.width = (h.scrollTop / (h.scrollHeight - h.clientHeight) * 100) + "%";
+  }, { passive: true });
+
+  /* ---------------- Framing x-ray ---------------- */
+  IS311.tabs(document.getElementById("fxRoot"));
+  var fxToks = document.querySelectorAll(".fx-tok");
+  var fxFeedback = document.getElementById("fxFeedback");
+  var fxScore = document.getElementById("fxScore");
+  var fxFound = 0, fxTotal = 6;
+  fxToks.forEach(function(tok){
+    tok.addEventListener("click", function(){
+      var isMove = tok.getAttribute("data-move") === "1";
+      if (isMove && tok.getAttribute("data-found") === "true") return;
+      if (isMove) {
+        tok.setAttribute("data-found", "true");
+        fxFound++;
+        fxScore.innerHTML = "Framing moves found: <b>" + fxFound + "</b> of " + fxTotal;
+        fxFeedback.setAttribute("data-tone", "success");
+        fxFeedback.textContent = tok.getAttribute("data-why");
+        fxFeedback.classList.add("is-shown");
+        IS311.announce("Framing move found. " + fxFound + " of " + fxTotal + ".");
+        if (fxFound === fxTotal) {
+          document.getElementById("note-fx").classList.add("is-shown");
+          IS311.announce("All six framing moves found.");
+        }
+      } else {
+        tok.setAttribute("data-cleared", "true");
+        fxFeedback.setAttribute("data-tone", "info");
+        fxFeedback.textContent = tok.getAttribute("data-why");
+        fxFeedback.classList.add("is-shown");
+        IS311.announce("That phrase is substance, not spin.");
+      }
+    });
+  });
+
+  /* ---------------- Brainstorm board ---------------- */
+  var bbCards = Array.prototype.slice.call(document.querySelectorAll(".bb-card"));
+  var bbDeal = document.getElementById("bbDeal");
+  var bbEnd = document.getElementById("bbEnd");
+  var bbCritique = document.getElementById("bbCritique");
+  var bbPhase = document.getElementById("bbPhase");
+  var bbRoot = document.getElementById("bbRoot");
+  var bbFeedback = document.getElementById("bbFeedback");
+  var dealt = 0, resolved = 0;
+  var stamps = { keep: "Kept", toss: "Tossed", merge: "Merged &uarr; into opt-in" };
+
+  bbDeal.addEventListener("click", function(){
+    if (dealt < bbCards.length) {
+      bbCards[dealt].classList.add("is-dealt");
+      IS311.pulseOnce(bbCards[dealt]);
+      dealt++;
+      IS311.announce("Idea " + dealt + " of " + bbCards.length + " on the board.");
+    }
+    if (dealt === bbCards.length) {
+      bbDeal.hidden = true;
+      bbEnd.hidden = false;
+      bbFeedback.setAttribute("data-tone", "info");
+      bbFeedback.textContent = "Six ideas, zero critiques — including one blurt nobody meant. That's a brainstorm done by the rules. Now end it, and the filter switches on.";
+      bbFeedback.classList.add("is-shown");
+    }
+  });
+
+  bbCritique.addEventListener("click", function(){
+    if (bbCritique.disabled) return;
+    IS311.pulseOnce(bbCritique);
+    IS311.announce("Critique is open — Toss, Merge, and Keep are the critique.");
+  });
+
+  bbEnd.addEventListener("click", function(){
+    bbRoot.classList.add("bb-refining");
+    bbEnd.hidden = true;
+    bbCritique.disabled = false;
+    bbCritique.removeAttribute("aria-disabled");
+    bbCritique.textContent = "Critique unlocked";
+    bbPhase.textContent = "Phase: refine";
+    bbFeedback.classList.remove("is-shown");
+    IS311.announce("Refine phase. Choose toss, merge, or keep for each idea.");
+  });
+
+  bbCards.forEach(function(card){
+    var fate = card.getAttribute("data-fate");
+    var why = card.querySelector(".bb-why");
+    card.querySelectorAll("[data-act]").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        var act = btn.getAttribute("data-act");
+        if (act === fate) {
+          card.classList.add("is-resolved");
+          card.querySelector(".bb-stamp").innerHTML = stamps[fate];
+          why.classList.remove("is-on");
+          resolved++;
+          IS311.announce("Correct. " + resolved + " of " + bbCards.length + " resolved.");
+          if (resolved === bbCards.length) {
+            document.getElementById("bbSurvivors").classList.add("is-on");
+            document.getElementById("note-bb").classList.add("is-shown");
+            bbFeedback.setAttribute("data-tone", "success");
+            bbFeedback.textContent = "Refinement done: two tossed, one merged, three candidates standing. Take them to the gauntlet.";
+            bbFeedback.classList.add("is-shown");
+            IS311.announce("Board refined. Three candidates survive.");
+          }
+        } else {
+          why.textContent = card.getAttribute("data-" + act);
+          why.classList.add("is-on");
+          IS311.announce("Not that one — see the note on the card, then try again.");
+        }
+      });
+    });
+  });
+
+  /* ---------------- Gauntlet ---------------- */
+  var GT = {
+    A: { name: "A · Send as designed",
+      verdicts: [
+        ["fail", "Be the family opening the envelope: a medical prediction you never shared, printed by a store. Nobody at the table would trade places."],
+        ["fail", "Real revenue on one side; outed conditions, broken trust, and wrong-guess cruelty on the other. Measured honestly, the scale doesn't balance."],
+        ["fail", "The grandmother reads: local retailer predicts teen pregnancies. There is no version of that story she's proud of."],
+        ["pass", "Trivially — the coupons are already printed. Feasible and right are different axes, which is exactly why one test is never enough."]
+      ] },
+    B: { name: "B · Kill the program",
+      verdicts: [
+        ["pass", "Nobody's privacy is touched. From every seat in the room, doing nothing is easy to accept."],
+        ["fail", "Zero harm — and zero benefit. The test asks for the greatest benefit with the least harm, not the least of everything. Walking away forfeits value customers may genuinely want."],
+        ["pass", "Retailer deletes its prediction engine: grandmother approves — if the story runs at all."],
+        ["pass", "Painful and expensive, but doable. Money, technology, and law all allow it."]
+      ] },
+    C: { name: "C · Opt-in rebuild",
+      verdicts: [
+        ["pass", "The customer asked first. An envelope you requested needs no defense from any perspective."],
+        ["pass", "Most of the benefit survives — real offers to people who want them — and the harm column is nearly empty."],
+        ["pass", "Retailer builds opt-in wellness program: a story you'd volunteer to have your name attached to."],
+        ["pass", "The model exists; consent is a signup flow and a settings screen. Money, tech, law — all clear."]
+      ] }
+  };
+  var gtCurrent = "A";
+  var gtState = { A: [null,null,null,null], B: [null,null,null,null], C: [null,null,null,null] };
+  var gtDoneCands = {};
+  var gtRows = document.querySelectorAll("#gtRows .gt-row");
+  var gtPick = document.querySelectorAll("[data-cand]");
+  var gtLabel = document.getElementById("gtLabel");
+  var gtScore = document.getElementById("gtScore");
+  var gtBar = document.getElementById("gtBar");
+  var gtBoardEl = document.getElementById("gtBoard");
+  var gtFeedback = document.getElementById("gtFeedback");
+  var sessionBadge = document.getElementById("sessionBadge");
+
+  function gtRender(){
+    var cand = GT[gtCurrent];
+    gtLabel.textContent = "Candidate " + gtCurrent + " convergence";
+    var passes = 0, revealed = 0;
+    gtRows.forEach(function(row, i){
+      var st = gtState[gtCurrent][i];
+      var verdict = cand.verdicts[i];
+      var guessBtns = row.querySelectorAll("[data-g]");
+      guessBtns.forEach(function(b){ b.setAttribute("aria-pressed", st === b.getAttribute("data-g") ? "true" : "false"); b.disabled = st !== null; });
+      if (st !== null) {
+        revealed++;
+        if (verdict[0] === "pass") passes++;
+        row.classList.add("is-revealed");
+        var stamp = row.querySelector(".stamp");
+        stamp.textContent = verdict[0] === "pass" ? "Pass —" : "Fail —";
+        stamp.setAttribute("data-v", verdict[0]);
+        row.querySelector(".txt").textContent = (st === verdict[0] ? "You called it. " : "The room disagreed with you: ") + verdict[1];
+      } else {
+        row.classList.remove("is-revealed");
+      }
+    });
+    gtScore.textContent = passes + "/4";
+    gtBar.style.width = (revealed === 0 ? 0 : (passes / 4) * 100) + "%";
+    return { passes: passes, revealed: revealed };
+  }
+
+  gtPick.forEach(function(btn){
+    btn.addEventListener("click", function(){
+      gtPick.forEach(function(b){ b.setAttribute("aria-pressed", b === btn ? "true" : "false"); });
+      gtCurrent = btn.getAttribute("data-cand");
+      gtRender();
+      IS311.announce("Testing candidate " + gtCurrent + ".");
+    });
+  });
+
+  gtRows.forEach(function(row, i){
+    row.querySelectorAll("[data-g]").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        if (gtState[gtCurrent][i] !== null) return;
+        gtState[gtCurrent][i] = btn.getAttribute("data-g");
+        var r = gtRender();
+        IS311.announce("Verdict revealed for " + row.querySelector(".gt-test").firstChild.textContent + ".");
+        if (r.revealed === 4 && !gtDoneCands[gtCurrent]) {
+          gtDoneCands[gtCurrent] = r.passes;
+          var chip = document.createElement("span");
+          chip.className = "badge";
+          chip.setAttribute("data-tone", r.passes === 4 ? "success" : (r.passes <= 1 ? "danger" : "primary"));
+          chip.textContent = GT[gtCurrent].name + " — " + r.passes + "/4";
+          gtBoardEl.appendChild(chip);
+          IS311.pulseOnce(chip);
+          if (Object.keys(gtDoneCands).length === 3) {
+            gtFeedback.setAttribute("data-tone", "success");
+            gtFeedback.innerHTML = "<strong>Convergence and divergence, on the record.</strong> A: 1/4. B: 3/4 — it diverged on harm &amp; beneficence. C — the revision built from B's divergence — passes all four, and the room converges. Motion ready.";
+            gtFeedback.classList.add("is-shown");
+            document.getElementById("note-gt").classList.add("is-shown");
+            sessionBadge.textContent = "Machine validated · room converged";
+            sessionBadge.setAttribute("data-tone", "success");
+            IS311.pulseOnce(sessionBadge);
+            IS311.announce("All three candidates tested. The room converges on the opt-in rebuild.");
+          }
+        }
+      });
+    });
+  });
+  gtRender();
+
+  /* ---------------- R-A-L discriminator ---------------- */
+  var ralNames = { r: "responsibility", a: "accountability", l: "liability" };
+  var ralWhy = {
+    r: { a: "Not yet — nothing has happened, so there are no consequences to own. Attaching your name to the action itself, before any outcome, is responsibility.",
+         l: "No court, no damages, no penalty — just a name on an action. That's responsibility." },
+    a: { r: "The name went on the memo months ago. What's happening now is owning the consequences — including unintended ones. That's accountability.",
+         l: "There's no legal claim in sight. Owning outcomes, intended or not, is accountability." },
+    l: { r: "This isn't about whose name is on the action — it's the harmed party's legal entitlement to recover damages. Liability.",
+         a: "Close — but the marker here is legal: a court, damages, a penalty accepted. That's liability, the legal layer." }
+  };
+  var ralOk = {
+    r: "Responsibility: attaching yourself to the action itself. My name goes on this — before anyone knows how it ends.",
+    a: "Accountability: owning the consequences, intended or not. The outcome wasn't predicted; it's owned anyway.",
+    l: "Liability: the legal layer. Those affected are entitled to recover damages, and the company accepts the penalty."
+  };
+  var ralSolved = 0;
+  document.querySelectorAll(".ral-card").forEach(function(card){
+    var answer = card.getAttribute("data-a");
+    var why = card.querySelector(".ral-why");
+    var solved = false;
+    card.querySelectorAll("[data-pick]").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        if (solved) return;
+        var pick = btn.getAttribute("data-pick");
+        if (pick === answer) {
+          solved = true;
+          btn.setAttribute("data-state", "right");
+          why.textContent = ralOk[answer];
+          card.querySelectorAll("[data-pick]").forEach(function(b){ b.disabled = true; });
+          ralSolved++;
+          IS311.announce("Correct: " + ralNames[answer] + ". " + ralSolved + " of 3 tagged.");
+          if (ralSolved === 3) document.getElementById("note-ral").classList.add("is-shown");
+        } else {
+          btn.setAttribute("data-state", "wrong");
+          why.textContent = ralWhy[answer][pick];
+          window.setTimeout(function(){ btn.removeAttribute("data-state"); }, 900);
+          IS311.announce("Not " + ralNames[pick] + " — read the card's note and try again.");
+        }
+      });
+    });
+  });
+
+  /* ---------------- Recall: the session in one breath ---------------- */
+  IS311.recall(document.getElementById("recallList"));
+})();
+</script>
+<!-- IS311_TUTOR_START -->
+<style>
+  .ist311-fab{position:fixed;right:24px;bottom:24px;z-index:2147482000;display:inline-flex;align-items:center;gap:10px;
+    padding:12px 18px 12px 15px;border:0;cursor:pointer;border-radius:var(--radius-full,999px);
+    font-family:var(--font-display,system-ui);font-weight:700;font-size:15px;color:hsl(var(--ink,240 6% 10%));
+    background:linear-gradient(135deg,hsl(var(--gold,48 100% 51%)),hsl(var(--gold-deep,44 100% 44%)));
+    box-shadow:var(--shadow-lg,0 16px 40px -12px rgba(20,20,24,.22));
+    transition:transform var(--dur-fast,200ms) var(--ease-out,ease),box-shadow var(--dur-fast,200ms) var(--ease-out,ease)}
+  .ist311-fab:hover{transform:translateY(-2px);box-shadow:var(--shadow-lg),var(--shadow-gold,0 8px 24px -8px rgba(196,158,0,.45))}
+  .ist311-fab:focus-visible{outline:3px solid var(--ring,rgba(196,158,0,.55));outline-offset:3px}
+  .ist311-fab svg{width:22px;height:22px;display:block}
+  .ist311-fab .ist311-dot{width:9px;height:9px;border-radius:50%;background:hsl(var(--ink,240 6% 10%));animation:ist311pulse 2.6s infinite}
+  @keyframes ist311pulse{0%{box-shadow:0 0 0 0 hsl(var(--ink,240 6% 10%) / .45)}70%{box-shadow:0 0 0 10px transparent}100%{box-shadow:0 0 0 0 transparent}}
+  .ist311-scrim{position:fixed;inset:0;z-index:2147482050;background:hsl(var(--ink,240 6% 10%) / .34);
+    -webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity var(--dur-base,320ms)}
+  .ist311-panel{position:fixed;right:0;top:0;height:100dvh;height:100vh;width:min(440px,100vw);z-index:2147482100;
+    display:flex;flex-direction:column;transform:translateX(104%);transition:transform var(--dur-slow,520ms) var(--ease-out,ease);
+    background:hsl(var(--bone,42 45% 97%) / .88);-webkit-backdrop-filter:blur(22px) saturate(1.4);backdrop-filter:blur(22px) saturate(1.4);
+    border-left:1px solid var(--border,rgba(20,20,24,.12));box-shadow:-24px 0 60px hsl(var(--ink,240 6% 10%) / .28)}
+  .ist311-panel[hidden],.ist311-scrim[hidden]{display:none}
+  .ist311-open .ist311-panel{transform:translateX(0)}
+  .ist311-open .ist311-scrim{opacity:1;pointer-events:auto}
+  .ist311-head{display:flex;align-items:center;gap:12px;padding:15px 15px 13px;border-bottom:1px solid var(--border,rgba(20,20,24,.12));
+    font-family:var(--font-display,system-ui)}
+  .ist311-ring{width:34px;height:34px;flex:0 0 auto;border-radius:50%;border:3px solid hsl(var(--gold,48 100% 51%));display:grid;place-items:center;
+    font-weight:800;font-size:11px;color:hsl(var(--ink,240 6% 10%));background:var(--surface-2,rgba(255,255,255,.86))}
+  .ist311-title{font-weight:800;font-size:15px;color:hsl(var(--ink,240 6% 10%));line-height:1.15}
+  .ist311-sub{font-size:11.5px;color:var(--muted-foreground,#5A5A62);font-family:var(--font-mono,monospace);letter-spacing:.01em;margin-top:1px}
+  .ist311-x{margin-left:auto;width:34px;height:34px;border:0;border-radius:var(--radius-sm,8px);cursor:pointer;background:hsl(var(--ink,240 6% 10%) / .06);
+    color:hsl(var(--ink,240 6% 10%));font-size:21px;line-height:1;display:grid;place-items:center;transition:background var(--dur-instant,120ms)}
+  .ist311-x:hover{background:hsl(var(--ink,240 6% 10%) / .13)}
+  .ist311-x:focus-visible{outline:3px solid var(--ring,rgba(196,158,0,.55));outline-offset:2px}
+  .ist311-body{flex:1;min-height:0;position:relative;background:#fff}
+  .ist311-body iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+  .ist311-load{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;
+    color:var(--muted-foreground,#5A5A62);font-family:var(--font-mono,monospace);font-size:13px}
+  @media (prefers-reduced-motion:reduce){.ist311-fab,.ist311-panel,.ist311-scrim{transition:none}.ist311-fab .ist311-dot{animation:none}}
+</style>
+<button class="ist311-fab" type="button" id="ist311-fab" aria-haspopup="dialog" aria-expanded="false" aria-controls="ist311-panel">
+  <span class="ist311-dot" aria-hidden="true"></span>
+  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4.2 5.6A2.4 2.4 0 0 1 6.6 3.2h10.8A2.4 2.4 0 0 1 19.8 5.6v6.6a2.4 2.4 0 0 1-2.4 2.4H10l-4.1 3.3a.55.55 0 0 1-.9-.43V14.6a2.4 2.4 0 0 1-.6-1.6z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="9" cy="9" r="1" fill="currentColor"/><circle cx="12.4" cy="9" r="1" fill="currentColor"/><circle cx="15.8" cy="9" r="1" fill="currentColor"/></svg>
+  Ask the AI Tutor
+</button>
+<div class="ist311-scrim" id="ist311-scrim" hidden></div>
+<aside class="ist311-panel" id="ist311-panel" role="dialog" aria-modal="true" aria-label="IS 311 AI Tutor" hidden>
+  <div class="ist311-head">
+    <span class="ist311-ring" aria-hidden="true">311</span>
+    <div>
+      <div class="ist311-title">IS 311 AI Tutor</div>
+      <div class="ist311-sub">Module 13 &middot; ask about this lesson</div>
+    </div>
+    <button class="ist311-x" type="button" id="ist311-close" aria-label="Close AI Tutor">&times;</button>
+  </div>
+  <div class="ist311-body">
+    <div class="ist311-load" id="ist311-load">Loading the tutor&hellip;</div>
+    <iframe id="ist311-frame" title="IS 311 AI Tutor" data-src="https://www.playlab.ai/embedded/cmt33u8fa1jz7m50x1e9ayc7e" allow="clipboard-write" loading="lazy"></iframe>
+  </div>
+</aside>
+<script>
+(function(){
+  // b-roll capture guard: the capture fitter loads pages with ?cap=N and only
+  // hides sections inside <main>; a fixed pill would land in every frame.
+  if (new URLSearchParams(location.search).has('cap')) {
+    ['ist311-fab','ist311-panel','ist311-scrim'].forEach(function(id){
+      var n=document.getElementById(id); if(n&&n.parentNode){n.parentNode.removeChild(n);}
+    });
+    return;
+  }
+  var root=document.documentElement,
+      fab=document.getElementById('ist311-fab'),
+      panel=document.getElementById('ist311-panel'),
+      scrim=document.getElementById('ist311-scrim'),
+      closeBtn=document.getElementById('ist311-close'),
+      frame=document.getElementById('ist311-frame'),
+      load=document.getElementById('ist311-load'),
+      lastFocus=null, loaded=false;
+  function openPanel(){
+    if(!loaded){ loaded=true; frame.src=frame.getAttribute('data-src');
+      frame.addEventListener('load',function(){ load.style.display='none'; }); }
+    lastFocus=document.activeElement;
+    panel.hidden=false; scrim.hidden=false;
+    requestAnimationFrame(function(){ root.classList.add('ist311-open'); });
+    fab.setAttribute('aria-expanded','true');
+    closeBtn.focus();
+    document.addEventListener('keydown',onKey);
+  }
+  function closePanel(){
+    root.classList.remove('ist311-open');
+    fab.setAttribute('aria-expanded','false');
+    document.removeEventListener('keydown',onKey);
+    setTimeout(function(){ panel.hidden=true; scrim.hidden=true; },400);
+    if(lastFocus&&lastFocus.focus){lastFocus.focus();}else{fab.focus();}
+  }
+  function onKey(e){ if(e.key==='Escape'||e.key==='Esc'){ closePanel(); } }
+  fab.addEventListener('click',openPanel);
+  closeBtn.addEventListener('click',closePanel);
+  scrim.addEventListener('click',closePanel);
+})();
+</script>
+<!-- IS311_TUTOR_END -->
+</body>
+</html>

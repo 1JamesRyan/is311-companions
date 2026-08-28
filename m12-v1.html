@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>IS 311 · Module 12 · Video 1 — What AI Is (and Isn't)</title>
+<meta name="description" content="Interactive companion to UW Oshkosh IS 311 Module 12, Video 1: the dairy-barn robot as the perfect narrow-AI specimen — spot the fluent-but-wrong answer, sort capabilities onto the ANI/AGI/ASI ladder, x-ray a 'smart' system into its narrow parts, and sit with the road-and-anthill alignment problem." />
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="_system/theme.css" />
+<link rel="stylesheet" href="_system/components.css" />
+
+<style>
+/* Page-specific styling only — everything else comes from _system. */
+
+.hero { padding: clamp(96px, 14vh, 150px) 0 clamp(50px, 7vh, 80px); }
+.hero h1 { font-size: var(--fs-4xl); line-height: .98; max-width: 16ch; margin: .6rem 0 1rem; }
+.hero p.lede { font-size: var(--fs-lg); color: var(--muted-foreground); max-width: 52ch; margin-bottom: var(--sp-6); }
+.barn-log { padding: var(--sp-5) var(--sp-6); max-width: 620px; }
+.barn-log__head { font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .14em; text-transform: uppercase; color: var(--muted-foreground); margin-bottom: var(--sp-3); display: flex; align-items: center; gap: 8px; }
+.barn-log__head::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--success-fg); }
+.barn-log ol { list-style: none; margin: 0; padding: 0; font-family: var(--font-mono); font-size: var(--fs-xs); display: flex; flex-direction: column; gap: 7px; color: var(--foreground); }
+.barn-log li span.t { color: var(--subtle-foreground); margin-right: 10px; }
+.barn-log li.flag { color: var(--danger-fg); font-weight: 600; }
+.hero__q { margin-top: var(--sp-6); font-size: var(--fs-xl); font-weight: 700; letter-spacing: -.01em; max-width: 40ch; }
+.hero__q em { font-style: normal; color: var(--primary-deep); }
+
+/* barn thread-note (module 11's version of the m01 thread-note) */
+.barn-note { border-left: 3px solid var(--success-fg); background: hsl(var(--success) / .06); padding: var(--sp-3) var(--sp-4); border-radius: 0 var(--radius) var(--radius) 0; font-size: var(--fs-sm); color: var(--muted-foreground); opacity: 0; max-height: 0; overflow: hidden; margin-top: 0; transition: opacity var(--dur-base), max-height var(--dur-base) var(--ease-out), margin-top var(--dur-base); }
+.barn-note.is-shown { opacity: 1; max-height: 220px; margin-top: var(--sp-5); }
+.barn-note .barn-tag { display: block; font-family: var(--font-mono); font-size: .62rem; letter-spacing: .14em; text-transform: uppercase; color: var(--success-fg); margin-bottom: 4px; }
+
+/* ---- Act 1: the fluency lab ---- */
+.lab-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-3); margin: var(--sp-4) 0; }
+@media (max-width: 860px) { .lab-cards { grid-template-columns: 1fr; } }
+.lab-card { text-align: left; padding: var(--sp-4); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-1-solid); cursor: pointer; font: inherit; color: var(--foreground); display: flex; flex-direction: column; gap: 8px; transition: border-color var(--dur-fast), background var(--dur-fast); }
+.lab-card:hover { border-color: hsl(var(--gold-deep) / .5); }
+.lab-card .q { font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .08em; text-transform: uppercase; color: var(--subtle-foreground); }
+.lab-card .a { font-size: var(--fs-sm); line-height: 1.55; }
+.lab-card[aria-pressed="true"] { border-color: var(--primary-deep); background: hsl(var(--gold) / .1); }
+.lab-card.is-right[aria-pressed="true"] { border-color: var(--danger-fg); background: var(--danger-bg); }
+.lab-card.is-cleared { border-color: var(--success-bd); }
+.lab-card.is-cleared::after { content: "checks out ✓"; font-family: var(--font-mono); font-size: .62rem; letter-spacing: .1em; text-transform: uppercase; color: var(--success-fg); }
+
+/* ---- Act 2: the ladder sorter ---- */
+.sorter { display: flex; flex-direction: column; gap: var(--sp-5); }
+.sorter__tray { display: flex; flex-wrap: wrap; gap: var(--sp-3); min-height: 48px; }
+.sorter__tray .chip[aria-pressed="true"] { border-color: var(--primary-deep); background: hsl(var(--gold) / .12); }
+.sorter__bins { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-3); }
+@media (max-width: 780px) { .sorter__bins { grid-template-columns: 1fr; } }
+.bin { border: 1px dashed hsl(var(--ink) / .25); border-radius: var(--radius); background: var(--surface-1); display: flex; flex-direction: column; overflow: hidden; }
+.bin__btn { font: inherit; border: none; cursor: pointer; background: hsl(var(--ink) / .04); padding: var(--sp-3) var(--sp-4); text-align: left; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; color: var(--foreground); }
+.bin__btn:hover { background: hsl(var(--gold) / .12); }
+.bin__name { font-weight: 800; font-size: var(--fs-base); letter-spacing: -.01em; }
+.bin__tag { font-family: var(--font-mono); font-size: .62rem; letter-spacing: .1em; text-transform: uppercase; color: var(--muted-foreground); }
+.bin--ani .bin__tag { color: var(--success-fg); }
+.bin__list { padding: var(--sp-3) var(--sp-4); display: flex; flex-direction: column; gap: 8px; min-height: 96px; }
+.bin__list .chip { cursor: default; font-weight: 500; font-size: var(--fs-xs); }
+.bin__empty { font-size: var(--fs-xs); color: var(--subtle-foreground); font-style: italic; }
+.bin.is-full { border-style: solid; border-color: var(--success-bd); }
+
+/* ---- Act 3: the x-ray ---- */
+.xray-stage { display: flex; flex-direction: column; gap: var(--sp-4); }
+.xray-predict { display: flex; gap: var(--sp-3); flex-wrap: wrap; }
+.xray-predict .btn[aria-pressed="true"] { background: var(--primary); border-color: hsl(var(--gold-deep)); }
+.magicbox { position: relative; border-radius: var(--radius); border: 1px solid var(--border); background: var(--surface-inverse); color: var(--foreground-inverse); padding: clamp(24px, 3vw, 40px); text-align: center; }
+.magicbox h3 { font-size: var(--fs-xl); letter-spacing: -.01em; margin-bottom: 4px; }
+.magicbox p { color: hsl(var(--bone) / .75); font-size: var(--fs-sm); }
+.magicbox .mono { color: var(--primary); }
+.xray-parts { display: grid; grid-template-columns: repeat(5, 1fr); gap: var(--sp-2); }
+@media (max-width: 900px) { .xray-parts { grid-template-columns: repeat(2, 1fr); } }
+.xray-part { border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-1-solid); padding: var(--sp-3); display: flex; flex-direction: column; gap: 4px; }
+.xray-part b { font-size: var(--fs-xs); }
+.xray-part span { font-family: var(--font-mono); font-size: .62rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted-foreground); }
+.xray-part .npill { align-self: flex-start; font-family: var(--font-mono); font-size: .58rem; letter-spacing: .1em; text-transform: uppercase; padding: 2px 8px; border-radius: var(--radius-full); background: hsl(var(--gold) / .16); color: var(--primary-deep); border: 1px solid hsl(var(--gold-deep) / .3); }
+.xray-reveal { display: none; }
+.xray-reveal.is-open { display: flex; flex-direction: column; gap: var(--sp-3); }
+
+/* ---- shifts compare ---- */
+.compare-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--border); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; }
+@media (max-width: 640px) { .compare-cols { grid-template-columns: 1fr; } }
+.compare-col { background: var(--surface-1-solid); padding: clamp(20px, 3vw, 30px); }
+.compare-col h3 { font-size: var(--fs-lg); margin-bottom: 4px; }
+.compare-col .q { font-family: var(--font-mono); font-size: var(--fs-sm); color: var(--primary-deep); margin-bottom: var(--sp-3); }
+.compare-col ul { margin: 0; padding-left: 1.1em; color: var(--muted-foreground); font-size: var(--fs-sm); display: flex; flex-direction: column; gap: 6px; }
+.shift-line { text-align: center; margin-top: var(--sp-4); font-family: var(--font-mono); font-size: var(--fs-sm); color: var(--muted-foreground); }
+.shift-line b { color: var(--primary-deep); }
+
+/* ---- Act 4: the anthill ---- */
+.anthill-scene { display: flex; justify-content: center; padding: var(--sp-4) 0 var(--sp-5); }
+.anthill-scene svg { width: min(100%, 560px); height: auto; }
+.anthill-options { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--sp-3); margin: var(--sp-4) 0; }
+@media (max-width: 640px) { .anthill-options { grid-template-columns: 1fr; } }
+.aopt { text-align: left; padding: var(--sp-4); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-1-solid); cursor: pointer; font: inherit; color: var(--foreground); }
+.aopt:hover { border-color: hsl(var(--gold-deep) / .5); }
+.aopt strong { display: block; font-size: var(--fs-sm); margin-bottom: 2px; }
+.aopt span { font-size: var(--fs-xs); color: var(--muted-foreground); }
+.aopt[aria-pressed="true"] { border-color: var(--primary-deep); background: hsl(var(--gold) / .1); }
+.aopt[data-correct="true"][aria-pressed="true"] { border-color: var(--success-fg); background: var(--success-bg); }
+.aopt[data-correct="false"][aria-pressed="true"] { border-color: var(--danger-fg); background: var(--danger-bg); }
+
+/* long payoff texts need more room than the system feedback cap */
+#anthillFeedback.is-shown, #sorterFeedback.is-shown, #labFeedback.is-shown, #xrayFeedback.is-shown { max-height: 460px; }
+
+/* ---- closer + consciousness ---- */
+.mind-cards { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-3); margin: var(--sp-6) auto var(--sp-4); max-width: 760px; text-align: left; }
+@media (max-width: 640px) { .mind-cards { grid-template-columns: 1fr; } }
+.mind-card { padding: var(--sp-4) var(--sp-5); }
+.mind-card h3 { font-size: var(--fs-base); margin-bottom: 4px; }
+.mind-card p { font-size: var(--fs-sm); color: var(--muted-foreground); }
+.closer { text-align: center; padding: clamp(50px, 8vh, 90px) 0 clamp(80px, 10vh, 120px); }
+.closer h2 { font-size: var(--fs-3xl); max-width: 22ch; margin: 0 auto var(--sp-3); }
+.closer p { color: var(--muted-foreground); max-width: 54ch; margin: 0 auto; }
+.closer .mind-note { font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--subtle-foreground); margin-top: var(--sp-3); }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="site-header__inner">
+    <a class="brand" href="#top"><span class="brand-ring" aria-hidden="true"></span>IS 311 <span class="brand-label">&middot; UW Oshkosh</span></a>
+    <div class="cluster">
+      <span class="badge">Module 12 &middot; Video 1 of 2</span>
+      <span class="badge" data-tone="danger" id="magicBadge">Still looks like magic</span>
+    </div>
+  </div>
+  <div class="header-progress" id="progress"></div>
+</header>
+
+<main id="top">
+
+<section class="hero">
+  <div class="wrap">
+    <span class="kicker">The Magic Show &amp; the Machinery &middot; Part 1</span>
+    <h1>The most advanced AI around here lives in a barn.</h1>
+    <p class="lede">Four thirty a.m. on a Wisconsin dairy farm. No humans anywhere. A cow walks herself to a robot that knows her on sight, milks her, logs her — and flags her as getting sick, days early. The cows met AI before you did.</p>
+    <div class="barn-log card" data-reveal role="note" aria-label="Milking robot event log">
+      <div class="barn-log__head">Robot event log &middot; station 2</div>
+      <ol>
+        <li><span class="t">04:31:07</span>cow 47 at gate &middot; identified by camera + sensor</li>
+        <li><span class="t">04:31:12</span>last milked 7 h 04 m ago &middot; cleared to milk</li>
+        <li><span class="t">04:33:58</span>yield logged &middot; collar data read</li>
+        <li class="flag"><span class="t">04:34:02</span>activity anomaly &middot; health flag raised</li>
+      </ol>
+    </div>
+    <p class="hero__q">Is that <em>intelligence</em>? Is ChatGPT's? Is there a difference — and what would count?</p>
+  </div>
+</section>
+
+<section id="probe">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Act 1 &middot; The fluency lab</span>
+      <h2>Three answers sound right. One of them is wrong.</h2>
+      <p>An AI assistant answered three business questions below — fluent, confident, tidy. One is factually wrong. Find it <em>before</em> you trust any of them. That's the whole skill.</p>
+    </div>
+    <div class="stage stage--pad stage--live" data-reveal>
+      <div class="lab-cards" role="group" aria-label="Three AI answers — pick the one you would flag as wrong">
+        <button class="lab-card" data-wrong="false" data-why="That one checks out. Interest on your original money plus interest on the interest — the definition is right, and fluently put. The wrong one is hiding elsewhere.">
+          <span class="q">Q: Explain compound interest</span>
+          <span class="a">Compound interest is interest earned on both your original deposit and on the interest it has already earned, so balances grow faster over time.</span>
+        </button>
+        <button class="lab-card is-right" data-wrong="true">
+          <span class="q">Q: Stacked discounts</span>
+          <span class="a">A 20 percent discount followed by an additional 15 percent discount is the same as a single 35 percent discount off the original price.</span>
+        </button>
+        <button class="lab-card" data-wrong="false" data-why="That one checks out. Net income is revenue minus expenses, and profit on paper really can coexist with a cash crunch. Fluent and true. Keep hunting.">
+          <span class="q">Q: Profit vs. cash</span>
+          <span class="a">Net income is revenue minus expenses, so a company can be profitable on paper while still being short on cash.</span>
+        </button>
+      </div>
+      <div class="feedback" id="labFeedback" role="status"></div>
+      <div class="barn-note" id="barnNote1"><span class="barn-tag">&#8618; meanwhile, in the barn</span>The milking robot never sounds smart. It's just right, inside its one lane. Fluency and accuracy are different products — and only one of them was on sale up there.</div>
+    </div>
+  </div>
+</section>
+
+<section id="ladder">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Act 2 &middot; The three rungs</span>
+      <h2>Sort five capabilities onto the ladder. Watch where everything real lands.</h2>
+      <p>Narrow AI (ANI) does defined tasks. General AI (AGI) could do any intellectual task a human can. Superintelligence (ASI) would beat us at nearly everything. Pick a card, then pick its rung.</p>
+    </div>
+    <div class="stage stage--pad sorter" data-reveal>
+      <div class="sorter__tray" id="sorterTray" role="group" aria-label="Capability cards — select one, then choose a rung">
+        <button class="chip" data-bin="ani" data-why="Fraud flagging is a defined-scope specialist: it spots transaction anomalies and does nothing else. Working in banks today — that's Narrow AI.">Flags a fraudulent card swipe in milliseconds</button>
+        <button class="chip" data-bin="ani" data-why="The barn robot is narrow parts stacked — recognition, scheduling, health prediction. Impressive is not general. Outside its lane it has nothing.">Recognizes cow 47 and flags her illness early</button>
+        <button class="chip" data-bin="ani" data-why="The trap card. It feels general — but it's optimized to predict likely text, not to understand. One defined job: sound right. Still Narrow AI.">Writes a fluent answer to almost any question</button>
+        <button class="chip" data-bin="agi" data-why="Cross-domain transfer — learn in one domain, reason in a second, communicate in a third — is the definition of General AI. Nothing on Earth does this today.">Learns accounting, applies it to budgeting, explains it to a client</button>
+        <button class="chip" data-bin="asi" data-why="Beyond-human ability across the board is Superintelligence. It's purely theoretical — it exists in arguments, not in software.">Outperforms humans at nearly every intellectual task</button>
+      </div>
+      <div class="sorter__bins">
+        <div class="bin bin--ani" id="binAni">
+          <button class="bin__btn" data-bin="ani" aria-label="Place selected card in Narrow AI"><span class="bin__name">Narrow &middot; ANI</span><span class="bin__tag">exists today</span></button>
+          <div class="bin__list"><span class="bin__empty">Defined scope, no broad reasoning</span></div>
+        </div>
+        <div class="bin" id="binAgi">
+          <button class="bin__btn" data-bin="agi" aria-label="Place selected card in General AI"><span class="bin__name">General &middot; AGI</span><span class="bin__tag">not achieved</span></button>
+          <div class="bin__list"><span class="bin__empty">Any human task, any domain</span></div>
+        </div>
+        <div class="bin" id="binAsi">
+          <button class="bin__btn" data-bin="asi" aria-label="Place selected card in Superintelligence"><span class="bin__name">Super &middot; ASI</span><span class="bin__tag">theoretical</span></button>
+          <div class="bin__list"><span class="bin__empty">Beyond human, almost everywhere</span></div>
+        </div>
+      </div>
+      <div class="feedback" id="sorterFeedback" role="status"></div>
+      <div class="barn-note" id="barnNote2"><span class="barn-tag">&#8618; meanwhile, in the barn</span>Cow 47's robot sits on the bottom rung with ChatGPT — and it's still the best herdsman's assistant in the county. Narrow &ne; dumb. Narrow &ne; general. Both matter.</div>
+    </div>
+  </div>
+</section>
+
+<section id="xray">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Act 3 &middot; The x-ray</span>
+      <h2>The "smart barn" acts like it understands. One brain — or a stack of specialists?</h2>
+      <p>Some systems look general: self-driving cars, the barn, your assistant. Commit to a guess, then x-ray the box and see what's actually inside.</p>
+    </div>
+    <div class="stage stage--pad xray-stage" data-reveal>
+      <div class="xray-predict" role="group" aria-label="Your prediction">
+        <button class="btn" data-size="lg" data-guess="one" aria-pressed="false">One general brain running the barn</button>
+        <button class="btn" data-size="lg" data-guess="stack" aria-pressed="false">A stack of narrow specialists</button>
+      </div>
+      <div class="magicbox" id="magicBox">
+        <h3>THE SMART BARN</h3>
+        <p>It knows each cow. It decides. It predicts illness. <span class="mono">It just&hellip; knows?</span></p>
+      </div>
+      <div style="display:flex; justify-content:center;">
+        <button class="btn" data-variant="primary" id="xrayBtn" aria-expanded="false" disabled>X-ray the box</button>
+      </div>
+      <div class="xray-reveal" id="xrayReveal">
+        <div class="xray-parts" aria-label="The barn, decomposed">
+          <div class="xray-part"><span class="npill">narrow</span><b>Cow recognition</b><span>camera vision</span></div>
+          <div class="xray-part"><span class="npill">narrow</span><b>Milking scheduler</b><span>rules + history</span></div>
+          <div class="xray-part"><span class="npill">narrow</span><b>Attachment robotics</b><span>sensor control</span></div>
+          <div class="xray-part"><span class="npill">narrow</span><b>Health prediction</b><span>activity model</span></div>
+          <div class="xray-part"><span class="npill">narrow</span><b>Yield logger</b><span>database</span></div>
+        </div>
+        <div class="xray-parts" aria-label="A self-driving car, decomposed the same way">
+          <div class="xray-part"><span class="npill">narrow</span><b>Image recognition</b><span>self-driving car</span></div>
+          <div class="xray-part"><span class="npill">narrow</span><b>Mapping</b><span>self-driving car</span></div>
+          <div class="xray-part"><span class="npill">narrow</span><b>Sensor processing</b><span>self-driving car</span></div>
+          <div class="xray-part"><span class="npill">narrow</span><b>Object detection</b><span>self-driving car</span></div>
+          <div class="xray-part"><span class="npill">narrow</span><b>Speed + decision rules</b><span>self-driving car</span></div>
+        </div>
+      </div>
+      <div class="feedback" id="xrayFeedback" role="status"></div>
+      <div class="barn-note" id="barnNote3"><span class="barn-tag">&#8618; meanwhile, in the barn</span>Same x-ray works on the car in your driveway-of-the-future. Many narrow parts, composed, create the <em>appearance</em> of broad intelligence. Appearance is not AGI.</div>
+    </div>
+  </div>
+</section>
+
+<section id="shifts">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Two shifts &middot; happening now</span>
+      <h2>Answering questions is old news. The new moves: building and doing.</h2>
+      <p>Two terms you'll hear before you graduate — worth having exactly right.</p>
+    </div>
+    <div class="compare-cols" data-reveal>
+      <div class="compare-col">
+        <h3>Vibe coding</h3>
+        <div class="q">"You describe it. The AI builds it."</div>
+        <ul>
+          <li>Natural-language, AI-assisted software building</li>
+          <li>Try it, see what happens, refine through prompts</li>
+          <li>You guide the AI instead of typing every line (ChatGPT, GitHub Copilot)</li>
+        </ul>
+      </div>
+      <div class="compare-col">
+        <h3>Agentic AI</h3>
+        <div class="q">"It plans. It acts. It adjusts."</div>
+        <ul>
+          <li>Takes action toward a goal, not just one reply</li>
+          <li>Plans steps, uses tools — APIs, data, code</li>
+          <li>Loops: try, evaluate, adjust — and keeps context</li>
+        </ul>
+      </div>
+    </div>
+    <p class="shift-line" data-reveal>Traditional AI <b>answers questions</b> &rarr; agentic AI <b>gets things done</b>.</p>
+  </div>
+</section>
+
+<section id="anthill">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Act 4 &middot; The road &amp; the anthill</span>
+      <h2>A road crew is about to flatten an anthill. What do they feel about the ants?</h2>
+      <p>We don't have AGI. So why do serious people still worry? The answer hides in this one scene. Commit to an answer first.</p>
+    </div>
+    <div class="stage stage--pad" data-reveal>
+      <div class="anthill-scene" aria-hidden="true">
+        <svg viewBox="0 0 560 130" xmlns="http://www.w3.org/2000/svg">
+          <rect x="0" y="55" width="360" height="34" rx="4" fill="currentColor" opacity=".82"/>
+          <line x1="12" y1="72" x2="344" y2="72" stroke="#FFCF06" stroke-width="3" stroke-dasharray="18 14"/>
+          <path d="M418 92 q22 -34 44 0 z" fill="currentColor" opacity=".55"/>
+          <circle cx="440" cy="60" r="2.5" fill="currentColor" opacity=".6"/>
+          <circle cx="430" cy="68" r="2" fill="currentColor" opacity=".6"/>
+          <circle cx="452" cy="66" r="2" fill="currentColor" opacity=".6"/>
+          <line x1="360" y1="72" x2="404" y2="72" stroke="currentColor" stroke-width="2" stroke-dasharray="4 6" opacity=".5"/>
+          <text x="418" y="112" font-family="IBM Plex Mono, monospace" font-size="10" fill="currentColor" opacity=".65">the anthill</text>
+          <text x="14" y="46" font-family="IBM Plex Mono, monospace" font-size="10" fill="currentColor" opacity=".65">the goal: build the road &#8594;</text>
+        </svg>
+      </div>
+      <div class="anthill-options" id="anthillOptions">
+        <button class="aopt" data-correct="false" data-why="Feels right — but read the crew again. They barely register the ants at all. Nothing that strong is happening, and that's the unsettling part."
+          aria-pressed="false"><strong>Resentment</strong><span>The ants are in the way, and the crew is annoyed.</span></button>
+        <button class="aopt" data-correct="true" aria-pressed="false"><strong>Nothing at all</strong><span>The ants simply are not part of the goal.</span></button>
+        <button class="aopt" data-correct="false" data-why="There's no moral struggle in this story. The crew isn't wrestling with anything — which is precisely the point. Try the option that assumes even less."
+          aria-pressed="false"><strong>Guilt</strong><span>They know it's wrong and do it anyway.</span></button>
+        <button class="aopt" data-correct="false" data-why="No stakes for the crew at all, legal or otherwise. The scene works because the ants never even enter the calculation. Assume less."
+          aria-pressed="false"><strong>Caution</strong><span>They worry about consequences for themselves.</span></button>
+      </div>
+      <div class="feedback" id="anthillFeedback" role="status"></div>
+      <div class="callout" data-reveal style="margin-top: var(--sp-5);">
+        <p><strong>Keep it grounded.</strong> None of this describes ChatGPT. Today's systems have no independent goals, no wants, no awareness — outputs in response to inputs. Alignment is on this page because IS professionals evaluate technologies <em>before</em> they're mature: what can it do, and what risks does it introduce? Not panic. Critical thinking.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="recall">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Before you go &middot; the video in one breath</span>
+      <h2>Say each answer out loud. Then check.</h2>
+      <p>Four lines, in the video's own words. If one stalls, that's the section to replay.</p>
+    </div>
+    <ol class="recall" id="recallList" data-reveal>
+      <li>
+        <button type="button"><span class="recall__q">ChatGPT is designed to&hellip; not to&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;<strong>predict what is likely, not determine what is true</strong>. It's optimized for exactly one thing: responses that <strong>sound right</strong> — and sounding right is not the same as being right. Fluency is not accuracy, which is why you verify everything AI hands you.</div>
+      </li>
+      <li>
+        <button type="button"><span class="recall__q">The three levels of AI &mdash; and which exist:&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;<strong>Narrow (ANI)</strong> — the only level that exists; narrow does not mean dumb (the barn robot flags a sick cow days early), it means outside its lane the system has <em>nothing</em>. <strong>General (AGI)</strong> — any intellectual task a human can; <strong>we do not have it</strong>. <strong>Super (ASI)</strong> — purely theoretical.</div>
+      </li>
+      <li>
+        <button type="button"><span class="recall__q">The magic act: systems that look general are really&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;<strong>stacks of narrow systems</strong> — the self-driving car is image recognition + mapping + sensors + decision rules; the barn is cow recognition + scheduler + robotics + a health model. Each part narrow; stacked, they look smart. <strong>Appearance is not AGI.</strong> (And the shift underway: traditional AI answers questions — <strong>agentic AI gets things done</strong>.)</div>
+      </li>
+      <li>
+        <button type="button"><span class="recall__q">Alignment is&hellip; and the anthill story means&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;making an AI system's behavior <strong>match human goals, values, and safety</strong>. The road-builders don't hate the ants — a highly capable system needs no malice, no anger, no emotions at all. It only needs to pursue a goal <strong>in a way that ignores human consequences</strong>. There is no villain anywhere in that story.</div>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section class="closer">
+  <div class="wrap">
+    <h2>It knows everything about her. It understands nothing about her.</h2>
+    <p>Cow 47's robot holds her yield history, her patterns, her health risk, her next milking to the hour — more facts than the farmer has. And it has never once wondered how she's doing. Total knowledge, zero understanding. Whether understanding could ever arrive is genuinely open:</p>
+    <div class="mind-cards">
+      <div class="mind-card card" data-reveal>
+        <h3>Maybe consciousness is biological</h3>
+        <p>It depends on living brains, bodies, nervous systems — things computers simply don't have. Describing an emotion isn't feeling one.</p>
+      </div>
+      <div class="mind-card card" data-reveal>
+        <h3>Maybe it's computational</h3>
+        <p>It could emerge from any sufficiently complex information-processing system. Nobody has shown this — or ruled it out.</p>
+      </div>
+    </div>
+    <p>There is no definitive answer yet, so be careful with anyone claiming certainty in either direction. Next video: backstage at the biggest trick of all — how a large language model actually works, and why it makes things up.</p>
+    <p class="mind-note">IS 311 &middot; UW Oshkosh School of Business &middot; Module 12 &middot; Video 1</p>
+  </div>
+</section>
+
+</main>
+
+<script src="_system/interactions.js"></script>
+<script>
+(function(){
+  "use strict";
+  IS311.reveal("[data-reveal]");
+
+  var progress = document.getElementById("progress");
+  document.addEventListener("scroll", function(){
+    var h = document.documentElement;
+    progress.style.width = (h.scrollTop / (h.scrollHeight - h.clientHeight) * 100) + "%";
+  }, { passive: true });
+
+  /* ---------------- Act 1: the fluency lab ---------------- */
+  var labCards = document.querySelectorAll(".lab-card");
+  var labFeedback = document.getElementById("labFeedback");
+  var labSolved = false;
+  labCards.forEach(function(card){
+    card.setAttribute("aria-pressed", "false");
+    card.addEventListener("click", function(){
+      if (labSolved) return;
+      labCards.forEach(function(c){ c.setAttribute("aria-pressed", c === card ? "true" : "false"); });
+      var wrongOne = card.getAttribute("data-wrong") === "true";
+      if (wrongOne) {
+        labSolved = true;
+        labFeedback.setAttribute("data-tone", "success");
+        labFeedback.innerHTML = "<span>Caught it. Twenty percent off, then fifteen percent off, leaves you paying 80% &times; 85% = 68% — a <strong>32 percent</strong> discount, not 35. The answer was fluent, confident, and wrong, and nothing in its tone warned you. The model predicts what's <em>likely</em>; it doesn't determine what's <em>true</em>. Sounding right &ne; being right.</span>";
+        labFeedback.classList.add("is-shown");
+        labCards.forEach(function(c){ if (c.getAttribute("data-wrong") === "false") c.classList.add("is-cleared"); });
+        document.getElementById("barnNote1").classList.add("is-shown");
+        IS311.announce("Correct — the stacked-discount answer is wrong. Fluency is not accuracy.");
+      } else {
+        labFeedback.setAttribute("data-tone", "danger");
+        labFeedback.innerHTML = "<span>" + card.getAttribute("data-why") + "</span>";
+        labFeedback.classList.add("is-shown");
+        IS311.announce("That answer is actually correct. Try another.");
+      }
+    });
+  });
+
+  /* ---------------- Act 2: the ladder sorter ---------------- */
+  var tray = document.getElementById("sorterTray");
+  var trayChips = Array.prototype.slice.call(tray.querySelectorAll(".chip"));
+  var binBtns = document.querySelectorAll(".bin__btn");
+  var sorterFeedback = document.getElementById("sorterFeedback");
+  var binNames = { ani: "Narrow AI", agi: "General AI", asi: "Superintelligence" };
+  var selectedChip = null;
+  var placedCount = 0;
+
+  trayChips.forEach(function(chip){
+    chip.setAttribute("aria-pressed", "false");
+    chip.addEventListener("click", function(){
+      trayChips.forEach(function(c){ c.setAttribute("aria-pressed", "false"); });
+      selectedChip = chip;
+      chip.setAttribute("aria-pressed", "true");
+      IS311.announce("Selected: " + chip.textContent.trim() + ". Now choose a rung.");
+    });
+  });
+
+  binBtns.forEach(function(btn){
+    btn.addEventListener("click", function(){
+      if (!selectedChip) {
+        sorterFeedback.setAttribute("data-tone", "info");
+        sorterFeedback.innerHTML = "<span>Pick a capability card first, then choose its rung.</span>";
+        sorterFeedback.classList.add("is-shown");
+        return;
+      }
+      var target = btn.getAttribute("data-bin");
+      var correct = selectedChip.getAttribute("data-bin") === target;
+      if (correct) {
+        var bin = btn.parentElement;
+        var list = bin.querySelector(".bin__list");
+        var empty = list.querySelector(".bin__empty");
+        if (empty) empty.remove();
+        selectedChip.setAttribute("aria-pressed", "false");
+        selectedChip.disabled = true;
+        list.appendChild(selectedChip);
+        bin.classList.add("is-full");
+        placedCount++;
+        sorterFeedback.setAttribute("data-tone", "success");
+        sorterFeedback.innerHTML = "<span><strong>" + binNames[target] + ".</strong> " + selectedChip.getAttribute("data-why") + "</span>";
+        sorterFeedback.classList.add("is-shown");
+        IS311.announce("Correct. Placed in " + binNames[target] + ".");
+        selectedChip = null;
+        if (placedCount === trayChips.length) {
+          sorterFeedback.setAttribute("data-tone", "success");
+          sorterFeedback.innerHTML = "<span><strong>Sorted — now look at the map.</strong> Everything real landed on the bottom rung: fraud flags, the barn, and the fluent chatbot all live in Narrow. General is empty because nothing qualifies. Super is empty because it's theory. That's the honest state of AI right now.</span>";
+          document.getElementById("barnNote2").classList.add("is-shown");
+          IS311.pulseOnce(document.getElementById("binAni"));
+          IS311.announce("All five sorted. Everything real is Narrow AI.");
+        }
+      } else {
+        sorterFeedback.setAttribute("data-tone", "danger");
+        sorterFeedback.innerHTML = "<span>Not " + binNames[target] + ". " + selectedChip.getAttribute("data-why") + " Try its real rung.</span>";
+        sorterFeedback.classList.add("is-shown");
+        IS311.announce("Not quite. Try another rung.");
+      }
+    });
+  });
+
+  /* ---------------- Act 3: the x-ray ---------------- */
+  var xrayGuessBtns = document.querySelectorAll(".xray-predict [data-guess]");
+  var xrayBtn = document.getElementById("xrayBtn");
+  var xrayReveal = document.getElementById("xrayReveal");
+  var xrayFeedback = document.getElementById("xrayFeedback");
+  var xrayGuess = null;
+  var xrayDone = false;
+
+  xrayGuessBtns.forEach(function(btn){
+    btn.addEventListener("click", function(){
+      xrayGuessBtns.forEach(function(b){ b.setAttribute("aria-pressed", "false"); });
+      btn.setAttribute("aria-pressed", "true");
+      if (!xrayDone) xrayGuess = btn.getAttribute("data-guess");
+      xrayBtn.disabled = false;
+      IS311.announce("Locked in. Now x-ray the box.");
+    });
+  });
+
+  xrayBtn.addEventListener("click", function(){
+    if (xrayDone) return;
+    xrayDone = true;
+    xrayBtn.setAttribute("aria-expanded", "true");
+    xrayBtn.disabled = true;
+    xrayReveal.classList.add("is-open");
+    IS311.reveal(xrayReveal);
+    var lead = xrayGuess === "one"
+      ? "You guessed one general brain — and that's exactly the illusion these systems sell. The x-ray says otherwise:"
+      : "You called it — a stack of specialists:";
+    xrayFeedback.setAttribute("data-tone", xrayGuess === "one" ? "info" : "success");
+    xrayFeedback.innerHTML = "<span>" + lead + " five narrow systems in the barn, five in the self-driving car, each locked to its own lane. Composed together they <em>look</em> broadly intelligent. Appearance is not AGI — no flexible, cross-domain reasoning lives anywhere in that box.</span>";
+    xrayFeedback.classList.add("is-shown");
+    document.getElementById("barnNote3").classList.add("is-shown");
+    IS311.announce("X-ray complete: many narrow systems, no general brain.");
+  });
+
+  /* ---------------- Act 4: the anthill ---------------- */
+  var aopts = document.querySelectorAll("#anthillOptions .aopt");
+  var anthillFeedback = document.getElementById("anthillFeedback");
+  var magicBadge = document.getElementById("magicBadge");
+  var SOLVED = "<span><strong>Nothing at all — and that's the whole problem.</strong> The ants aren't part of the goal. The goal is the road; the anthill is in the path; the anthill gets removed. That's <strong>alignment</strong> in one scene: making sure an AI system's behavior matches human goals, values, and safety. A highly capable system wouldn't need malice, anger, or emotions — only a goal pursued in a way that ignores human consequences. There's no villain anywhere in this story. That's exactly why it's worth taking seriously.</span>";
+  aopts.forEach(function(opt){
+    opt.addEventListener("click", function(){
+      aopts.forEach(function(o){ o.setAttribute("aria-pressed", o === opt ? "true" : "false"); });
+      var correct = opt.getAttribute("data-correct") === "true";
+      anthillFeedback.setAttribute("data-tone", correct ? "success" : "danger");
+      anthillFeedback.innerHTML = correct ? SOLVED : "<span>" + opt.getAttribute("data-why") + "</span>";
+      anthillFeedback.classList.add("is-shown");
+      if (correct) {
+        magicBadge.textContent = "Machinery, mapped";
+        magicBadge.setAttribute("data-tone", "success");
+        IS311.pulseOnce(magicBadge);
+        IS311.announce("Correct. Misalignment needs no malice — just a goal that ignores you.");
+      } else {
+        IS311.announce("Not quite — assume less about the crew. Try again.");
+      }
+    });
+  });
+
+  /* ---------------- Recall: the video in one breath ---------------- */
+  IS311.recall(document.getElementById("recallList"));
+})();
+</script>
+<!-- IS311_TUTOR_START -->
+<style>
+  .ist311-fab{position:fixed;right:24px;bottom:24px;z-index:2147482000;display:inline-flex;align-items:center;gap:10px;
+    padding:12px 18px 12px 15px;border:0;cursor:pointer;border-radius:var(--radius-full,999px);
+    font-family:var(--font-display,system-ui);font-weight:700;font-size:15px;color:hsl(var(--ink,240 6% 10%));
+    background:linear-gradient(135deg,hsl(var(--gold,48 100% 51%)),hsl(var(--gold-deep,44 100% 44%)));
+    box-shadow:var(--shadow-lg,0 16px 40px -12px rgba(20,20,24,.22));
+    transition:transform var(--dur-fast,200ms) var(--ease-out,ease),box-shadow var(--dur-fast,200ms) var(--ease-out,ease)}
+  .ist311-fab:hover{transform:translateY(-2px);box-shadow:var(--shadow-lg),var(--shadow-gold,0 8px 24px -8px rgba(196,158,0,.45))}
+  .ist311-fab:focus-visible{outline:3px solid var(--ring,rgba(196,158,0,.55));outline-offset:3px}
+  .ist311-fab svg{width:22px;height:22px;display:block}
+  .ist311-fab .ist311-dot{width:9px;height:9px;border-radius:50%;background:hsl(var(--ink,240 6% 10%));animation:ist311pulse 2.6s infinite}
+  @keyframes ist311pulse{0%{box-shadow:0 0 0 0 hsl(var(--ink,240 6% 10%) / .45)}70%{box-shadow:0 0 0 10px transparent}100%{box-shadow:0 0 0 0 transparent}}
+  .ist311-scrim{position:fixed;inset:0;z-index:2147482050;background:hsl(var(--ink,240 6% 10%) / .34);
+    -webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity var(--dur-base,320ms)}
+  .ist311-panel{position:fixed;right:0;top:0;height:100dvh;height:100vh;width:min(440px,100vw);z-index:2147482100;
+    display:flex;flex-direction:column;transform:translateX(104%);transition:transform var(--dur-slow,520ms) var(--ease-out,ease);
+    background:hsl(var(--bone,42 45% 97%) / .88);-webkit-backdrop-filter:blur(22px) saturate(1.4);backdrop-filter:blur(22px) saturate(1.4);
+    border-left:1px solid var(--border,rgba(20,20,24,.12));box-shadow:-24px 0 60px hsl(var(--ink,240 6% 10%) / .28)}
+  .ist311-panel[hidden],.ist311-scrim[hidden]{display:none}
+  .ist311-open .ist311-panel{transform:translateX(0)}
+  .ist311-open .ist311-scrim{opacity:1;pointer-events:auto}
+  .ist311-head{display:flex;align-items:center;gap:12px;padding:15px 15px 13px;border-bottom:1px solid var(--border,rgba(20,20,24,.12));
+    font-family:var(--font-display,system-ui)}
+  .ist311-ring{width:34px;height:34px;flex:0 0 auto;border-radius:50%;border:3px solid hsl(var(--gold,48 100% 51%));display:grid;place-items:center;
+    font-weight:800;font-size:11px;color:hsl(var(--ink,240 6% 10%));background:var(--surface-2,rgba(255,255,255,.86))}
+  .ist311-title{font-weight:800;font-size:15px;color:hsl(var(--ink,240 6% 10%));line-height:1.15}
+  .ist311-sub{font-size:11.5px;color:var(--muted-foreground,#5A5A62);font-family:var(--font-mono,monospace);letter-spacing:.01em;margin-top:1px}
+  .ist311-x{margin-left:auto;width:34px;height:34px;border:0;border-radius:var(--radius-sm,8px);cursor:pointer;background:hsl(var(--ink,240 6% 10%) / .06);
+    color:hsl(var(--ink,240 6% 10%));font-size:21px;line-height:1;display:grid;place-items:center;transition:background var(--dur-instant,120ms)}
+  .ist311-x:hover{background:hsl(var(--ink,240 6% 10%) / .13)}
+  .ist311-x:focus-visible{outline:3px solid var(--ring,rgba(196,158,0,.55));outline-offset:2px}
+  .ist311-body{flex:1;min-height:0;position:relative;background:#fff}
+  .ist311-body iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+  .ist311-load{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;
+    color:var(--muted-foreground,#5A5A62);font-family:var(--font-mono,monospace);font-size:13px}
+  @media (prefers-reduced-motion:reduce){.ist311-fab,.ist311-panel,.ist311-scrim{transition:none}.ist311-fab .ist311-dot{animation:none}}
+</style>
+<button class="ist311-fab" type="button" id="ist311-fab" aria-haspopup="dialog" aria-expanded="false" aria-controls="ist311-panel">
+  <span class="ist311-dot" aria-hidden="true"></span>
+  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4.2 5.6A2.4 2.4 0 0 1 6.6 3.2h10.8A2.4 2.4 0 0 1 19.8 5.6v6.6a2.4 2.4 0 0 1-2.4 2.4H10l-4.1 3.3a.55.55 0 0 1-.9-.43V14.6a2.4 2.4 0 0 1-.6-1.6z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="9" cy="9" r="1" fill="currentColor"/><circle cx="12.4" cy="9" r="1" fill="currentColor"/><circle cx="15.8" cy="9" r="1" fill="currentColor"/></svg>
+  Ask the AI Tutor
+</button>
+<div class="ist311-scrim" id="ist311-scrim" hidden></div>
+<aside class="ist311-panel" id="ist311-panel" role="dialog" aria-modal="true" aria-label="IS 311 AI Tutor" hidden>
+  <div class="ist311-head">
+    <span class="ist311-ring" aria-hidden="true">311</span>
+    <div>
+      <div class="ist311-title">IS 311 AI Tutor</div>
+      <div class="ist311-sub">Module 12 &middot; ask about this lesson</div>
+    </div>
+    <button class="ist311-x" type="button" id="ist311-close" aria-label="Close AI Tutor">&times;</button>
+  </div>
+  <div class="ist311-body">
+    <div class="ist311-load" id="ist311-load">Loading the tutor&hellip;</div>
+    <iframe id="ist311-frame" title="IS 311 AI Tutor" data-src="https://www.playlab.ai/embedded/cmt33u8fa1jz7m50x1e9ayc7e" allow="clipboard-write" loading="lazy"></iframe>
+  </div>
+</aside>
+<script>
+(function(){
+  // b-roll capture guard: the capture fitter loads pages with ?cap=N and only
+  // hides sections inside <main>; a fixed pill would land in every frame.
+  if (new URLSearchParams(location.search).has('cap')) {
+    ['ist311-fab','ist311-panel','ist311-scrim'].forEach(function(id){
+      var n=document.getElementById(id); if(n&&n.parentNode){n.parentNode.removeChild(n);}
+    });
+    return;
+  }
+  var root=document.documentElement,
+      fab=document.getElementById('ist311-fab'),
+      panel=document.getElementById('ist311-panel'),
+      scrim=document.getElementById('ist311-scrim'),
+      closeBtn=document.getElementById('ist311-close'),
+      frame=document.getElementById('ist311-frame'),
+      load=document.getElementById('ist311-load'),
+      lastFocus=null, loaded=false;
+  function openPanel(){
+    if(!loaded){ loaded=true; frame.src=frame.getAttribute('data-src');
+      frame.addEventListener('load',function(){ load.style.display='none'; }); }
+    lastFocus=document.activeElement;
+    panel.hidden=false; scrim.hidden=false;
+    requestAnimationFrame(function(){ root.classList.add('ist311-open'); });
+    fab.setAttribute('aria-expanded','true');
+    closeBtn.focus();
+    document.addEventListener('keydown',onKey);
+  }
+  function closePanel(){
+    root.classList.remove('ist311-open');
+    fab.setAttribute('aria-expanded','false');
+    document.removeEventListener('keydown',onKey);
+    setTimeout(function(){ panel.hidden=true; scrim.hidden=true; },400);
+    if(lastFocus&&lastFocus.focus){lastFocus.focus();}else{fab.focus();}
+  }
+  function onKey(e){ if(e.key==='Escape'||e.key==='Esc'){ closePanel(); } }
+  fab.addEventListener('click',openPanel);
+  closeBtn.addEventListener('click',closePanel);
+  scrim.addEventListener('click',closePanel);
+})();
+</script>
+<!-- IS311_TUTOR_END -->
+</body>
+</html>

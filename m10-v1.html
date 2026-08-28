@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>IS 311 · Module 10 · Video 1 — Networks: Getting Out of the Building</title>
+<meta name="description" content="Interactive companion to UW Oshkosh IS 311 Module 10, Video 1: trace one photo's first fifty feet hop by hop, tell switches from routers, and tear a working network down to its four components." />
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="_system/theme.css" />
+<link rel="stylesheet" href="_system/components.css" />
+
+<style>
+/* Page-specific styling only — everything else comes from _system.
+   Namespace: rt- (road trip motif, shared across m09), v1- (this page). */
+
+.hero { padding: clamp(88px, 12vh, 140px) 0 clamp(44px, 6vh, 70px); }
+.hero h1 { font-size: var(--fs-4xl); line-height: .98; max-width: 16ch; margin: .6rem 0 1rem; }
+.hero p.lede { font-size: var(--fs-lg); color: var(--muted-foreground); max-width: 52ch; margin-bottom: var(--sp-6); }
+.def-quote { border-left: 3px solid var(--primary-deep); padding: var(--sp-5) var(--sp-6); background: var(--surface-1); border-radius: 0 var(--radius-lg) var(--radius-lg) 0; margin-bottom: var(--sp-6); }
+.def-quote p { font-size: var(--fs-xl); font-weight: 500; line-height: 1.5; letter-spacing: -.01em; }
+.def-quote em { font-style: normal; color: var(--primary-deep); font-weight: 700; }
+.def-quote .cite { display: block; margin-top: var(--sp-3); font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .1em; text-transform: uppercase; color: var(--muted-foreground); }
+
+/* ---- The m09 route map (trip odometer). Same markup on all five pages;
+   only which legs are done/current changes. Divs only — offline-safe. ---- */
+.rt-map { margin-top: var(--sp-2); }
+.rt-odo { display: inline-flex; align-items: center; gap: 8px; font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .12em; text-transform: uppercase; color: var(--primary-deep); font-weight: 600; margin-bottom: var(--sp-4); }
+.rt-odo::before { content: ""; width: 10px; height: 10px; border-radius: 50%; border: 3px solid var(--primary-deep); }
+.rt-strip { display: flex; align-items: flex-start; }
+.rt-node { width: 20px; height: 20px; border-radius: 50%; border: 3px solid hsl(var(--ink) / .28); background: var(--surface-1-solid); flex: none; margin-top: 0; position: relative; }
+.rt-node--dot { background: var(--foreground); border-color: var(--foreground); }
+.rt-node.is-done { border-color: var(--primary-deep); background: hsl(var(--gold) / .25); }
+.rt-node.is-here { border-color: var(--primary-deep); background: var(--primary); box-shadow: 0 0 0 6px hsl(var(--gold) / .22); }
+.rt-node .rt-stoplab { position: absolute; top: 26px; left: 50%; transform: translateX(-50%); font-family: var(--font-mono); font-size: .58rem; letter-spacing: .07em; text-transform: uppercase; color: var(--subtle-foreground); white-space: nowrap; }
+.rt-leg { flex: 1; display: flex; flex-direction: column; gap: 7px; padding: 0 4px; }
+.rt-bar { height: 3px; margin-top: 8.5px; border-radius: var(--radius-full); background: repeating-linear-gradient(90deg, hsl(var(--ink) / .2) 0 7px, transparent 7px 14px); }
+.rt-leg.is-done .rt-bar { background: var(--primary-deep); }
+.rt-leg.is-current .rt-bar { background: linear-gradient(90deg, var(--primary-deep), hsl(var(--gold) / .35)); }
+.rt-leglab { font-family: var(--font-mono); font-size: .62rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted-foreground); text-align: center; }
+.rt-leg.is-current .rt-leglab { color: var(--primary-deep); font-weight: 600; }
+.rt-cap { margin-top: calc(var(--sp-6) + 10px); font-size: var(--fs-xs); color: var(--subtle-foreground); }
+
+/* Mile-marker note — this module's earned-callback thread (thread-note restyled) */
+.trip-note { border-left: 3px solid var(--primary-deep); background: hsl(var(--gold) / .06); padding: var(--sp-3) var(--sp-4); border-radius: 0 var(--radius) var(--radius) 0; font-size: var(--fs-sm); color: var(--muted-foreground); opacity: 0; max-height: 0; overflow: hidden; margin-top: 0; transition: opacity var(--dur-base), max-height var(--dur-base) var(--ease-out), margin-top var(--dur-base); }
+.trip-note.is-shown { opacity: 1; max-height: 220px; margin-top: var(--sp-5); }
+.trip-note .trip-tag { display: block; font-family: var(--font-mono); font-size: .62rem; letter-spacing: .14em; text-transform: uppercase; color: var(--primary-deep); margin-bottom: 4px; }
+
+.setup-line { font-size: var(--fs-xl); font-weight: 600; margin: var(--sp-3) 0 var(--sp-2); max-width: 48ch; letter-spacing: -.01em; }
+.predict-row { display: flex; gap: var(--sp-3); margin: var(--sp-5) 0 0; flex-wrap: wrap; }
+.predict-row .btn[aria-pressed="true"] { background: var(--primary); border-color: hsl(var(--gold-deep)); }
+
+/* ---- Act 1: hop trace ---- */
+.hops { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--sp-3); margin-bottom: var(--sp-5); }
+@media (max-width: 860px) { .hops { grid-template-columns: repeat(2, 1fr); } }
+.hop { text-align: left; padding: var(--sp-4); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-1-solid); cursor: pointer; font: inherit; position: relative; transition: border-color var(--dur-fast), background var(--dur-fast), opacity var(--dur-fast); }
+.hop:hover:not(:disabled) { border-color: hsl(var(--gold-deep) / .5); }
+.hop strong { display: block; font-size: var(--fs-sm); margin-bottom: 2px; }
+.hop span { font-size: var(--fs-xs); color: var(--muted-foreground); }
+.hop .hop-order { position: absolute; top: -10px; right: -6px; width: 26px; height: 26px; border-radius: 50%; background: var(--primary); color: var(--primary-foreground); border: 1px solid hsl(var(--gold-deep)); font-family: var(--font-mono); font-weight: 600; font-size: var(--fs-xs); display: none; place-items: center; }
+.hop.is-placed { border-color: var(--primary-deep); background: hsl(var(--gold) / .1); cursor: default; }
+.hop.is-placed .hop-order { display: grid; }
+.hop-readout { min-height: 84px; }
+.hop-readout h3 { font-size: var(--fs-lg); margin-bottom: 4px; }
+.hop-readout p { color: var(--muted-foreground); font-size: var(--fs-sm); }
+
+/* ---- Act 2: switch-or-router deck ---- */
+.deck-scenario { font-size: var(--fs-lg); font-weight: 500; margin: var(--sp-2) 0 var(--sp-4); min-height: 58px; }
+.deck-options { display: flex; gap: var(--sp-3); flex-wrap: wrap; }
+.deck-options .btn[aria-pressed="true"] { background: var(--primary); border-color: hsl(var(--gold-deep)); }
+.deck-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--sp-3); }
+
+/* ---- Act 3: teardown ---- */
+.net-diagram { display: flex; align-items: center; justify-content: center; gap: 0; padding: var(--sp-8) var(--sp-4); position: relative; min-height: 170px; }
+.nd-device { display: flex; flex-direction: column; align-items: center; gap: 6px; transition: opacity var(--dur-base); }
+.nd-box { width: 74px; height: 52px; border: 2px solid var(--foreground); border-radius: var(--radius-sm); background: var(--surface-1-solid); display: grid; place-items: center; }
+.nd-screen { width: 46px; height: 24px; border-radius: 3px; background: hsl(var(--gold) / .3); border: 1px solid var(--border); transition: background var(--dur-base); }
+.nd-name { font-family: var(--font-mono); font-size: .62rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted-foreground); }
+.nd-wire { flex: none; width: clamp(40px, 8vw, 110px); height: 3px; background: var(--foreground); position: relative; transition: opacity var(--dur-base); }
+.nd-wire .nd-q { position: absolute; top: -24px; left: 50%; transform: translateX(-50%); font-family: var(--font-mono); font-weight: 600; color: var(--danger-fg); opacity: 0; transition: opacity var(--dur-base); }
+.nd-user { position: absolute; right: clamp(4px, 3vw, 30px); top: 12px; display: flex; flex-direction: column; align-items: center; gap: 4px; transition: opacity var(--dur-base); }
+.nd-user .nd-headc { width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid var(--foreground); }
+.nd-user .nd-bodyc { width: 30px; height: 16px; border: 2.5px solid var(--foreground); border-bottom: none; border-radius: 14px 14px 0 0; }
+.net-diagram.no-hw .nd-box, .net-diagram.no-hw .nd-wire { opacity: .12; }
+.net-diagram.no-sw .nd-screen { background: hsl(var(--ink) / .12); }
+.net-diagram.no-rules .nd-q { opacity: 1; }
+.net-diagram.no-users .nd-user { opacity: .12; }
+.lever-row { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-4); padding: var(--sp-3) 0; border-bottom: 1px solid var(--border-soft); }
+.lever-row:last-child { border-bottom: none; }
+.lever-label { font-weight: 700; font-size: var(--fs-sm); }
+.lever-label span { display: block; font-weight: 400; color: var(--muted-foreground); font-size: var(--fs-xs); margin-top: 2px; }
+.tear-status { display: flex; align-items: center; gap: var(--sp-4); margin-top: var(--sp-4); }
+.tear-readout { font-size: var(--fs-sm); color: var(--muted-foreground); min-height: 44px; flex: 1; }
+
+.closer { text-align: center; padding: clamp(50px, 8vh, 90px) 0 clamp(80px, 10vh, 120px); }
+.closer h2 { font-size: var(--fs-3xl); max-width: 22ch; margin: 0 auto var(--sp-3); }
+.closer p { color: var(--muted-foreground); max-width: 52ch; margin: 0 auto; }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="site-header__inner">
+    <a class="brand" href="#top"><span class="brand-ring" aria-hidden="true"></span>IS 311 <span class="brand-label">&middot; UW Oshkosh</span></a>
+    <div class="cluster">
+      <span class="badge">Module 10 &middot; Video 1 of 5</span>
+      <span class="badge" data-tone="danger" id="tripBadge">Photo in transit &middot; leg 1</span>
+    </div>
+  </div>
+  <div class="header-progress" id="progress"></div>
+</header>
+
+<main id="top">
+
+<section class="hero">
+  <div class="wrap">
+    <span class="kicker">One message's road trip</span>
+    <h1>Your photo's first fifty feet.</h1>
+    <p class="lede">11:42 on a Tuesday night. A dorm by the Fox River. You hit send on a photo to your best friend at U&nbsp;W&nbsp;Madison — and 400 milliseconds later her phone buzzes, 90 miles away. You'd say "the WiFi did it." The WiFi did three feet of it.</p>
+    <div class="def-quote card" data-reveal>
+      <p>A network is four things working together: <em>hardware, software, rules, and users</em>. Remove any one, and it stops being a network.</p>
+      <span class="cite">The claim this whole page lets you test</span>
+    </div>
+    <div class="stage stage--pad rt-map" data-reveal aria-label="Route map: leg one of five, dorm room to campus edge">
+      <span class="rt-odo">Trip odometer &middot; leg 1 of 5 &middot; dorm &rarr; campus edge</span>
+      <div class="rt-strip" aria-hidden="true">
+        <div class="rt-node rt-node--dot"><span class="rt-stoplab">Dorm</span></div>
+        <div class="rt-leg is-current"><div class="rt-bar"></div><div class="rt-leglab">the building</div></div>
+        <div class="rt-node is-here"><span class="rt-stoplab">Campus edge</span></div>
+        <div class="rt-leg"><div class="rt-bar"></div><div class="rt-leglab">the highway</div></div>
+        <div class="rt-node"></div>
+        <div class="rt-leg"><div class="rt-bar"></div><div class="rt-leglab">the address</div></div>
+        <div class="rt-node"></div>
+        <div class="rt-leg"><div class="rt-bar"></div><div class="rt-leglab">the name</div></div>
+        <div class="rt-node"></div>
+        <div class="rt-leg"><div class="rt-bar"></div><div class="rt-leglab">the seal</div></div>
+        <div class="rt-node rt-node--dot"><span class="rt-stoplab">Her phone &middot; Madison</span></div>
+      </div>
+      <p class="rt-cap">Every junction on this route is — of course — a roundabout. This is the Fox Valley.</p>
+    </div>
+  </div>
+</section>
+
+<section id="premise">
+  <div class="wrap">
+    <div class="stage stage--pad" data-reveal>
+      <span class="badge" data-tone="danger">Before we trace it</span>
+      <p class="setup-line">The trip is about 90 miles. Commit to a guess: how much of it happens over the air?</p>
+      <p class="text-muted">Lock in an answer before the trace below — that's the only way to find out whether your mental picture of "the WiFi" survives contact with the wiring closet.</p>
+      <div class="predict-row" role="group" aria-label="Your prediction">
+        <button class="btn" data-size="lg" data-guess="all" aria-pressed="false">Nearly all of it — it's wireless</button>
+        <button class="btn" data-size="lg" data-guess="half" aria-pressed="false">Maybe half air, half wires</button>
+        <button class="btn" data-size="lg" data-guess="feet" aria-pressed="false">A few feet, tops</button>
+      </div>
+      <div class="feedback" data-tone="info" id="predictFeedback" role="status"></div>
+    </div>
+    <div class="trip-note" id="note1"><span class="trip-tag">&#8618; mile marker</span>However wireless your life feels, the network under it is copper and glass. Keep that in mind on every leg of this trip — it never stops being true.</div>
+  </div>
+</section>
+
+<section id="act1">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Leg 1, hop by hop</span>
+      <h2>Four hops stand between your phone and the campus edge. Walk them in order.</h2>
+      <p>Click the hop your photo touches first, then next, then next. Wrong order doesn't just bounce — it tells you why the photo physically can't be there yet.</p>
+    </div>
+    <div class="stage stage--pad stage--live" data-reveal>
+      <div class="hops" id="hops">
+        <button class="hop" data-hop="2" type="button"><span class="hop-order" aria-hidden="true"></span><strong>Wireless access point</strong><span>W A P &middot; hallway ceiling</span></button>
+        <button class="hop" data-hop="4" type="button"><span class="hop-order" aria-hidden="true"></span><strong>Campus router</strong><span>the edge of the network</span></button>
+        <button class="hop" data-hop="1" type="button"><span class="hop-order" aria-hidden="true"></span><strong>Network interface card</strong><span>N I C &middot; inside your phone</span></button>
+        <button class="hop" data-hop="3" type="button"><span class="hop-order" aria-hidden="true"></span><strong>Switch</strong><span>wiring closet downstairs</span></button>
+      </div>
+      <div class="hop-readout card card--solid card--pad" id="hopReadout">
+        <h3>Where does the photo go first?</h3>
+        <p>Hint: it hasn't left your hand yet.</p>
+      </div>
+      <div class="feedback" data-tone="danger" id="hopFeedback" role="status"></div>
+    </div>
+    <div class="trip-note" id="note2"><span class="trip-tag">&#8618; mile marker</span>Three feet of radio, then copper the rest of the way down. The cable isn't an "ethernet cable," either — ethernet is the <em>rules</em>. The wire is U T P: eight copper wires, four twisted pairs.</div>
+  </div>
+</section>
+
+<section id="act2">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">The two boxes everyone mixes up</span>
+      <h2>Switch or router — who handles this traffic?</h2>
+      <p>One rule decides every case: a switch moves traffic <em>within</em> a network, a router moves traffic <em>between</em> networks. Four pieces of traffic. Call each one.</p>
+    </div>
+    <div class="stage stage--pad" data-reveal>
+      <div class="deck-head">
+        <span class="badge" id="deckCount">Traffic 1 of 4</span>
+        <div class="stepper" id="deckStepper" aria-hidden="true">
+          <span class="stepper__dot is-active"></span><span class="stepper__dot"></span><span class="stepper__dot"></span><span class="stepper__dot"></span>
+        </div>
+      </div>
+      <p class="deck-scenario" id="deckScenario"></p>
+      <div class="deck-options" role="group" aria-label="Choose the device">
+        <button class="btn" data-size="lg" data-pick="switch" aria-pressed="false">Switch</button>
+        <button class="btn" data-size="lg" data-pick="router" aria-pressed="false">Router</button>
+        <button class="btn" data-size="lg" data-pick="both" aria-pressed="false">Both at once</button>
+      </div>
+      <div class="feedback" data-tone="info" id="deckFeedback" role="status"></div>
+    </div>
+    <div class="trip-note" id="note3"><span class="trip-tag">&#8618; mile marker</span>The campus router is your photo's first roundabout — circle once, take the exit marked "everything that is not this campus." Highway 41 is next.</div>
+  </div>
+</section>
+
+<section id="act3">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">The four components, stress-tested</span>
+      <h2>Remove one piece. Watch what stops being true.</h2>
+      <p>The video claimed every network is exactly four things — hardware, software, rules, users — and losing <em>any one</em> ends it. A claim you can test is better than a claim you memorize. Flip them off.</p>
+    </div>
+    <div class="stage stage--pad stage--live" data-reveal>
+      <div class="grid-2 grid-2--panel">
+        <div>
+          <div class="net-diagram" id="netDiagram" role="img" aria-label="A small network: phone connected by a wire to a switch, connected by a wire to a printer, with a user nearby and T C P I P rules governing both wires">
+            <div class="nd-device"><div class="nd-box"><div class="nd-screen"></div></div><span class="nd-name">Your phone</span></div>
+            <div class="nd-wire"><span class="nd-q" aria-hidden="true">??</span></div>
+            <div class="nd-device"><div class="nd-box"><div class="nd-screen"></div></div><span class="nd-name">Switch</span></div>
+            <div class="nd-wire"><span class="nd-q" aria-hidden="true">??</span></div>
+            <div class="nd-device"><div class="nd-box"><div class="nd-screen"></div></div><span class="nd-name">Printer</span></div>
+            <div class="nd-user"><div class="nd-headc"></div><div class="nd-bodyc"></div><span class="nd-name">You</span></div>
+          </div>
+          <div class="tear-status">
+            <div class="metric"><span class="metric__label">Still a network?</span><span class="metric__value" data-tone="primary" id="tearVerdict">YES</span></div>
+            <p class="tear-readout" id="tearReadout">All four components present. Photos move, prints print, everyone's happy.</p>
+          </div>
+        </div>
+        <div class="stack" id="tearLevers">
+          <div class="lever-row" data-part="hw">
+            <span class="lever-label">Hardware<span>devices, cables, the W A P</span></span>
+            <button class="switch" aria-checked="true" aria-label="Hardware present"></button>
+          </div>
+          <div class="lever-row" data-part="sw">
+            <span class="lever-label">Software<span>clients, servers, protocols running</span></span>
+            <button class="switch" aria-checked="true" aria-label="Software present"></button>
+          </div>
+          <div class="lever-row" data-part="rules">
+            <span class="lever-label">Rules<span>ethernet &middot; 802.11 &middot; T C P I P</span></span>
+            <button class="switch" aria-checked="true" aria-label="Rules present"></button>
+          </div>
+          <div class="lever-row" data-part="users">
+            <span class="lever-label">Users<span>a person — or an application</span></span>
+            <button class="switch" aria-checked="true" aria-label="Users present"></button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="trip-note" id="note4"><span class="trip-tag">&#8618; mile marker</span>Server and client are part of that software layer — and they're <em>roles</em>, not machine types. Tonight your phone played client; somewhere a messaging server played post office.</div>
+  </div>
+</section>
+
+<section id="recall">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Before you go &middot; the video in one breath</span>
+      <h2>Say each answer out loud. Then check.</h2>
+      <p>Four lines, in the video's own words. If one stalls, that's the leg to re-drive.</p>
+    </div>
+    <ol class="recall" id="recallList" data-reveal>
+      <li>
+        <button type="button"><span class="recall__q">A network is four things working together:&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;<strong>hardware, software, rules, and users</strong> — remove any one and it stops being a network. And the photo "over the WiFi" flew <strong>three feet by radio, then rode copper and glass</strong> nearly the whole way: every network has a wired backbone somewhere.</div>
+      </li>
+      <li>
+        <button type="button"><span class="recall__q">The first-fifty-feet hardware, in order:&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;the <strong>NIC</strong> (turns data into signals and back), the <strong>WAP</strong> (where wireless joins — itself wired into the wall), and <strong>UTP</strong> — unshielded twisted pair, eight copper wires in four twisted pairs. "Ethernet" is the <em>rules</em>; the cable is just the wire the rules travel over.</div>
+      </li>
+      <li>
+        <button type="button"><span class="recall__q">Switch vs router &mdash; the distinction to hold onto:&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;a switch moves traffic <strong>within</strong> a network; a router moves traffic <strong>between</strong> networks. Your home ISP box is secretly both. And server vs client are <strong>roles a machine plays, not types of machines</strong> — tonight your phone played client.</div>
+      </li>
+      <li>
+        <button type="button"><span class="recall__q">The three rule sets that already agreed on tonight's trip:&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;<strong>Ethernet</strong> for the wired LAN, the <strong>802.11 standards (WiFi)</strong> for the WLAN, and <strong>TCP/IP</strong> — the language of the internet. Agreed years in advance, because at 11:42 nobody called Madison to negotiate. (And a user isn't always a person — sometimes it's an application.)</div>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section class="closer">
+  <div class="wrap">
+    <h2>The photo is circling the first roundabout. The campus ends here.</h2>
+    <p>Whatever carries it next doesn't belong to U W O, or Madison, or the state of Wisconsin. It belongs to nobody — literally. Next video: the highway that nobody owns, and the engineers' clubs that quietly wrote its rules.</p>
+  </div>
+</section>
+
+</main>
+
+<script src="_system/interactions.js"></script>
+<script>
+(function(){
+  "use strict";
+  IS311.reveal("[data-reveal]");
+
+  var progress = document.getElementById("progress");
+  document.addEventListener("scroll", function(){
+    var h = document.documentElement;
+    progress.style.width = (h.scrollTop / (h.scrollHeight - h.clientHeight) * 100) + "%";
+  }, { passive: true });
+
+  /* ---------------- Premise: predict the wireless share ---------------- */
+  var predictButtons = document.querySelectorAll("#premise [data-guess]");
+  var predictFeedback = document.getElementById("predictFeedback");
+  var leads = {
+    all: "That's the guess almost everyone makes — and it's the module's first misconception, dead center. The truth: your photo flew about three feet of air, phone to ceiling. The other 90 miles are copper and glass.",
+    half: "Closer than most, but still way over. The wireless part of this trip is about three feet — phone to the ceiling. From there it's copper and glass essentially the whole way to Madison.",
+    feet: "Correct — and almost nobody guesses it. About three feet of air, phone to the box in the hallway ceiling. Every network, no matter how wireless it feels, has a wired backbone."
+  };
+  predictButtons.forEach(function(btn){
+    btn.addEventListener("click", function(){
+      predictButtons.forEach(function(b){ b.setAttribute("aria-pressed", "false"); });
+      btn.setAttribute("aria-pressed", "true");
+      var g = btn.getAttribute("data-guess");
+      predictFeedback.setAttribute("data-tone", g === "feet" ? "success" : "info");
+      predictFeedback.textContent = leads[g];
+      predictFeedback.classList.add("is-shown");
+      document.getElementById("note1").classList.add("is-shown");
+      IS311.announce(leads[g]);
+    });
+  });
+
+  /* ---------------- Act 1: hop trace ---------------- */
+  var hopEls = Array.prototype.slice.call(document.querySelectorAll("#hops .hop"));
+  var hopReadout = document.getElementById("hopReadout");
+  var hopFeedback = document.getElementById("hopFeedback");
+  var tripBadge = document.getElementById("tripBadge");
+  var nextHop = 1;
+  var hopInfo = {
+    1: { name: "Hop 1 · Network interface card", desc: "Inside your phone. The N I C turns your photo into signals a network can carry — and turns incoming signals back into data. Built in, invisible, and nothing leaves without it. Next: something has to catch the radio." },
+    2: { name: "Hop 2 · Wireless access point", desc: "Hallway ceiling. The W A P is where wireless devices join the network — and here's the detail most people miss: the W A P itself is wired into the wall. Three feet of air, then copper. Next: down the wire." },
+    3: { name: "Hop 3 · Switch", desc: "Wiring closet downstairs. That wall wire is U T P — eight copper wires, four twisted pairs; \"ethernet\" is the rule set, not the cable. The switch directs traffic within this network. But Madison isn't within this network…" },
+    4: { name: "Hop 4 · Campus router", desc: "The edge. Traffic between networks is the router's job — this is your photo's first roundabout on the way to Highway 41. Circle once, take the exit marked \"everything that is not this campus.\" Leg 1: cleared." }
+  };
+  var hopWhy = {
+    2: "The W A P catches radio — but your phone hasn't transmitted anything yet. Something inside the phone has to turn the photo into a signal first.",
+    3: "The switch only speaks copper, and your photo is still airborne. The W A P can't reach the switch through vibes; find the wire — and before the wire, the air.",
+    4: "The router is the last stop before the highway, and your photo hasn't even found the wall wiring yet. Start where the photo starts: in your hand."
+  };
+  hopEls.forEach(function(el){
+    el.addEventListener("click", function(){
+      var n = parseInt(el.getAttribute("data-hop"), 10);
+      if (el.classList.contains("is-placed")) return;
+      if (n !== nextHop) {
+        hopFeedback.setAttribute("data-tone", "danger");
+        hopFeedback.textContent = hopWhy[n];
+        hopFeedback.classList.add("is-shown");
+        IS311.announce("Not yet. " + hopWhy[n]);
+        return;
+      }
+      el.classList.add("is-placed");
+      el.querySelector(".hop-order").textContent = n;
+      hopReadout.querySelector("h3").textContent = hopInfo[n].name;
+      hopReadout.querySelector("p").textContent = hopInfo[n].desc;
+      hopFeedback.classList.remove("is-shown");
+      nextHop++;
+      if (n === 3) document.getElementById("note2").classList.add("is-shown");
+      if (n === 4) {
+        hopFeedback.setAttribute("data-tone", "success");
+        hopFeedback.textContent = "Out of the building in four hops — N I C, W A P, switch, router. That's the hardware layer of leg one, in the only order physics allows.";
+        hopFeedback.classList.add("is-shown");
+        tripBadge.textContent = "Leg 1 cleared · at the roundabout";
+        tripBadge.setAttribute("data-tone", "success");
+        IS311.pulseOnce(tripBadge);
+      }
+      IS311.announce(hopInfo[n].name + ". " + hopInfo[n].desc);
+    });
+  });
+
+  /* ---------------- Act 2: switch-or-router deck ---------------- */
+  var scenarios = [
+    { text: "Your roommate prints tonight's photo on the printer down the hall.", answer: "switch",
+      why: { router: "No boundary gets crossed — the phone and the printer live on the same network, and traffic within a network is the switch's whole job.",
+             both: "At home the provider's box does play both roles — but this traffic never leaves the dorm's network. One device handles it: the switch." },
+      ok: "Same network, so the switch handles the whole job and the trip ends there." },
+    { text: "Your photo, dorm room to your best friend at U W Madison.", answer: "router",
+      why: { "switch": "A switch only moves traffic within one network — and Madison is a different network entirely. Crossing between networks is the router's job.",
+             both: "Tempting, but the question is which device makes the between-networks hop happen. That's the router, out at the campus edge." },
+      ok: "Between networks — router. This is exactly the hop that puts your photo on the highway." },
+    { text: "The box Spectrum gave your parents, feeding four laptops and a smart T V.", answer: "both",
+      why: { "switch": "Half right. The ports connecting the laptops to each other do act as a switch — but one port faces the internet, and that's router work.",
+             router: "Half right. One port faces the internet like a router — but the rest connect the household's devices to each other, which is switch work." },
+      ok: "It's secretly both: one port plays router toward the internet, the rest play switch for the house." },
+    { text: "Your laptop saves a file to the dorm's file server one floor down.", answer: "switch",
+      why: { router: "One floor apart, same network. Nothing crosses between networks, so no router is involved — the switch delivers it.",
+             both: "Only the provider's home box moonlights as both. Inside a single network, this is pure switch traffic." },
+      ok: "Within the network — switch. Note the file server: any machine playing the server role." }
+  ];
+  var deckIdx = 0;
+  var deckScenario = document.getElementById("deckScenario");
+  var deckCount = document.getElementById("deckCount");
+  var deckFeedback = document.getElementById("deckFeedback");
+  var deckDots = document.querySelectorAll("#deckStepper .stepper__dot");
+  var deckButtons = document.querySelectorAll("#act2 [data-pick]");
+  function renderScenario(){
+    deckScenario.textContent = scenarios[deckIdx].text;
+    deckCount.textContent = "Traffic " + (deckIdx + 1) + " of 4";
+    deckDots.forEach(function(d, i){
+      d.classList.toggle("is-active", i === deckIdx);
+      d.classList.toggle("is-done", i < deckIdx);
+    });
+    deckButtons.forEach(function(b){ b.setAttribute("aria-pressed", "false"); });
+  }
+  deckButtons.forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var s = scenarios[deckIdx];
+      deckButtons.forEach(function(b){ b.setAttribute("aria-pressed", b === btn ? "true" : "false"); });
+      var pick = btn.getAttribute("data-pick");
+      if (pick === s.answer) {
+        var last = deckIdx === scenarios.length - 1;
+        deckFeedback.setAttribute("data-tone", "success");
+        deckFeedback.textContent = s.ok + (last ? " Four for four — you can now out-diagnose most people's home network setup." : "");
+        deckFeedback.classList.add("is-shown");
+        IS311.announce("Correct. " + s.ok);
+        if (!last) {
+          deckIdx++;
+          window.setTimeout(function(){ deckFeedback.classList.remove("is-shown"); renderScenario(); }, 1900);
+        } else {
+          document.getElementById("note3").classList.add("is-shown");
+        }
+      } else {
+        deckFeedback.setAttribute("data-tone", "danger");
+        deckFeedback.textContent = s.why[pick];
+        deckFeedback.classList.add("is-shown");
+        IS311.announce("Not quite. " + s.why[pick]);
+      }
+    });
+  });
+  renderScenario();
+
+  /* ---------------- Act 3: four-components teardown ---------------- */
+  var diagram = document.getElementById("netDiagram");
+  var tearVerdict = document.getElementById("tearVerdict");
+  var tearReadout = document.getElementById("tearReadout");
+  var failures = {
+    hw: "Hardware gone: no devices, no wires, no W A P. There is nothing to carry a signal — the photo has no road. Not a network; an idea.",
+    sw: "Software gone: the hardware is all here, and it's inert plastic and metal. No clients asking, no servers answering, no protocols running. Nothing moves.",
+    rules: "Rules gone: machines shouting in languages the other end doesn't speak. Every connection would need its own live negotiation — and nobody is there at 11:42 to negotiate.",
+    users: "Users gone: it hums along delivering nothing to no one. A network no person and no application uses isn't sharing resources — which was the whole definition."
+  };
+  var classMap = { hw: "no-hw", sw: "no-sw", rules: "no-rules", users: "no-users" };
+  var leverRows = document.querySelectorAll("#tearLevers .lever-row");
+  function updateTeardown(){
+    var off = [];
+    leverRows.forEach(function(row){
+      var part = row.getAttribute("data-part");
+      var on = row.querySelector(".switch").getAttribute("aria-checked") === "true";
+      diagram.classList.toggle(classMap[part], !on);
+      if (!on) off.push(part);
+    });
+    if (off.length === 0) {
+      tearVerdict.textContent = "YES";
+      tearVerdict.setAttribute("data-tone", "primary");
+      tearReadout.textContent = "All four components present. Photos move, prints print, everyone's happy.";
+    } else {
+      tearVerdict.textContent = "NO";
+      tearVerdict.removeAttribute("data-tone");
+      tearReadout.textContent = failures[off[off.length - 1]] + (off.length > 1 ? " (And that's just the first problem — " + off.length + " components are missing.)" : "");
+      document.getElementById("note4").classList.add("is-shown");
+    }
+    IS311.announce(off.length === 0 ? "All four present. Still a network." : "Not a network. " + tearReadout.textContent);
+  }
+  leverRows.forEach(function(row){
+    IS311.initSwitch(row.querySelector(".switch"), updateTeardown);
+  });
+
+  /* ---------------- Recall: the video in one breath ---------------- */
+  IS311.recall(document.getElementById("recallList"));
+})();
+</script>
+<!-- IS311_TUTOR_START -->
+<style>
+  .ist311-fab{position:fixed;right:24px;bottom:24px;z-index:2147482000;display:inline-flex;align-items:center;gap:10px;
+    padding:12px 18px 12px 15px;border:0;cursor:pointer;border-radius:var(--radius-full,999px);
+    font-family:var(--font-display,system-ui);font-weight:700;font-size:15px;color:hsl(var(--ink,240 6% 10%));
+    background:linear-gradient(135deg,hsl(var(--gold,48 100% 51%)),hsl(var(--gold-deep,44 100% 44%)));
+    box-shadow:var(--shadow-lg,0 16px 40px -12px rgba(20,20,24,.22));
+    transition:transform var(--dur-fast,200ms) var(--ease-out,ease),box-shadow var(--dur-fast,200ms) var(--ease-out,ease)}
+  .ist311-fab:hover{transform:translateY(-2px);box-shadow:var(--shadow-lg),var(--shadow-gold,0 8px 24px -8px rgba(196,158,0,.45))}
+  .ist311-fab:focus-visible{outline:3px solid var(--ring,rgba(196,158,0,.55));outline-offset:3px}
+  .ist311-fab svg{width:22px;height:22px;display:block}
+  .ist311-fab .ist311-dot{width:9px;height:9px;border-radius:50%;background:hsl(var(--ink,240 6% 10%));animation:ist311pulse 2.6s infinite}
+  @keyframes ist311pulse{0%{box-shadow:0 0 0 0 hsl(var(--ink,240 6% 10%) / .45)}70%{box-shadow:0 0 0 10px transparent}100%{box-shadow:0 0 0 0 transparent}}
+  .ist311-scrim{position:fixed;inset:0;z-index:2147482050;background:hsl(var(--ink,240 6% 10%) / .34);
+    -webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity var(--dur-base,320ms)}
+  .ist311-panel{position:fixed;right:0;top:0;height:100dvh;height:100vh;width:min(440px,100vw);z-index:2147482100;
+    display:flex;flex-direction:column;transform:translateX(104%);transition:transform var(--dur-slow,520ms) var(--ease-out,ease);
+    background:hsl(var(--bone,42 45% 97%) / .88);-webkit-backdrop-filter:blur(22px) saturate(1.4);backdrop-filter:blur(22px) saturate(1.4);
+    border-left:1px solid var(--border,rgba(20,20,24,.12));box-shadow:-24px 0 60px hsl(var(--ink,240 6% 10%) / .28)}
+  .ist311-panel[hidden],.ist311-scrim[hidden]{display:none}
+  .ist311-open .ist311-panel{transform:translateX(0)}
+  .ist311-open .ist311-scrim{opacity:1;pointer-events:auto}
+  .ist311-head{display:flex;align-items:center;gap:12px;padding:15px 15px 13px;border-bottom:1px solid var(--border,rgba(20,20,24,.12));
+    font-family:var(--font-display,system-ui)}
+  .ist311-ring{width:34px;height:34px;flex:0 0 auto;border-radius:50%;border:3px solid hsl(var(--gold,48 100% 51%));display:grid;place-items:center;
+    font-weight:800;font-size:11px;color:hsl(var(--ink,240 6% 10%));background:var(--surface-2,rgba(255,255,255,.86))}
+  .ist311-title{font-weight:800;font-size:15px;color:hsl(var(--ink,240 6% 10%));line-height:1.15}
+  .ist311-sub{font-size:11.5px;color:var(--muted-foreground,#5A5A62);font-family:var(--font-mono,monospace);letter-spacing:.01em;margin-top:1px}
+  .ist311-x{margin-left:auto;width:34px;height:34px;border:0;border-radius:var(--radius-sm,8px);cursor:pointer;background:hsl(var(--ink,240 6% 10%) / .06);
+    color:hsl(var(--ink,240 6% 10%));font-size:21px;line-height:1;display:grid;place-items:center;transition:background var(--dur-instant,120ms)}
+  .ist311-x:hover{background:hsl(var(--ink,240 6% 10%) / .13)}
+  .ist311-x:focus-visible{outline:3px solid var(--ring,rgba(196,158,0,.55));outline-offset:2px}
+  .ist311-body{flex:1;min-height:0;position:relative;background:#fff}
+  .ist311-body iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+  .ist311-load{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;
+    color:var(--muted-foreground,#5A5A62);font-family:var(--font-mono,monospace);font-size:13px}
+  @media (prefers-reduced-motion:reduce){.ist311-fab,.ist311-panel,.ist311-scrim{transition:none}.ist311-fab .ist311-dot{animation:none}}
+</style>
+<button class="ist311-fab" type="button" id="ist311-fab" aria-haspopup="dialog" aria-expanded="false" aria-controls="ist311-panel">
+  <span class="ist311-dot" aria-hidden="true"></span>
+  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4.2 5.6A2.4 2.4 0 0 1 6.6 3.2h10.8A2.4 2.4 0 0 1 19.8 5.6v6.6a2.4 2.4 0 0 1-2.4 2.4H10l-4.1 3.3a.55.55 0 0 1-.9-.43V14.6a2.4 2.4 0 0 1-.6-1.6z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="9" cy="9" r="1" fill="currentColor"/><circle cx="12.4" cy="9" r="1" fill="currentColor"/><circle cx="15.8" cy="9" r="1" fill="currentColor"/></svg>
+  Ask the AI Tutor
+</button>
+<div class="ist311-scrim" id="ist311-scrim" hidden></div>
+<aside class="ist311-panel" id="ist311-panel" role="dialog" aria-modal="true" aria-label="IS 311 AI Tutor" hidden>
+  <div class="ist311-head">
+    <span class="ist311-ring" aria-hidden="true">311</span>
+    <div>
+      <div class="ist311-title">IS 311 AI Tutor</div>
+      <div class="ist311-sub">Module 10 &middot; ask about this lesson</div>
+    </div>
+    <button class="ist311-x" type="button" id="ist311-close" aria-label="Close AI Tutor">&times;</button>
+  </div>
+  <div class="ist311-body">
+    <div class="ist311-load" id="ist311-load">Loading the tutor&hellip;</div>
+    <iframe id="ist311-frame" title="IS 311 AI Tutor" data-src="https://www.playlab.ai/embedded/cmt33u8fa1jz7m50x1e9ayc7e" allow="clipboard-write" loading="lazy"></iframe>
+  </div>
+</aside>
+<script>
+(function(){
+  // b-roll capture guard: the capture fitter loads pages with ?cap=N and only
+  // hides sections inside <main>; a fixed pill would land in every frame.
+  if (new URLSearchParams(location.search).has('cap')) {
+    ['ist311-fab','ist311-panel','ist311-scrim'].forEach(function(id){
+      var n=document.getElementById(id); if(n&&n.parentNode){n.parentNode.removeChild(n);}
+    });
+    return;
+  }
+  var root=document.documentElement,
+      fab=document.getElementById('ist311-fab'),
+      panel=document.getElementById('ist311-panel'),
+      scrim=document.getElementById('ist311-scrim'),
+      closeBtn=document.getElementById('ist311-close'),
+      frame=document.getElementById('ist311-frame'),
+      load=document.getElementById('ist311-load'),
+      lastFocus=null, loaded=false;
+  function openPanel(){
+    if(!loaded){ loaded=true; frame.src=frame.getAttribute('data-src');
+      frame.addEventListener('load',function(){ load.style.display='none'; }); }
+    lastFocus=document.activeElement;
+    panel.hidden=false; scrim.hidden=false;
+    requestAnimationFrame(function(){ root.classList.add('ist311-open'); });
+    fab.setAttribute('aria-expanded','true');
+    closeBtn.focus();
+    document.addEventListener('keydown',onKey);
+  }
+  function closePanel(){
+    root.classList.remove('ist311-open');
+    fab.setAttribute('aria-expanded','false');
+    document.removeEventListener('keydown',onKey);
+    setTimeout(function(){ panel.hidden=true; scrim.hidden=true; },400);
+    if(lastFocus&&lastFocus.focus){lastFocus.focus();}else{fab.focus();}
+  }
+  function onKey(e){ if(e.key==='Escape'||e.key==='Esc'){ closePanel(); } }
+  fab.addEventListener('click',openPanel);
+  closeBtn.addEventListener('click',closePanel);
+  scrim.addEventListener('click',closePanel);
+})();
+</script>
+<!-- IS311_TUTOR_END -->
+</body>
+</html>

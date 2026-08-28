@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>IS 311 · Module 01 · Video 4 — Managers &amp; Information Systems</title>
+<meta name="description" content="Interactive companion to UW Oshkosh IS 311 Module 1, Video 4: rule on all six Ross &amp; Weill IT decisions, pin where the $2M advising failure actually lived among the six components, and find your own place on the IS career spectrum." />
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="_system/theme.css" />
+<link rel="stylesheet" href="_system/components.css" />
+
+<style>
+/* Page-specific styling only — everything else comes from _system. */
+
+.hero { padding: clamp(96px, 14vh, 150px) 0 clamp(50px, 7vh, 80px); }
+.hero h1 { font-size: var(--fs-4xl); line-height: .98; max-width: 17ch; margin: .6rem 0 1rem; }
+.hero p.lede { font-size: var(--fs-lg); color: var(--muted-foreground); max-width: 48ch; margin-bottom: var(--sp-6); }
+
+.case-file__setup { font-size: var(--fs-xl); font-weight: 600; margin: var(--sp-3) 0 var(--sp-2); max-width: 48ch; letter-spacing: -.01em; }
+.def-quote { border-left: 3px solid var(--primary-deep); padding: var(--sp-5) var(--sp-6); background: var(--surface-1); border-radius: 0 var(--radius-lg) var(--radius-lg) 0; margin-top: var(--sp-6); }
+.def-quote p { font-size: var(--fs-xl); font-weight: 500; line-height: 1.5; letter-spacing: -.01em; }
+.def-quote em { font-style: normal; color: var(--primary-deep); font-weight: 700; }
+.def-quote .cite { display: block; margin-top: var(--sp-3); font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .1em; text-transform: uppercase; color: var(--muted-foreground); }
+.thread-note { border-left: 3px solid var(--primary-deep); background: hsl(var(--gold) / .06); padding: var(--sp-3) var(--sp-4); border-radius: 0 var(--radius) var(--radius) 0; font-size: var(--fs-sm); color: var(--muted-foreground); opacity: 0; max-height: 0; overflow: hidden; margin-top: 0; transition: opacity var(--dur-base), max-height var(--dur-base) var(--ease-out), margin-top var(--dur-base); }
+.thread-note.is-shown { opacity: 1; max-height: 220px; margin-top: var(--sp-5); }
+.thread-note .thread-tag { display: block; font-family: var(--font-mono); font-size: .62rem; letter-spacing: .14em; text-transform: uppercase; color: var(--primary-deep); margin-bottom: 4px; }
+
+/* ---- Act 1: the tribunal ---- */
+.trib-progress { display: flex; align-items: center; gap: var(--sp-3); margin-bottom: var(--sp-4); }
+.trib-progress .label { font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .1em; text-transform: uppercase; color: var(--muted-foreground); }
+.trib-deck { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--sp-4); }
+@media (max-width: 860px) { .trib-deck { grid-template-columns: 1fr; } }
+.trib-card .dnum { font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .12em; text-transform: uppercase; color: var(--primary-deep); font-weight: 600; }
+.trib-card h3 { font-size: var(--fs-base); margin: 4px 0 2px; }
+.trib-card .scen { font-size: var(--fs-sm); color: var(--muted-foreground); margin-bottom: var(--sp-3); }
+.trib-card .row { display: flex; gap: var(--sp-2); flex-wrap: wrap; }
+.trib-card .btn { font-size: var(--fs-xs); padding: 8px 12px; }
+.trib-card.is-solved .btn { pointer-events: none; opacity: .5; }
+.trib-card.is-solved .btn[data-good="1"] { opacity: 1; border-color: var(--success-fg); background: var(--success-bg); color: var(--success-fg); }
+
+/* ---- Act 2: six components ---- */
+.comp-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-3); margin-top: var(--sp-2); }
+@media (max-width: 860px) { .comp-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 560px) { .comp-grid { grid-template-columns: 1fr; } }
+.comp-card { position: relative; text-align: left; font: inherit; color: var(--foreground); background: var(--surface-1-solid); border: 1px solid var(--border); border-radius: var(--radius); padding: var(--sp-4); cursor: pointer; transition: border-color var(--dur-fast), background var(--dur-fast), transform var(--dur-fast) var(--ease-out); }
+.comp-card:hover { transform: translateY(-2px); border-color: hsl(var(--gold-deep) / .5); }
+.comp-card h3 { font-size: var(--fs-base); margin-bottom: 2px; }
+.comp-card p { font-size: var(--fs-xs); color: var(--muted-foreground); }
+.comp-card .status { font-family: var(--font-mono); font-size: .6rem; letter-spacing: .1em; text-transform: uppercase; color: var(--subtle-foreground); display: block; margin-top: var(--sp-2); }
+.comp-card.is-pinned { border-color: var(--primary-deep); background: hsl(var(--gold) / .1); cursor: default; }
+.comp-card.is-pinned .status { color: var(--primary-deep); font-weight: 600; }
+.comp-card.is-cleared { border-color: var(--success-bd); cursor: default; }
+.comp-card.is-cleared .status { color: var(--success-fg); }
+.comp-card.is-wrongflash { border-color: var(--danger-fg); background: var(--danger-bg); }
+.finding { margin-top: var(--sp-5); border: 2px solid var(--success-bd); border-radius: var(--radius-lg); background: var(--success-bg); padding: var(--sp-5) var(--sp-6); display: none; }
+.finding.is-on { display: block; }
+.finding .f-tag { font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .14em; text-transform: uppercase; color: var(--success-fg); font-weight: 600; }
+.finding p { margin-top: var(--sp-2); font-size: var(--fs-base); }
+
+/* ---- Act 3: career spectrum ---- */
+.spec { margin-top: var(--sp-2); }
+.spec__ends { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .1em; text-transform: uppercase; color: var(--muted-foreground); margin-bottom: var(--sp-2); }
+.spec__stops { display: flex; justify-content: space-between; margin-top: var(--sp-3); gap: var(--sp-1); }
+.spec__stop { font: inherit; font-size: var(--fs-2xs); font-family: var(--font-mono); color: var(--muted-foreground); background: none; border: none; cursor: pointer; padding: 4px 6px; border-radius: var(--radius-sm); text-align: center; flex: 1; }
+.spec__stop[aria-pressed="true"] { color: var(--primary-deep); font-weight: 600; background: hsl(var(--gold) / .1); }
+.spec-readout { margin-top: var(--sp-5); }
+.spec-readout h3 { font-size: var(--fs-xl); }
+.spec-readout .blurb { color: var(--muted-foreground); margin-top: 4px; max-width: 62ch; }
+.spec-readout .oncase { margin-top: var(--sp-3); border-left: 3px solid var(--primary-deep); padding: var(--sp-2) var(--sp-4); background: hsl(var(--gold) / .06); border-radius: 0 var(--radius) var(--radius) 0; font-size: var(--fs-sm); }
+.spec-readout .oncase .tag { display: block; font-family: var(--font-mono); font-size: .62rem; letter-spacing: .14em; text-transform: uppercase; color: var(--primary-deep); margin-bottom: 2px; }
+
+.closer { text-align: center; padding: clamp(50px, 8vh, 90px) 0 clamp(80px, 10vh, 120px); }
+.closer h2 { font-size: var(--fs-3xl); max-width: 22ch; margin: 0 auto var(--sp-3); }
+.closer p { color: var(--muted-foreground); max-width: 52ch; margin: 0 auto; }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="site-header__inner">
+    <a class="brand" href="#top"><span class="brand-ring" aria-hidden="true"></span>IS 311 <span class="brand-label">&middot; UW Oshkosh</span></a>
+    <div class="cluster">
+      <span class="badge">Module 1 &middot; Video 4 of 5</span>
+      <span class="badge" data-tone="danger" id="caseBadge">Accountability &middot; unassigned</span>
+    </div>
+  </div>
+  <div class="header-progress" id="progress"></div>
+</header>
+
+<main id="top">
+
+<section class="hero">
+  <div class="wrap">
+    <span class="kicker">Case file &middot; the last page</span>
+    <h1>Whose fault was the $2M flop?</h1>
+    <p class="lede">Somewhere at our university, after the advising system stalled, there was a meeting — and every head in the room turned toward the IT director. This page is about why every one of those heads was pointing the wrong way.</p>
+  </div>
+</section>
+
+<section id="governance">
+  <div class="wrap">
+    <div class="stage stage--pad" data-reveal>
+      <span class="badge" data-tone="danger">The meeting</span>
+      <p class="case-file__setup">Two million dollars spent. A system that works. A campus that never moved in. Someone has to answer for it.</p>
+      <p class="text-muted">Even if you never write a single line of code, these systems are your responsibility. You are a steward, not a bystander &mdash; because information is your organization's most valuable, and least understood, asset.</p>
+    </div>
+    <div class="def-quote" data-reveal>
+      <p><em>Governance</em> means managing the resources, the quality, and the security of your organization's information &mdash; and it is the job of <em>every manager</em>, not just the IT department.</p>
+      <span class="cite">Ross &amp; Weill &middot; Harvard Business Review, 2002 &middot; &ldquo;Six IT Decisions Your IT People Shouldn't Make&rdquo;</span>
+    </div>
+  </div>
+</section>
+
+<section id="act1">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Act 1 &middot; The tribunal</span>
+      <h2>Six decisions. Who owns each call?</h2>
+      <p>Ross &amp; Weill put the title's answer on the tin — but earn it yourself. For each decision, rule on who owns the call: business leadership, the IT department, or shared. One of the six really is different.</p>
+    </div>
+    <div class="trib-progress" data-reveal>
+      <span class="label">Ruled:</span>
+      <div class="stepper" id="tribStepper" aria-hidden="true">
+        <span class="stepper__dot"></span><span class="stepper__dot"></span><span class="stepper__dot"></span><span class="stepper__dot"></span><span class="stepper__dot"></span><span class="stepper__dot"></span>
+      </div>
+      <span class="label" id="tribCount">0 / 6</span>
+    </div>
+    <div class="trib-deck" data-reveal>
+      <div class="card card--pad trib-card" data-ok="Priorities get set by business value — not by whatever technology looks shiny this year.">
+        <span class="dnum">Decision 1 &middot; spend</span>
+        <h3>How much should we spend on IT?</h3>
+        <p class="scen">The university sets next year's technology budget.</p>
+        <div class="row" role="group" aria-label="Who owns decision one?">
+          <button class="btn" data-good="1">Business leadership</button>
+          <button class="btn" data-why="IT can tell you what things cost. It can't tell you what the university's priorities are worth — spend is set by business value, not by what looks shiny this year.">IT department</button>
+          <button class="btn" data-why="IT absolutely brings the technical input — but input is not ownership. Ross &amp; Weill's whole point: the spending call belongs to business leadership.">Shared</button>
+        </div>
+        <div class="feedback" role="status"></div>
+      </div>
+      <div class="card card--pad trib-card" data-ok="IT knows the technology — the business knows what it actually needs to succeed. The business ranks the projects.">
+        <span class="dnum">Decision 2 &middot; fund</span>
+        <h3>Which initiatives should we fund?</h3>
+        <p class="scen">Three proposals on the table: the advising system, a network upgrade, a research cluster.</p>
+        <div class="row" role="group" aria-label="Who owns decision two?">
+          <button class="btn" data-good="1">Business leadership</button>
+          <button class="btn" data-why="IT knows the technology — but it can't rank what the business needs most to succeed. That ranking IS the funding decision.">IT department</button>
+          <button class="btn" data-why="Advice, yes; joint custody, no. Funding is a business decision made with IT's input — the call still has one owner.">Shared</button>
+        </div>
+        <div class="feedback" role="status"></div>
+      </div>
+      <div class="card card--pad trib-card" data-ok="Company-wide versus local is driven by business need, not IT preference.">
+        <span class="dnum">Decision 3 &middot; scope</span>
+        <h3>Which capabilities go company-wide vs local?</h3>
+        <p class="scen">Should advising data serve the whole campus, or stay with each college?</p>
+        <div class="row" role="group" aria-label="Who owns decision three?">
+          <button class="btn" data-good="1">Business leadership</button>
+          <button class="btn" data-why="IT implements whichever answer gets chosen. Whether a capability should be shared across the whole organization is a question about how the business works — business need, not IT preference.">IT department</button>
+          <button class="btn" data-why="The implementation is collaborative; the scope call isn't. Business need drives what goes company-wide — IT advises, leadership decides.">Shared</button>
+        </div>
+        <div class="feedback" role="status"></div>
+      </div>
+      <div class="card card--pad trib-card" data-ok="Not every flashy feature adds value — gold-plating everything wastes money. 'Good enough' is a value-for-money judgment.">
+        <span class="dnum">Decision 4 &middot; service</span>
+        <h3>How good do our IT services need to be?</h3>
+        <p class="scen">Does the advising portal need 24/7 bulletproof uptime — or is weekday-reliable enough?</p>
+        <div class="row" role="group" aria-label="Who owns decision four?">
+          <button class="btn" data-good="1">Business leadership</button>
+          <button class="btn" data-why="Ask the technologists and everything gets gold-plated — but not every flashy feature adds value. What's 'good enough' is a value-for-money judgment, and that's a business call.">IT department</button>
+          <button class="btn" data-why="IT quotes what each service level costs; the business decides what's worth paying for. Input, not ownership — the call is leadership's.">Shared</button>
+        </div>
+        <div class="feedback" role="status"></div>
+      </div>
+      <div class="card card--pad trib-card" data-ok="Too tight strangles the business; too loose exposes it. Finding that line is a business judgment.">
+        <span class="dnum">Decision 5 &middot; risk</span>
+        <h3>What security &amp; privacy risks are acceptable?</h3>
+        <p class="scen">Lock student records down tighter — or make access easier for advisors?</p>
+        <div class="row" role="group" aria-label="Who owns decision five?">
+          <button class="btn" data-good="1">Business leadership</button>
+          <button class="btn" data-why="IT enforces the line once it's drawn — but drawing it is a business judgment. Lock it down too tightly and you strangle the work; leave it loose and you expose it.">IT department</button>
+          <button class="btn" data-why="IT maps the threats; the business decides which risks are acceptable in exchange for what value. The judgment call has one owner: leadership.">Shared</button>
+        </div>
+        <div class="feedback" role="status"></div>
+      </div>
+      <div class="card card--pad trib-card" data-ok="If users were never trained, or simply never adopted the system, that failure is shared — it is not just IT's fault. And it lands primarily on the business leadership that owned the rollout. That's our advising system, word for word.">
+        <span class="dnum">Decision 6 &middot; accountability</span>
+        <h3>Who is accountable when a project fails?</h3>
+        <p class="scen">The advising system launched, works perfectly — and nobody uses it. Who answers for the $2M?</p>
+        <div class="row" role="group" aria-label="Who owns decision six?">
+          <button class="btn" data-why="Careful — the weight does land primarily on business leadership, but Ross &amp; Weill call this one SHARED. IT was in the room too; a failed rollout has more than one parent. Pick the answer that keeps both on the hook.">Business leadership</button>
+          <button class="btn" data-why="The system works. Nothing on the technical side is broken — blaming IT for an adoption failure is exactly the reflex this module exists to cure.">IT department</button>
+          <button class="btn" data-good="1">Shared</button>
+        </div>
+        <div class="feedback" role="status"></div>
+      </div>
+    </div>
+    <div class="feedback" data-tone="success" id="tribPayoff" role="status">Six for six. Look at the pattern: <strong>every one of them is a business decision.</strong> IT brings the technical input, absolutely — but the call belongs to business leadership. Defer them all to the technology team, and you lose control of the very things that drive your results.</div>
+    <div class="thread-note" id="thread1"><span class="thread-tag">&#8618; the case</span>Decision six isn't hypothetical for you anymore. You have already worked it — the meeting from the top of this page just got its answer.</div>
+  </div>
+</section>
+
+<section id="act2">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Act 2 &middot; The inspection</span>
+      <h2>Six moving parts. You get two pins — where did the failure live?</h2>
+      <p>Every information system has six components, and a steward is responsible for all of them. Here's the advising system, exploded. Pin the two components where the $2M failure actually lived.</p>
+    </div>
+    <div class="stage stage--pad stage--live" data-reveal>
+      <div class="comp-grid" role="group" aria-label="The six components of the advising system — pin two">
+        <button class="comp-card" data-part="people" data-good="1">
+          <h3>People</h3><p>The advisors and students — their skills, their culture, their readiness.</p><span class="status">tap to pin</span>
+        </button>
+        <button class="comp-card" data-part="technology" data-why="The servers never blinked and the network held. The technical layer is the one part of this case we know is innocent.">
+          <h3>Technology</h3><p>Hardware, networks, the IT layer underneath everything.</p><span class="status">tap to pin</span>
+        </button>
+        <button class="comp-card" data-part="applications" data-why="The advising portal did exactly what it was built to do. A working application that nobody opens is not an application problem.">
+          <h3>Applications</h3><p>The specific programs doing the work — here, the advising portal.</p><span class="status">tap to pin</span>
+        </button>
+        <button class="comp-card" data-part="information" data-why="The data was excellent — it flagged the at-risk students correctly. Exhibit A settled that in video 2.">
+          <h3>Information</h3><p>The data and the meaning it carries — quality, integrity, security.</p><span class="status">tap to pin</span>
+        </button>
+        <button class="comp-card" data-part="processes" data-good="1">
+          <h3>Processes</h3><p>The activities and their order — how the work actually happens.</p><span class="status">tap to pin</span>
+        </button>
+        <button class="comp-card" data-part="policies" data-why="Access rules and acceptable use were not the blocker — advisors had accounts and permission. What they lacked was readiness and a reason to change.">
+          <h3>Policies</h3><p>Rules of use, access, and ethics that keep the system safe and trusted.</p><span class="status">tap to pin</span>
+        </button>
+      </div>
+      <div class="feedback" id="compFeedback" role="status"></div>
+      <div class="finding" id="finding">
+        <span class="f-tag">Accountability finding &middot; filed &amp; signed</span>
+        <p>The failure lived in the <strong>people</strong>, who were never made ready, and the <strong>processes</strong>, which were never actually changed. The technology is innocent. Accountability: <strong>business leadership, who owned readiness and rollout</strong> &mdash; with IT at the table, not alone. When you change the system, you change the work &mdash; and you have to manage that too.</p>
+      </div>
+    </div>
+    <div class="thread-note" id="thread2"><span class="thread-tag">&#8618; stewardship</span>You don't have to build any of the six. But you must understand them well enough to manage them effectively &mdash; and ethically. That's what stewardship means.</div>
+  </div>
+</section>
+
+<section id="act3">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Act 3 &middot; Where do you fit?</span>
+      <h2>The career spectrum — and what each role would have done differently.</h2>
+      <p>IS careers run from hands-on-the-code to hands-on-the-strategy, with a place for almost every kind of person. Slide across the spectrum; each stop tells you what that role would have changed about the case.</p>
+    </div>
+    <div class="stage stage--pad spec" data-reveal>
+      <div class="spec__ends" aria-hidden="true"><span>&#8592; hyper-technical</span><span>people-focused &#8594;</span></div>
+      <input type="range" id="specRange" min="0" max="4" step="1" value="0" aria-label="Career spectrum from hyper-technical to people-focused, five stops" />
+      <div class="spec__stops" role="group" aria-label="Jump to a role">
+        <button class="spec__stop" data-i="0" aria-pressed="true">Developer</button>
+        <button class="spec__stop" data-i="1" aria-pressed="false">Engineer</button>
+        <button class="spec__stop" data-i="2" aria-pressed="false">Sys. analyst</button>
+        <button class="spec__stop" data-i="3" aria-pressed="false">Biz analyst</button>
+        <button class="spec__stop" data-i="4" aria-pressed="false">Consultant</button>
+      </div>
+      <div class="spec-readout" aria-live="polite">
+        <h3 id="specName">Systems developer</h3>
+        <p class="blurb" id="specBlurb">Hands on the code — designs and builds the software that becomes the system. Closest to the machine.</p>
+        <div class="oncase"><span class="tag">&#8618; on the advising case</span><span id="specCase">Would have built the portal, and built it well. The code was never the problem.</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="recall">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Before you go &middot; the video in one breath</span>
+      <h2>Say each answer out loud. Then check.</h2>
+      <p>Four lines, in the video's own words. If one stalls, that's the act to replay.</p>
+    </div>
+    <ol class="recall" id="recallList" data-reveal>
+      <li>
+        <button type="button"><span class="recall__q">Governance means&hellip; and it is the job of&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;managing the <strong>resources, quality, and security</strong> of your organization's information — and it is the job of <strong>every manager</strong>, not just the IT department. You are a steward, not a bystander.</div>
+      </li>
+      <li>
+        <button type="button"><span class="recall__q">The pattern across all six Ross &amp; Weill decisions is&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;<strong>every one is a business decision</strong> — spend, funding, scope, service level, risk — made with IT's input, never IT's alone. The exception that proves the rule: accountability for a failed project is <strong>shared</strong>, landing primarily on the leadership that owned the rollout.</div>
+      </li>
+      <li>
+        <button type="button"><span class="recall__q">A steward is responsible for six components:&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;<strong>People, Technology, Applications, Information, Processes, Policies</strong>. You don't build any of them — you must understand them well enough to manage them effectively, and ethically.</div>
+      </li>
+      <li>
+        <button type="button"><span class="recall__q">In the advising case, the failure lived in&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;the <strong>people</strong>, who were never made ready, and the <strong>processes</strong>, which were never actually changed. The technology was innocent — that's the accountability finding, filed and signed.</div>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section class="closer">
+  <div class="wrap">
+    <h2 id="closerTitle">The finding upstairs is still unsigned.</h2>
+    <p id="closerText">Rule the six decisions and pin the two components where the failure lived — then take the one-breath recap with you. Next: the whole case goes to the exam, and you close the file yourself.</p>
+  </div>
+</section>
+
+</main>
+
+<script src="_system/interactions.js"></script>
+<script>
+(function(){
+  "use strict";
+  IS311.reveal("[data-reveal]");
+
+  var progress = document.getElementById("progress");
+  document.addEventListener("scroll", function(){
+    var h = document.documentElement;
+    progress.style.width = (h.scrollTop / (h.scrollHeight - h.clientHeight) * 100) + "%";
+  }, { passive: true });
+
+  /* ---------------- Act 1: the tribunal ---------------- */
+  var tribCards = Array.prototype.slice.call(document.querySelectorAll(".trib-card"));
+  var tribDots = document.querySelectorAll("#tribStepper .stepper__dot");
+  var tribCount = document.getElementById("tribCount");
+  var tribSolved = 0;
+  tribCards.forEach(function(cardEl){
+    var fb = cardEl.querySelector(".feedback");
+    cardEl.querySelectorAll(".btn").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        if (btn.getAttribute("data-good") === "1") {
+          if (!cardEl.classList.contains("is-solved")) {
+            cardEl.classList.add("is-solved");
+            tribDots[tribSolved].classList.add("is-done");
+            tribSolved++;
+            tribCount.textContent = tribSolved + " / 6";
+          }
+          fb.setAttribute("data-tone", "success");
+          fb.textContent = cardEl.getAttribute("data-ok");
+          fb.classList.add("is-shown");
+          IS311.announce("Correct. " + cardEl.getAttribute("data-ok"));
+          if (tribSolved === tribCards.length) {
+            document.getElementById("tribPayoff").classList.add("is-shown");
+            document.getElementById("thread1").classList.add("is-shown");
+            IS311.announce("All six ruled. Every one is a business decision, made with IT's input.");
+          }
+        } else {
+          fb.setAttribute("data-tone", "danger");
+          fb.textContent = btn.getAttribute("data-why");
+          fb.classList.add("is-shown");
+          IS311.announce("Not quite. " + btn.getAttribute("data-why"));
+        }
+      });
+    });
+  });
+
+  /* ---------------- Act 2: six components ---------------- */
+  var compCards = Array.prototype.slice.call(document.querySelectorAll(".comp-card"));
+  var compFeedback = document.getElementById("compFeedback");
+  var pins = 0, findingShown = false;
+  var pinOk = {
+    people: "Pinned: People. The advisors were never made ready — skills, culture, buy-in. Technology fails when people are not ready for it.",
+    processes: "Pinned: Processes. The daily work of advising never actually changed — the old process was never retired, so the new system never had a chance."
+  };
+  compCards.forEach(function(cardEl){
+    cardEl.addEventListener("click", function(){
+      if (cardEl.classList.contains("is-pinned") || cardEl.classList.contains("is-cleared")) return;
+      if (cardEl.getAttribute("data-good") === "1") {
+        cardEl.classList.add("is-pinned");
+        cardEl.querySelector(".status").textContent = "pinned — the failure lived here";
+        pins++;
+        compFeedback.setAttribute("data-tone", "success");
+        compFeedback.textContent = pinOk[cardEl.getAttribute("data-part")];
+        compFeedback.classList.add("is-shown");
+        IS311.announce(compFeedback.textContent);
+        if (pins === 2 && !findingShown) {
+          findingShown = true;
+          document.getElementById("finding").classList.add("is-on");
+          document.getElementById("thread2").classList.add("is-shown");
+          var badge = document.getElementById("caseBadge");
+          badge.textContent = "Finding filed · signed";
+          badge.setAttribute("data-tone", "success");
+          IS311.pulseOnce(badge);
+          IS311.pulseOnce(document.getElementById("finding"));
+          document.getElementById("closerTitle").textContent = "The technology was innocent. The stewardship failed.";
+          document.getElementById("closerText").textContent = "The six big decisions are yours — with IT's input, not IT's alone — and you are a steward of all six components, whichever role you land in. Next: the whole case goes to the exam. Twelve concepts, two scenarios worked cold, and you close the file yourself.";
+          IS311.announce("Accountability finding filed: people and processes. The technology is innocent.");
+        }
+      } else {
+        cardEl.classList.add("is-wrongflash", "is-cleared");
+        cardEl.querySelector(".status").textContent = "cleared — not the failure";
+        window.setTimeout(function(){ cardEl.classList.remove("is-wrongflash"); }, 700);
+        compFeedback.setAttribute("data-tone", "danger");
+        compFeedback.textContent = cardEl.getAttribute("data-why");
+        compFeedback.classList.add("is-shown");
+        IS311.announce("Cleared. " + cardEl.getAttribute("data-why"));
+      }
+    });
+  });
+
+  /* ---------------- Act 3: career spectrum ---------------- */
+  var roles = [
+    { name: "Systems developer", blurb: "Hands on the code — designs and builds the software that becomes the system. Closest to the machine.", oncase: "Would have built the portal, and built it well. The code was never the problem." },
+    { name: "Systems engineer", blurb: "Architects and runs the infrastructure — the networks, the databases, the security that everything else stands on.", oncase: "Would have kept it fast, secure, and always up. It was. Still nobody came." },
+    { name: "Systems analyst", blurb: "The bridge — the translator between the engineers and the business, turning what people need into what gets built.", oncase: "Would have sat with advisors before the build and turned their real needs into the spec — and heard the warning signs early." },
+    { name: "Business analyst", blurb: "Starts from the business problem: maps the processes, gathers the requirements, keeps the system serving the goal.", oncase: "Would have mapped how advising actually works day to day — and spotted that the system changed the work with no plan to change the workers." },
+    { name: "Technology consultant", blurb: "Leads the people and the strategy — advises organizations on what to adopt, how to change, and why it matters.", oncase: "Would have owned the change itself: training, incentives, retiring the old process. The exact job nobody did." }
+  ];
+  var range = document.getElementById("specRange");
+  var stops = Array.prototype.slice.call(document.querySelectorAll(".spec__stop"));
+  function renderRole(i){
+    var r = roles[i];
+    document.getElementById("specName").textContent = r.name;
+    document.getElementById("specBlurb").textContent = r.blurb;
+    document.getElementById("specCase").textContent = r.oncase;
+    stops.forEach(function(s, idx){ s.setAttribute("aria-pressed", String(idx === i)); });
+  }
+  range.addEventListener("input", function(){ renderRole(parseInt(range.value, 10)); });
+  stops.forEach(function(s){
+    s.addEventListener("click", function(){
+      range.value = s.getAttribute("data-i");
+      renderRole(parseInt(range.value, 10));
+    });
+  });
+  renderRole(0);
+
+  /* ---------------- Recall: the video in one breath ---------------- */
+  IS311.recall(document.getElementById("recallList"));
+})();
+</script>
+<!-- IS311_TUTOR_START -->
+<style>
+  .ist311-fab{position:fixed;right:24px;bottom:24px;z-index:2147482000;display:inline-flex;align-items:center;gap:10px;
+    padding:12px 18px 12px 15px;border:0;cursor:pointer;border-radius:var(--radius-full,999px);
+    font-family:var(--font-display,system-ui);font-weight:700;font-size:15px;color:hsl(var(--ink,240 6% 10%));
+    background:linear-gradient(135deg,hsl(var(--gold,48 100% 51%)),hsl(var(--gold-deep,44 100% 44%)));
+    box-shadow:var(--shadow-lg,0 16px 40px -12px rgba(20,20,24,.22));
+    transition:transform var(--dur-fast,200ms) var(--ease-out,ease),box-shadow var(--dur-fast,200ms) var(--ease-out,ease)}
+  .ist311-fab:hover{transform:translateY(-2px);box-shadow:var(--shadow-lg),var(--shadow-gold,0 8px 24px -8px rgba(196,158,0,.45))}
+  .ist311-fab:focus-visible{outline:3px solid var(--ring,rgba(196,158,0,.55));outline-offset:3px}
+  .ist311-fab svg{width:22px;height:22px;display:block}
+  .ist311-fab .ist311-dot{width:9px;height:9px;border-radius:50%;background:hsl(var(--ink,240 6% 10%));animation:ist311pulse 2.6s infinite}
+  @keyframes ist311pulse{0%{box-shadow:0 0 0 0 hsl(var(--ink,240 6% 10%) / .45)}70%{box-shadow:0 0 0 10px transparent}100%{box-shadow:0 0 0 0 transparent}}
+  .ist311-scrim{position:fixed;inset:0;z-index:2147482050;background:hsl(var(--ink,240 6% 10%) / .34);
+    -webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity var(--dur-base,320ms)}
+  .ist311-panel{position:fixed;right:0;top:0;height:100dvh;height:100vh;width:min(440px,100vw);z-index:2147482100;
+    display:flex;flex-direction:column;transform:translateX(104%);transition:transform var(--dur-slow,520ms) var(--ease-out,ease);
+    background:hsl(var(--bone,42 45% 97%) / .88);-webkit-backdrop-filter:blur(22px) saturate(1.4);backdrop-filter:blur(22px) saturate(1.4);
+    border-left:1px solid var(--border,rgba(20,20,24,.12));box-shadow:-24px 0 60px hsl(var(--ink,240 6% 10%) / .28)}
+  .ist311-panel[hidden],.ist311-scrim[hidden]{display:none}
+  .ist311-open .ist311-panel{transform:translateX(0)}
+  .ist311-open .ist311-scrim{opacity:1;pointer-events:auto}
+  .ist311-head{display:flex;align-items:center;gap:12px;padding:15px 15px 13px;border-bottom:1px solid var(--border,rgba(20,20,24,.12));
+    font-family:var(--font-display,system-ui)}
+  .ist311-ring{width:34px;height:34px;flex:0 0 auto;border-radius:50%;border:3px solid hsl(var(--gold,48 100% 51%));display:grid;place-items:center;
+    font-weight:800;font-size:11px;color:hsl(var(--ink,240 6% 10%));background:var(--surface-2,rgba(255,255,255,.86))}
+  .ist311-title{font-weight:800;font-size:15px;color:hsl(var(--ink,240 6% 10%));line-height:1.15}
+  .ist311-sub{font-size:11.5px;color:var(--muted-foreground,#5A5A62);font-family:var(--font-mono,monospace);letter-spacing:.01em;margin-top:1px}
+  .ist311-x{margin-left:auto;width:34px;height:34px;border:0;border-radius:var(--radius-sm,8px);cursor:pointer;background:hsl(var(--ink,240 6% 10%) / .06);
+    color:hsl(var(--ink,240 6% 10%));font-size:21px;line-height:1;display:grid;place-items:center;transition:background var(--dur-instant,120ms)}
+  .ist311-x:hover{background:hsl(var(--ink,240 6% 10%) / .13)}
+  .ist311-x:focus-visible{outline:3px solid var(--ring,rgba(196,158,0,.55));outline-offset:2px}
+  .ist311-body{flex:1;min-height:0;position:relative;background:#fff}
+  .ist311-body iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+  .ist311-load{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;
+    color:var(--muted-foreground,#5A5A62);font-family:var(--font-mono,monospace);font-size:13px}
+  @media (prefers-reduced-motion:reduce){.ist311-fab,.ist311-panel,.ist311-scrim{transition:none}.ist311-fab .ist311-dot{animation:none}}
+</style>
+<button class="ist311-fab" type="button" id="ist311-fab" aria-haspopup="dialog" aria-expanded="false" aria-controls="ist311-panel">
+  <span class="ist311-dot" aria-hidden="true"></span>
+  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4.2 5.6A2.4 2.4 0 0 1 6.6 3.2h10.8A2.4 2.4 0 0 1 19.8 5.6v6.6a2.4 2.4 0 0 1-2.4 2.4H10l-4.1 3.3a.55.55 0 0 1-.9-.43V14.6a2.4 2.4 0 0 1-.6-1.6z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="9" cy="9" r="1" fill="currentColor"/><circle cx="12.4" cy="9" r="1" fill="currentColor"/><circle cx="15.8" cy="9" r="1" fill="currentColor"/></svg>
+  Ask the AI Tutor
+</button>
+<div class="ist311-scrim" id="ist311-scrim" hidden></div>
+<aside class="ist311-panel" id="ist311-panel" role="dialog" aria-modal="true" aria-label="IS 311 AI Tutor" hidden>
+  <div class="ist311-head">
+    <span class="ist311-ring" aria-hidden="true">311</span>
+    <div>
+      <div class="ist311-title">IS 311 AI Tutor</div>
+      <div class="ist311-sub">Module 1 &middot; ask about this lesson</div>
+    </div>
+    <button class="ist311-x" type="button" id="ist311-close" aria-label="Close AI Tutor">&times;</button>
+  </div>
+  <div class="ist311-body">
+    <div class="ist311-load" id="ist311-load">Loading the tutor&hellip;</div>
+    <iframe id="ist311-frame" title="IS 311 AI Tutor" data-src="https://www.playlab.ai/embedded/cmt33u8fa1jz7m50x1e9ayc7e" allow="clipboard-write" loading="lazy"></iframe>
+  </div>
+</aside>
+<script>
+(function(){
+  // b-roll capture guard: the capture fitter loads pages with ?cap=N and only
+  // hides sections inside <main>; a fixed pill would land in every frame.
+  if (new URLSearchParams(location.search).has('cap')) {
+    ['ist311-fab','ist311-panel','ist311-scrim'].forEach(function(id){
+      var n=document.getElementById(id); if(n&&n.parentNode){n.parentNode.removeChild(n);}
+    });
+    return;
+  }
+  var root=document.documentElement,
+      fab=document.getElementById('ist311-fab'),
+      panel=document.getElementById('ist311-panel'),
+      scrim=document.getElementById('ist311-scrim'),
+      closeBtn=document.getElementById('ist311-close'),
+      frame=document.getElementById('ist311-frame'),
+      load=document.getElementById('ist311-load'),
+      lastFocus=null, loaded=false;
+  function openPanel(){
+    if(!loaded){ loaded=true; frame.src=frame.getAttribute('data-src');
+      frame.addEventListener('load',function(){ load.style.display='none'; }); }
+    lastFocus=document.activeElement;
+    panel.hidden=false; scrim.hidden=false;
+    requestAnimationFrame(function(){ root.classList.add('ist311-open'); });
+    fab.setAttribute('aria-expanded','true');
+    closeBtn.focus();
+    document.addEventListener('keydown',onKey);
+  }
+  function closePanel(){
+    root.classList.remove('ist311-open');
+    fab.setAttribute('aria-expanded','false');
+    document.removeEventListener('keydown',onKey);
+    setTimeout(function(){ panel.hidden=true; scrim.hidden=true; },400);
+    if(lastFocus&&lastFocus.focus){lastFocus.focus();}else{fab.focus();}
+  }
+  function onKey(e){ if(e.key==='Escape'||e.key==='Esc'){ closePanel(); } }
+  fab.addEventListener('click',openPanel);
+  closeBtn.addEventListener('click',closePanel);
+  scrim.addEventListener('click',closePanel);
+})();
+</script>
+<!-- IS311_TUTOR_END -->
+</body>
+</html>

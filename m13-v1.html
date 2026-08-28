@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>IS 311 · Module 13 · Video 1 — Morality, Ethics &amp; Legality</title>
+<meta name="description" content="Interactive companion to UW Oshkosh IS 311 Module 13, Video 1: cast your ballot on the mailer case, sort statements into morality, ethics, or legality, test where the law goes silent, and run the Rotary Four-Way Test." />
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="_system/theme.css" />
+<link rel="stylesheet" href="_system/components.css" />
+
+<style>
+/* Page-specific styling only — deliberation-room minutes flavor. All classes
+   namespaced dr- (deliberation room) to avoid colliding with _system. */
+
+.hero { padding: clamp(96px, 14vh, 150px) 0 clamp(50px, 7vh, 80px); }
+.hero h1 { font-size: var(--fs-4xl); line-height: .98; max-width: 16ch; margin: .6rem 0 1rem; }
+.hero p.lede { font-size: var(--fs-lg); color: var(--muted-foreground); max-width: 50ch; margin-bottom: var(--sp-6); }
+
+/* Minutes ledger card — the page's recurring artifact */
+.dr-minutes { border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface-1-solid); overflow: hidden; box-shadow: var(--shadow-sm); }
+.dr-minutes__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 18px; border-bottom: 1px dashed var(--border); font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .12em; text-transform: uppercase; color: var(--muted-foreground); }
+.dr-minutes__body { padding: clamp(18px, 2.6vw, 28px); }
+.dr-minutes__body p + p { margin-top: var(--sp-3); }
+.dr-fact { display: grid; grid-template-columns: 14px 1fr; gap: 10px; align-items: start; font-size: var(--fs-sm); color: var(--muted-foreground); }
+.dr-fact + .dr-fact { margin-top: 8px; }
+.dr-fact::before { content: "§"; font-family: var(--font-mono); color: var(--primary-deep); }
+.dr-disclaimer { margin-top: var(--sp-4); font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .06em; color: var(--subtle-foreground); }
+
+/* Minute-note — the case-thread callback (m01 thread-note, restyled as a ledger entry) */
+.dr-note { border-left: 3px solid hsl(var(--ink) / .55); background: hsl(var(--ink) / .04); padding: var(--sp-3) var(--sp-4); border-radius: 0 var(--radius) var(--radius) 0; font-size: var(--fs-sm); color: var(--muted-foreground); opacity: 0; max-height: 0; overflow: hidden; margin-top: 0; transition: opacity var(--dur-base), max-height var(--dur-base) var(--ease-out), margin-top var(--dur-base); }
+.dr-note.is-shown { opacity: 1; max-height: 220px; margin-top: var(--sp-5); }
+.dr-note .dr-note__tag { display: block; font-family: var(--font-mono); font-size: .62rem; letter-spacing: .14em; text-transform: uppercase; color: var(--primary-deep); margin-bottom: 4px; }
+
+/* Motion card */
+.dr-motion { border-left: 3px solid var(--primary-deep); background: hsl(var(--gold) / .07); padding: var(--sp-4) var(--sp-5); border-radius: 0 var(--radius) var(--radius) 0; }
+.dr-motion__tag { display: block; font-family: var(--font-mono); font-size: .64rem; letter-spacing: .14em; text-transform: uppercase; color: var(--primary-deep); margin-bottom: 4px; }
+.dr-motion p { font-size: var(--fs-lg); font-weight: 600; letter-spacing: -.01em; }
+
+/* ---- Ballot ---- */
+.dr-ballot { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-3); margin: var(--sp-5) 0 0; }
+@media (max-width: 760px) { .dr-ballot { grid-template-columns: 1fr; } }
+.dr-ballot__opt { text-align: left; padding: var(--sp-4); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-1-solid); cursor: pointer; font: inherit; display: flex; gap: 12px; align-items: flex-start; transition: border-color var(--dur-fast), background var(--dur-fast), transform var(--dur-fast) var(--ease-out); }
+.dr-ballot__opt:hover { transform: translateY(-1px); border-color: hsl(var(--gold-deep) / .5); }
+.dr-ballot__opt .box { flex: none; width: 20px; height: 20px; margin-top: 2px; border: 2px solid hsl(var(--ink) / .4); border-radius: 5px; display: grid; place-items: center; transition: background var(--dur-fast), border-color var(--dur-fast); }
+.dr-ballot__opt .box::after { content: "\2713"; font-weight: 800; font-size: 13px; color: var(--primary-foreground); opacity: 0; }
+.dr-ballot__opt[aria-pressed="true"] { border-color: var(--primary-deep); background: hsl(var(--gold) / .1); }
+.dr-ballot__opt[aria-pressed="true"] .box { background: var(--primary); border-color: hsl(var(--gold-deep)); }
+.dr-ballot__opt[aria-pressed="true"] .box::after { opacity: 1; }
+.dr-ballot__opt strong { display: block; font-size: var(--fs-sm); margin-bottom: 2px; }
+.dr-ballot__opt span { font-size: var(--fs-xs); color: var(--muted-foreground); }
+
+/* ---- Three lenses ---- */
+.dr-lens-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-4); margin-bottom: clamp(24px, 3.4vw, 40px); }
+@media (max-width: 860px) { .dr-lens-row { grid-template-columns: 1fr; } }
+.dr-lens { padding: clamp(18px, 2.4vw, 26px); }
+.dr-lens h3 { font-size: var(--fs-lg); margin-bottom: 2px; }
+.dr-lens .src { font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .1em; text-transform: uppercase; color: var(--primary-deep); margin-bottom: var(--sp-3); display: block; }
+.dr-lens p { font-size: var(--fs-sm); color: var(--muted-foreground); }
+.dr-lens .tag-line { display: flex; gap: 6px; flex-wrap: wrap; margin-top: var(--sp-3); }
+
+/* Sorter */
+.dr-stmt { min-height: 96px; display: flex; flex-direction: column; justify-content: center; padding: var(--sp-4) var(--sp-5); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-1-solid); }
+.dr-stmt blockquote { margin: 0; font-size: var(--fs-xl); font-weight: 600; letter-spacing: -.01em; line-height: 1.4; }
+.dr-stmt blockquote::before { content: "\201C"; color: var(--primary-deep); }
+.dr-stmt blockquote::after { content: "\201D"; color: var(--primary-deep); }
+.dr-stmt .who { font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .1em; text-transform: uppercase; color: var(--muted-foreground); margin-top: 8px; }
+.dr-sort-row { display: flex; gap: var(--sp-3); margin-top: var(--sp-4); flex-wrap: wrap; }
+.dr-sort-row .btn[aria-pressed="true"] { background: var(--primary); border-color: hsl(var(--gold-deep)); }
+.dr-sorter-foot { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-4); margin-top: var(--sp-4); flex-wrap: wrap; }
+.dr-score { font-family: var(--font-mono); font-size: var(--fs-xs); letter-spacing: .08em; text-transform: uppercase; color: var(--muted-foreground); }
+.dr-score b { color: var(--primary-deep); }
+
+/* ---- Law's silence gallery ---- */
+.dr-silence { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-4); }
+@media (max-width: 860px) { .dr-silence { grid-template-columns: 1fr; } }
+.dr-case { padding: var(--sp-5); display: flex; flex-direction: column; gap: var(--sp-3); }
+.dr-case p.q { font-weight: 600; font-size: var(--fs-base); }
+.dr-case .verdict-row { display: flex; gap: var(--sp-2); }
+.dr-case .verdict-row .btn[aria-pressed="true"] { background: var(--primary); border-color: hsl(var(--gold-deep)); }
+.dr-case .reveal { font-size: var(--fs-sm); color: var(--muted-foreground); border-top: 1px dashed var(--border); padding-top: var(--sp-3); display: none; }
+.dr-case.is-revealed .reveal { display: block; }
+.dr-case .stamp { font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .14em; text-transform: uppercase; font-weight: 600; }
+.dr-case .stamp[data-legal="true"] { color: var(--success-fg); }
+
+/* ---- Four-Way Test runner ---- */
+.dr-gates { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-3); }
+.dr-gate { display: grid; grid-template-columns: 34px 1fr auto; gap: var(--sp-4); align-items: center; padding: var(--sp-3) var(--sp-4); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-1-solid); transition: border-color var(--dur-fast), background var(--dur-fast); }
+.dr-gate__num { width: 34px; height: 34px; border-radius: var(--radius-sm); display: grid; place-items: center; font-family: var(--font-mono); font-weight: 600; font-size: var(--fs-sm); background: hsl(var(--ink) / .05); border: 1px solid var(--border-soft); }
+.dr-gate__q { font-weight: 600; font-size: var(--fs-sm); }
+.dr-gate__q span { display: block; font-weight: 400; font-family: var(--font-mono); font-size: .66rem; letter-spacing: .1em; text-transform: uppercase; color: var(--muted-foreground); margin-top: 2px; }
+.dr-gate__yn { display: flex; gap: var(--sp-2); }
+.dr-gate__yn .btn[aria-pressed="true"] { background: var(--primary); border-color: hsl(var(--gold-deep)); }
+.dr-gate[data-answer="yes"] { border-color: var(--success-bd); background: var(--success-bg); }
+.dr-gate[data-answer="no"] { border-color: var(--danger-bd); background: var(--danger-bg); }
+.dr-tally { display: flex; align-items: center; gap: var(--sp-4); margin-top: var(--sp-5); flex-wrap: wrap; }
+.dr-tally .metric__value { font-size: var(--fs-2xl); }
+
+.closer { text-align: center; padding: clamp(50px, 8vh, 90px) 0 clamp(80px, 10vh, 120px); }
+.closer h2 { font-size: var(--fs-3xl); max-width: 22ch; margin: 0 auto var(--sp-4); }
+.closer p { color: var(--muted-foreground); max-width: 52ch; margin: 0 auto; }
+.closer .dr-motion { text-align: left; max-width: 640px; margin: var(--sp-6) auto 0; }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="site-header__inner">
+    <a class="brand" href="#top"><span class="brand-ring" aria-hidden="true"></span>IS 311 <span class="brand-label">&middot; UW Oshkosh</span></a>
+    <div class="cluster">
+      <span class="badge">Module 13 &middot; Video 1 of 3</span>
+      <span class="badge" data-tone="danger" id="sessionBadge">Session one &middot; in deliberation</span>
+    </div>
+  </div>
+  <div class="header-progress" id="progress"></div>
+</header>
+
+<main id="top">
+
+<section class="hero">
+  <div class="wrap">
+    <span class="kicker">The Deliberation Room &middot; Session One</span>
+    <h1>The mailer is legal. Should it go out?</h1>
+    <p class="lede">In 2012, Target's purchase-pattern model predicted a teenager's pregnancy and mailed the baby coupons before her father knew. He complained; days later he called back to apologize. Nothing about it was illegal. Now a case just like it is on your committee's table.</p>
+    <div class="dr-minutes" data-reveal>
+      <div class="dr-minutes__head"><span>Fox River Mercantile &middot; ethics committee &middot; case brief</span><span>12&ndash;01</span></div>
+      <div class="dr-minutes__body">
+        <div class="dr-fact">The precedent is real: the Target pregnancy-prediction story was reported nationally in 2012. Legal, end to end.</div>
+        <div class="dr-fact">Our case: the company's loyalty app now predicts customers' lives with the same confidence. A mailer is printed and ready.</div>
+        <div class="dr-fact">Counsel's review: no statute prohibits sending it. Counsel offers no further opinion.</div>
+        <p class="dr-disclaimer">Fox River Mercantile, its app, and every committee member are fictional. The precedent is not.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="ballot">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">First order of business</span>
+      <h2>Before anyone teaches you anything — vote.</h2>
+      <p>That's how this module works: you commit first, then we hand you the tools. Your ballot goes into the minutes, sealed. We open it again at the end of session three.</p>
+    </div>
+    <div class="stage stage--pad stage--live" data-reveal>
+      <div class="dr-ballot" role="group" aria-label="Your ballot on the mailer">
+        <button class="dr-ballot__opt" data-ballot="send" aria-pressed="false"><span class="box" aria-hidden="true"></span><span><strong>Send it</strong><span>It's legal, and they're real discounts on things these customers will actually need.</span></span></button>
+        <button class="dr-ballot__opt" data-ballot="hold" aria-pressed="false"><span class="box" aria-hidden="true"></span><span><strong>Don't send it</strong><span>Something about this is wrong, even if I can't point to the exact rule it breaks.</span></span></button>
+        <button class="dr-ballot__opt" data-ballot="basis" aria-pressed="false"><span class="box" aria-hidden="true"></span><span><strong>I can't vote yet</strong><span>Legal isn't a reason and a feeling isn't a reason. I need a basis first.</span></span></button>
+      </div>
+      <div class="feedback" data-tone="info" id="ballotFeedback" role="status"></div>
+      <div class="dr-note" id="note-ballot"><span class="dr-note__tag">&#8618; entered into the minutes</span>Ballot received and sealed. Notice what you leaned on to cast it — a feeling, a statute, or the admission that you need something better. That's the whole agenda of session one.</div>
+    </div>
+  </div>
+</section>
+
+<section id="lenses">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">The three tools on the table</span>
+      <h2>Three vocabularies are talking past each other. Whose is whose?</h2>
+      <p>Morality, ethics, and legality all exist to guide behavior — but they come from different places and fail in different ways. Learn the three, then prove you can hear the difference.</p>
+    </div>
+    <div class="dr-lens-row" data-reveal>
+      <div class="dr-lens card">
+        <h3>Morality</h3>
+        <span class="src">Source: a specific person</span>
+        <p>A particular system of values held by one individual. Intrinsic — part of you, shaped by religion, culture, family, philosophy. It's the gut feeling of right and wrong, and it needs no defense: wrong because I say so.</p>
+        <div class="tag-line"><span class="badge">intrinsic</span><span class="badge">passionate</span><span class="badge" data-tone="danger">inconsistent</span></div>
+      </div>
+      <div class="dr-lens card">
+        <h3>Ethics</h3>
+        <span class="src">Source: a group</span>
+        <p>Systematizing, defending, and recommending right and wrong. Extrinsic: join the group, accept its ethics. Systematized into an algorithm — same inputs, same answer, whoever runs it — so it's consistent, and therefore defensible.</p>
+        <div class="tag-line"><span class="badge">extrinsic</span><span class="badge" data-tone="success">consistent</span><span class="badge" data-tone="success">defensible</span></div>
+      </div>
+      <div class="dr-lens card">
+        <h3>Legality</h3>
+        <span class="src">Source: the state</span>
+        <p>Acts, agreements, and contracts endorsed by a government. Extrinsic, and it only ever speaks in two moods: prohibitions (you must not discriminate) and requirements (you must file taxes). No judgment of right or wrong at all.</p>
+        <div class="tag-line"><span class="badge">extrinsic</span><span class="badge">must / must not</span><span class="badge" data-tone="danger">often silent</span></div>
+      </div>
+    </div>
+    <div class="stage stage--pad" data-reveal>
+      <div class="dr-stmt">
+        <blockquote id="stmtQuote"></blockquote>
+        <span class="who" id="stmtWho"></span>
+      </div>
+      <div class="dr-sort-row" role="group" aria-label="Which lens is speaking?">
+        <button class="btn" data-size="lg" data-lens="morality" aria-pressed="false">Morality</button>
+        <button class="btn" data-size="lg" data-lens="ethics" aria-pressed="false">Ethics</button>
+        <button class="btn" data-size="lg" data-lens="legality" aria-pressed="false">Legality</button>
+      </div>
+      <div class="feedback" id="sortFeedback" role="status"></div>
+      <div class="dr-sorter-foot">
+        <span class="dr-score" id="sortScore">Sorted <b>0</b> of 6</span>
+        <button class="btn" data-variant="outline" data-size="sm" id="sortNext" hidden>Next statement &rarr;</button>
+      </div>
+      <div class="dr-note" id="note-lenses"><span class="dr-note__tag">&#8618; entered into the minutes</span>Six for six. The room speaks three languages: mine (morality), ours (ethics), and the state's (legality). Only one of the three can be shared, systematized, and defended. Keep going — the other two are about to fail on camera.</div>
+    </div>
+  </div>
+</section>
+
+<section id="silence">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Exhibit A &middot; the law's silence</span>
+      <h2>Which of these can the law actually stop?</h2>
+      <p>Counsel says the mailer is legal, and half the committee hears "so it's fine." Test that instinct: call each of these four legal or illegal before you peek.</p>
+    </div>
+    <div class="dr-silence" data-reveal>
+      <div class="dr-case card--solid card">
+        <p class="q">A company calls its product "one hundred percent healthy" with no science behind the claim.</p>
+        <div class="verdict-row" role="group" aria-label="Your call">
+          <button class="btn" data-size="sm" data-call="illegal" aria-pressed="false">The law stops this</button>
+          <button class="btn" data-size="sm" data-call="legal" aria-pressed="false">The law allows this</button>
+        </div>
+        <div class="reveal"><span class="stamp" data-legal="true">Legal.</span> <span class="why">What does "healthy" even mean? Almost no statute, federal or state, prohibits this kind of vagueness. The law is silent — your judgment has to come from somewhere else.</span></div>
+      </div>
+      <div class="dr-case card--solid card">
+        <p class="q">A restaurant refuses to serve a customer — purely for being obnoxious.</p>
+        <div class="verdict-row" role="group" aria-label="Your call">
+          <button class="btn" data-size="sm" data-call="illegal" aria-pressed="false">The law stops this</button>
+          <button class="btn" data-size="sm" data-call="legal" aria-pressed="false">The law allows this</button>
+        </div>
+        <div class="reveal"><span class="stamp" data-legal="true">Legal.</span> <span class="why">Discrimination law protects race, color, religion, sex, national origin, age, disability, genetic information — not obnoxiousness. You're obnoxious, I won't serve you, goodbye: perfectly legal. Good idea? The law has no opinion.</span></div>
+      </div>
+      <div class="dr-case card--solid card">
+        <p class="q">A store tells a loyal customer a flat lie about what a product can do.</p>
+        <div class="verdict-row" role="group" aria-label="Your call">
+          <button class="btn" data-size="sm" data-call="illegal" aria-pressed="false">The law stops this</button>
+          <button class="btn" data-size="sm" data-call="legal" aria-pressed="false">The law allows this</button>
+        </div>
+        <div class="reveal"><span class="stamp" data-legal="true">Legal, almost always.</span> <span class="why">Outside narrow zones like fraud and safety claims, there is very little law against lying to a customer. If legality is your only compass, lying is simply... available.</span></div>
+      </div>
+      <div class="dr-case card--solid card">
+        <p class="q">A retailer predicts a teenager's pregnancy from her purchases and mails coupons to her house.</p>
+        <div class="verdict-row" role="group" aria-label="Your call">
+          <button class="btn" data-size="sm" data-call="illegal" aria-pressed="false">The law stops this</button>
+          <button class="btn" data-size="sm" data-call="legal" aria-pressed="false">The law allows this</button>
+        </div>
+        <div class="reveal"><span class="stamp" data-legal="true">Legal. It happened.</span> <span class="why">This is the Target case from the video — tracking, prediction, envelope, all of it lawful. Which is exactly why "it's legal" settles nothing in our deliberation room.</span></div>
+      </div>
+    </div>
+    <div class="feedback" data-tone="info" id="silenceFeedback" role="status"></div>
+    <div class="dr-note" id="note-silence"><span class="dr-note__tag">&#8618; entered into the minutes</span>Four for four: all legal. The law is a floor with holes in it, not a compass. Counsel's shrug is now on the record — the committee needs a tool that can say <em>should</em>.</div>
+  </div>
+</section>
+
+<section id="fourway">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Exhibit B &middot; a real ethical system</span>
+      <h2>Run the mailer through the Rotary Four-Way Test.</h2>
+      <p>Rotary International's algorithm: four questions, asked in order, of the things we think, say, or do. Four yeses and you act. Even one no, and you think much harder. You be the Rotarian — answer honestly for the mailer.</p>
+    </div>
+    <div class="stage stage--pad stage--live" data-reveal>
+      <ol class="dr-gates">
+        <li class="dr-gate" data-gate="0">
+          <span class="dr-gate__num" aria-hidden="true">1</span>
+          <span class="dr-gate__q">Is it the truth?<span>The discounts are real; the prediction is honest math</span></span>
+          <span class="dr-gate__yn" role="group" aria-label="Question one, your answer">
+            <button class="btn" data-size="sm" data-yn="yes" aria-pressed="false">Yes</button>
+            <button class="btn" data-size="sm" data-yn="no" aria-pressed="false">No</button>
+          </span>
+        </li>
+        <li class="dr-gate" data-gate="1">
+          <span class="dr-gate__num" aria-hidden="true">2</span>
+          <span class="dr-gate__q">Is it fair to all concerned?<span>Including the customer whose condition we guessed — and printed</span></span>
+          <span class="dr-gate__yn" role="group" aria-label="Question two, your answer">
+            <button class="btn" data-size="sm" data-yn="yes" aria-pressed="false">Yes</button>
+            <button class="btn" data-size="sm" data-yn="no" aria-pressed="false">No</button>
+          </span>
+        </li>
+        <li class="dr-gate" data-gate="2">
+          <span class="dr-gate__num" aria-hidden="true">3</span>
+          <span class="dr-gate__q">Will it build goodwill and better friendships?<span>Picture the family opening the envelope</span></span>
+          <span class="dr-gate__yn" role="group" aria-label="Question three, your answer">
+            <button class="btn" data-size="sm" data-yn="yes" aria-pressed="false">Yes</button>
+            <button class="btn" data-size="sm" data-yn="no" aria-pressed="false">No</button>
+          </span>
+        </li>
+        <li class="dr-gate" data-gate="3">
+          <span class="dr-gate__num" aria-hidden="true">4</span>
+          <span class="dr-gate__q">Will it be beneficial to all concerned?<span>All concerned — not just the quarter's revenue</span></span>
+          <span class="dr-gate__yn" role="group" aria-label="Question four, your answer">
+            <button class="btn" data-size="sm" data-yn="yes" aria-pressed="false">Yes</button>
+            <button class="btn" data-size="sm" data-yn="no" aria-pressed="false">No</button>
+          </span>
+        </li>
+      </ol>
+      <div class="dr-tally">
+        <div class="metric"><span class="metric__label">Yes votes</span><span class="metric__value" data-tone="primary" id="tallyYes">0</span></div>
+        <div class="metric"><span class="metric__label">Needed to act</span><span class="metric__value">4</span></div>
+      </div>
+      <div class="feedback" id="fourwayFeedback" role="status"></div>
+      <div class="dr-note" id="note-fourway"><span class="dr-note__tag">&#8618; entered into the minutes</span>Whatever your answers, notice what you can suddenly do: point to <em>where</em> the mailer wobbles, question by question, and defend that reading to someone who disagrees. Your gut never gave you an address. The system just did.</div>
+    </div>
+  </div>
+</section>
+
+<section id="recall">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Before you go &middot; the session in one breath</span>
+      <h2>Say each answer out loud. Then check.</h2>
+      <p>Four lines, in the video's own words. If one stalls, that's the section to replay.</p>
+    </div>
+    <ol class="recall" id="recallList" data-reveal>
+      <li>
+        <button type="button"><span class="recall__q">Morality is&hellip; and its two business problems are&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;a system of values held by <strong>a specific person</strong> — intrinsic, gut-level, and it <strong>never needs a defense</strong> ("wrong because I say so"). The problems: <strong>diversity</strong> (the people you represent don't all believe what you believe) and <strong>succession</strong> (person B inherits consequences from person A's gut). And your gut isn't even consistent with itself — your kid's meltdown vs. someone else's.</div>
+      </li>
+      <li>
+        <button type="button"><span class="recall__q">Legality only ever says two kinds of things&hellip; and what's missing:&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;<strong>prohibitions</strong> (must not) and <strong>requirements</strong> (must) — imposed from outside by a governing entity. Missing: <strong>any judgment of right or wrong</strong>. The law didn't call the mailer good; it just failed to forbid it. If the law is your only compass, you have no compass the moment it goes quiet — and it's very quiet.</div>
+      </li>
+      <li>
+        <button type="button"><span class="recall__q">Ethics is&hellip; and the key word is&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;<strong>systematizing, defending, and recommending concepts of right and wrong</strong> — extrinsic like law, but from a <strong>group</strong>. The key word: <strong>systematizing</strong> — turn the judgment into an algorithm, and it shouldn't matter who runs it. Consistency buys <strong>defensibility</strong>: anyone can trace exactly how you got there.</div>
+      </li>
+      <li>
+        <button type="button"><span class="recall__q">The Four-Way Test asks&hellip; and against the mailer it found&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;is it the <strong>truth</strong>? Is it <strong>fair to all concerned</strong>? Will it build <strong>goodwill and better friendships</strong>? Will it be <strong>beneficial to all concerned</strong>? Against the mailer, question two — fair to the customer whose medical condition we guessed and printed — <strong>just got very hard to answer</strong>. A good system finds the weak spot your gut was talking around.</div>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section class="closer" id="adjourn">
+  <div class="wrap">
+    <h2>Session one adjourned — with exactly one thing decided.</h2>
+    <p>Not the mailer. The basis. Guts disagree and can't be argued with; the law shrugged in writing. What's left is the shared, systematized, defensible tool — ethics.</p>
+    <div class="dr-motion" data-reveal>
+      <span class="dr-motion__tag">Motion 12&ndash;01 &middot; carried unanimously</span>
+      <p>This committee will not decide the mailer by gut, and will not decide it by statute. Next session it builds the machine — a step-by-step process that turns a room full of disagreement into one defensible answer.</p>
+    </div>
+    <p style="margin-top: var(--sp-6)">Your ballot stays sealed in the minutes. Bring it to session three.</p>
+  </div>
+</section>
+
+</main>
+
+<script src="_system/interactions.js"></script>
+<script>
+(function(){
+  "use strict";
+  IS311.reveal("[data-reveal]");
+
+  var progress = document.getElementById("progress");
+  document.addEventListener("scroll", function(){
+    var h = document.documentElement;
+    progress.style.width = (h.scrollTop / (h.scrollHeight - h.clientHeight) * 100) + "%";
+  }, { passive: true });
+
+  /* ---------------- Ballot (a poll, not a quiz — sealed for session three) ---------------- */
+  var ballotBtns = document.querySelectorAll("[data-ballot]");
+  var ballotFeedback = document.getElementById("ballotFeedback");
+  var ballotText = {
+    send: "Sealed. You leaned on the law — it's legal, so it goes. Hold that basis up to the light in the next two exhibits and see if it carries the weight you just put on it.",
+    hold: "Sealed. You leaned on your gut — something's wrong here, even without a rule to point to. Fair. Now watch what happens when eight guts around one table all feel certain of different things.",
+    basis: "Sealed. You refused both easy tools and asked for a basis. That instinct is the entire agenda of this session — now let's find out why the other two really do fail."
+  };
+  ballotBtns.forEach(function(btn){
+    btn.addEventListener("click", function(){
+      ballotBtns.forEach(function(b){ b.setAttribute("aria-pressed", b === btn ? "true" : "false"); });
+      var choice = btn.getAttribute("data-ballot");
+      try { localStorage.setItem("is311.m12.ballot", JSON.stringify({ choice: choice, at: Date.now() })); } catch (e) { /* file:// or private mode — v3 handles absence */ }
+      ballotFeedback.innerHTML = ballotText[choice];
+      ballotFeedback.classList.add("is-shown");
+      document.getElementById("note-ballot").classList.add("is-shown");
+      IS311.announce("Ballot recorded and sealed until session three.");
+    });
+  });
+
+  /* ---------------- Lens sorter ---------------- */
+  var statements = [
+    { q: "I'd never do that to a customer.", who: "The salesperson, arms folded", a: "morality",
+      why: { ethics: "Listen again: no group, no test, no algorithm — just a personal line in the sand. “I'd never” is one person's intrinsic code. That's morality.",
+             legality: "No statute in sight. This speaker isn't citing the state — they're citing themselves. A personal, gut-level line is morality." },
+      ok: "Right — one person's intrinsic line, no defense offered or needed. Morality." },
+    { q: "The Four-Way Test says no.", who: "The committee's one Rotarian", a: "ethics",
+      why: { morality: "It sounds like conviction, but look at the source: not this person's gut — a group's algorithm, run step by step. Systematized and group-owned means ethics.",
+             legality: "Rotary isn't a government. A voluntary group's systematized test is exactly what ethics is — extrinsic, but not state-endorsed." },
+      ok: "Right — a group's systematized test, defensible even to someone who disagrees. Ethics." },
+    { q: "No statute prohibits the mailer.", who: "Counsel, reading from notes", a: "legality",
+      why: { morality: "There's no feeling here at all — that's the tell. Counsel is reporting what the state does and doesn't forbid. Pure legality.",
+             ethics: "No group values, no test — just the state's silence, reported accurately. Prohibitions and requirements are legality's only vocabulary." },
+      ok: "Right — the state's voice, and notice it makes no judgment of right or wrong. Legality." },
+    { q: "First, do no harm. It's the oath I took.", who: "The committee member who used to be a nurse", a: "ethics",
+      why: { morality: "The oath wasn't born in her gut — she joined a profession and accepted its code. Join the group, inherit the ethics. Extrinsic and group-based.",
+             legality: "No legislature wrote the Hippocratic tradition. A profession's shared code, systematized into one rule, is ethics." },
+      ok: "Right — join the group, accept the group's code. The Hippocratic line is ethics in one sentence." },
+    { q: "We must file the state privacy disclosure by April first.", who: "The compliance officer", a: "legality",
+      why: { morality: "No feeling, no values — a deadline imposed by a government. Requirements, the things you must do, are half of legality's entire vocabulary.",
+             ethics: "It's systematized, sure — but by the state, with penalties. State-endorsed requirements are legality, not a group's chosen code." },
+      ok: "Right — a requirement, the “must do” half of legality. The other half is prohibitions." },
+    { q: "Fine. But it still feels wrong, and I can't tell you why.", who: "The V P, ending the meeting", a: "morality",
+      why: { ethics: "“I can't tell you why” is the giveaway — ethics can always show its work, because it's a system. A verdict with no traceable steps is a gut verdict. Morality.",
+             legality: "No statute feels anything. An unexplainable sense of wrongness belongs to one person's intrinsic code — morality." },
+      ok: "Right — passionate, personal, and unable to show its work. That's morality's signature, and its limit." }
+  ];
+  var sortIdx = 0, sortDone = 0, sortLocked = false;
+  var stmtQuote = document.getElementById("stmtQuote");
+  var stmtWho = document.getElementById("stmtWho");
+  var sortBtns = document.querySelectorAll("[data-lens]");
+  var sortFeedback = document.getElementById("sortFeedback");
+  var sortScore = document.getElementById("sortScore");
+  var sortNext = document.getElementById("sortNext");
+
+  function loadStmt(i){
+    stmtQuote.textContent = statements[i].q;
+    stmtWho.textContent = statements[i].who;
+    sortLocked = false;
+    sortNext.hidden = true;
+    sortFeedback.classList.remove("is-shown");
+    sortBtns.forEach(function(b){ b.setAttribute("aria-pressed", "false"); });
+  }
+  sortBtns.forEach(function(btn){
+    btn.addEventListener("click", function(){
+      if (sortLocked) return;
+      var pick = btn.getAttribute("data-lens");
+      var s = statements[sortIdx];
+      sortBtns.forEach(function(b){ b.setAttribute("aria-pressed", b === btn ? "true" : "false"); });
+      if (pick === s.a) {
+        sortLocked = true;
+        sortDone++;
+        sortScore.innerHTML = "Sorted <b>" + sortDone + "</b> of 6";
+        sortFeedback.setAttribute("data-tone", "success");
+        sortFeedback.textContent = s.ok;
+        sortFeedback.classList.add("is-shown");
+        if (sortDone === statements.length) {
+          document.getElementById("note-lenses").classList.add("is-shown");
+          IS311.announce("Correct. All six statements sorted.");
+        } else {
+          sortNext.hidden = false;
+          IS311.announce("Correct. Next statement available.");
+        }
+      } else {
+        sortFeedback.setAttribute("data-tone", "danger");
+        sortFeedback.textContent = s.why[pick];
+        sortFeedback.classList.add("is-shown");
+        IS311.announce("Not quite — listen for the source of the statement, then try again.");
+      }
+    });
+  });
+  sortNext.addEventListener("click", function(){
+    sortIdx++;
+    loadStmt(sortIdx);
+  });
+  loadStmt(0);
+
+  /* ---------------- Law's silence gallery ---------------- */
+  var cases = document.querySelectorAll(".dr-case");
+  var silenceDone = 0;
+  var silenceFeedback = document.getElementById("silenceFeedback");
+  cases.forEach(function(card){
+    var btns = card.querySelectorAll("[data-call]");
+    btns.forEach(function(btn){
+      btn.addEventListener("click", function(){
+        if (card.classList.contains("is-revealed")) return;
+        btns.forEach(function(b){ b.setAttribute("aria-pressed", b === btn ? "true" : "false"); b.disabled = true; });
+        card.classList.add("is-revealed");
+        var guessedIllegal = btn.getAttribute("data-call") === "illegal";
+        var why = card.querySelector(".why");
+        if (guessedIllegal) why.textContent = "You reached for the law — most people do. But: " + why.textContent.charAt(0).toLowerCase() + why.textContent.slice(1);
+        silenceDone++;
+        IS311.announce("Revealed: legal. " + silenceDone + " of 4 checked.");
+        if (silenceDone === cases.length) {
+          silenceFeedback.setAttribute("data-tone", "info");
+          silenceFeedback.innerHTML = "<strong>All four are legal.</strong> Every card you just flipped is a place the law simply isn't. If “it's legal” was the basis behind your ballot, this is the hole in it.";
+          silenceFeedback.classList.add("is-shown");
+          document.getElementById("note-silence").classList.add("is-shown");
+        }
+      });
+    });
+  });
+
+  /* ---------------- Four-Way Test runner ---------------- */
+  var gates = document.querySelectorAll(".dr-gate");
+  var answers = [null, null, null, null];
+  var tallyYes = document.getElementById("tallyYes");
+  var fourwayFeedback = document.getElementById("fourwayFeedback");
+  var sessionBadge = document.getElementById("sessionBadge");
+  var fourwayDone = false;
+  var qNames = ["truth", "fairness", "goodwill", "benefit to all"];
+
+  gates.forEach(function(gate, gi){
+    var btns = gate.querySelectorAll("[data-yn]");
+    btns.forEach(function(btn){
+      btn.addEventListener("click", function(){
+        btns.forEach(function(b){ b.setAttribute("aria-pressed", b === btn ? "true" : "false"); });
+        answers[gi] = btn.getAttribute("data-yn");
+        gate.setAttribute("data-answer", answers[gi]);
+        var yes = answers.filter(function(a){ return a === "yes"; }).length;
+        IS311.countUp(tallyYes, yes, { from: parseInt(tallyYes.textContent, 10) || 0 });
+        if (answers.every(function(a){ return a !== null; })) finishFourway(yes);
+      });
+    });
+  });
+
+  function finishFourway(yes){
+    var allYes = yes === 4;
+    fourwayFeedback.setAttribute("data-tone", allYes ? "info" : "success");
+    fourwayFeedback.innerHTML = allYes
+      ? "Four yeses — really? Go back to question two: fair to <em>all</em> concerned, including the customer whose medical condition we guessed and then printed? The committee couldn't hold that yes either. The test just found the weak spot a gut can talk around all day."
+      : "You stopped at " + yes + " of 4 — the test failed on " + answers.map(function(a, i){ return a === "no" ? qNames[i] : null; }).filter(Boolean).join(" and ") + ". One no is enough to stop and think much harder. And look what you can do now: name <em>where</em> it fails. That's defensibility — the thing morality never had.";
+    fourwayFeedback.classList.add("is-shown");
+    document.getElementById("note-fourway").classList.add("is-shown");
+    if (!fourwayDone) {
+      fourwayDone = true;
+      sessionBadge.textContent = "Adjourned · basis chosen";
+      sessionBadge.setAttribute("data-tone", "success");
+      IS311.pulseOnce(sessionBadge);
+    }
+    IS311.announce("Four-Way Test complete: " + yes + " of 4 yes votes.");
+  }
+
+  /* ---------------- Recall: the session in one breath ---------------- */
+  IS311.recall(document.getElementById("recallList"));
+})();
+</script>
+<!-- IS311_TUTOR_START -->
+<style>
+  .ist311-fab{position:fixed;right:24px;bottom:24px;z-index:2147482000;display:inline-flex;align-items:center;gap:10px;
+    padding:12px 18px 12px 15px;border:0;cursor:pointer;border-radius:var(--radius-full,999px);
+    font-family:var(--font-display,system-ui);font-weight:700;font-size:15px;color:hsl(var(--ink,240 6% 10%));
+    background:linear-gradient(135deg,hsl(var(--gold,48 100% 51%)),hsl(var(--gold-deep,44 100% 44%)));
+    box-shadow:var(--shadow-lg,0 16px 40px -12px rgba(20,20,24,.22));
+    transition:transform var(--dur-fast,200ms) var(--ease-out,ease),box-shadow var(--dur-fast,200ms) var(--ease-out,ease)}
+  .ist311-fab:hover{transform:translateY(-2px);box-shadow:var(--shadow-lg),var(--shadow-gold,0 8px 24px -8px rgba(196,158,0,.45))}
+  .ist311-fab:focus-visible{outline:3px solid var(--ring,rgba(196,158,0,.55));outline-offset:3px}
+  .ist311-fab svg{width:22px;height:22px;display:block}
+  .ist311-fab .ist311-dot{width:9px;height:9px;border-radius:50%;background:hsl(var(--ink,240 6% 10%));animation:ist311pulse 2.6s infinite}
+  @keyframes ist311pulse{0%{box-shadow:0 0 0 0 hsl(var(--ink,240 6% 10%) / .45)}70%{box-shadow:0 0 0 10px transparent}100%{box-shadow:0 0 0 0 transparent}}
+  .ist311-scrim{position:fixed;inset:0;z-index:2147482050;background:hsl(var(--ink,240 6% 10%) / .34);
+    -webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity var(--dur-base,320ms)}
+  .ist311-panel{position:fixed;right:0;top:0;height:100dvh;height:100vh;width:min(440px,100vw);z-index:2147482100;
+    display:flex;flex-direction:column;transform:translateX(104%);transition:transform var(--dur-slow,520ms) var(--ease-out,ease);
+    background:hsl(var(--bone,42 45% 97%) / .88);-webkit-backdrop-filter:blur(22px) saturate(1.4);backdrop-filter:blur(22px) saturate(1.4);
+    border-left:1px solid var(--border,rgba(20,20,24,.12));box-shadow:-24px 0 60px hsl(var(--ink,240 6% 10%) / .28)}
+  .ist311-panel[hidden],.ist311-scrim[hidden]{display:none}
+  .ist311-open .ist311-panel{transform:translateX(0)}
+  .ist311-open .ist311-scrim{opacity:1;pointer-events:auto}
+  .ist311-head{display:flex;align-items:center;gap:12px;padding:15px 15px 13px;border-bottom:1px solid var(--border,rgba(20,20,24,.12));
+    font-family:var(--font-display,system-ui)}
+  .ist311-ring{width:34px;height:34px;flex:0 0 auto;border-radius:50%;border:3px solid hsl(var(--gold,48 100% 51%));display:grid;place-items:center;
+    font-weight:800;font-size:11px;color:hsl(var(--ink,240 6% 10%));background:var(--surface-2,rgba(255,255,255,.86))}
+  .ist311-title{font-weight:800;font-size:15px;color:hsl(var(--ink,240 6% 10%));line-height:1.15}
+  .ist311-sub{font-size:11.5px;color:var(--muted-foreground,#5A5A62);font-family:var(--font-mono,monospace);letter-spacing:.01em;margin-top:1px}
+  .ist311-x{margin-left:auto;width:34px;height:34px;border:0;border-radius:var(--radius-sm,8px);cursor:pointer;background:hsl(var(--ink,240 6% 10%) / .06);
+    color:hsl(var(--ink,240 6% 10%));font-size:21px;line-height:1;display:grid;place-items:center;transition:background var(--dur-instant,120ms)}
+  .ist311-x:hover{background:hsl(var(--ink,240 6% 10%) / .13)}
+  .ist311-x:focus-visible{outline:3px solid var(--ring,rgba(196,158,0,.55));outline-offset:2px}
+  .ist311-body{flex:1;min-height:0;position:relative;background:#fff}
+  .ist311-body iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+  .ist311-load{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;
+    color:var(--muted-foreground,#5A5A62);font-family:var(--font-mono,monospace);font-size:13px}
+  @media (prefers-reduced-motion:reduce){.ist311-fab,.ist311-panel,.ist311-scrim{transition:none}.ist311-fab .ist311-dot{animation:none}}
+</style>
+<button class="ist311-fab" type="button" id="ist311-fab" aria-haspopup="dialog" aria-expanded="false" aria-controls="ist311-panel">
+  <span class="ist311-dot" aria-hidden="true"></span>
+  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4.2 5.6A2.4 2.4 0 0 1 6.6 3.2h10.8A2.4 2.4 0 0 1 19.8 5.6v6.6a2.4 2.4 0 0 1-2.4 2.4H10l-4.1 3.3a.55.55 0 0 1-.9-.43V14.6a2.4 2.4 0 0 1-.6-1.6z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="9" cy="9" r="1" fill="currentColor"/><circle cx="12.4" cy="9" r="1" fill="currentColor"/><circle cx="15.8" cy="9" r="1" fill="currentColor"/></svg>
+  Ask the AI Tutor
+</button>
+<div class="ist311-scrim" id="ist311-scrim" hidden></div>
+<aside class="ist311-panel" id="ist311-panel" role="dialog" aria-modal="true" aria-label="IS 311 AI Tutor" hidden>
+  <div class="ist311-head">
+    <span class="ist311-ring" aria-hidden="true">311</span>
+    <div>
+      <div class="ist311-title">IS 311 AI Tutor</div>
+      <div class="ist311-sub">Module 13 &middot; ask about this lesson</div>
+    </div>
+    <button class="ist311-x" type="button" id="ist311-close" aria-label="Close AI Tutor">&times;</button>
+  </div>
+  <div class="ist311-body">
+    <div class="ist311-load" id="ist311-load">Loading the tutor&hellip;</div>
+    <iframe id="ist311-frame" title="IS 311 AI Tutor" data-src="https://www.playlab.ai/embedded/cmt33u8fa1jz7m50x1e9ayc7e" allow="clipboard-write" loading="lazy"></iframe>
+  </div>
+</aside>
+<script>
+(function(){
+  // b-roll capture guard: the capture fitter loads pages with ?cap=N and only
+  // hides sections inside <main>; a fixed pill would land in every frame.
+  if (new URLSearchParams(location.search).has('cap')) {
+    ['ist311-fab','ist311-panel','ist311-scrim'].forEach(function(id){
+      var n=document.getElementById(id); if(n&&n.parentNode){n.parentNode.removeChild(n);}
+    });
+    return;
+  }
+  var root=document.documentElement,
+      fab=document.getElementById('ist311-fab'),
+      panel=document.getElementById('ist311-panel'),
+      scrim=document.getElementById('ist311-scrim'),
+      closeBtn=document.getElementById('ist311-close'),
+      frame=document.getElementById('ist311-frame'),
+      load=document.getElementById('ist311-load'),
+      lastFocus=null, loaded=false;
+  function openPanel(){
+    if(!loaded){ loaded=true; frame.src=frame.getAttribute('data-src');
+      frame.addEventListener('load',function(){ load.style.display='none'; }); }
+    lastFocus=document.activeElement;
+    panel.hidden=false; scrim.hidden=false;
+    requestAnimationFrame(function(){ root.classList.add('ist311-open'); });
+    fab.setAttribute('aria-expanded','true');
+    closeBtn.focus();
+    document.addEventListener('keydown',onKey);
+  }
+  function closePanel(){
+    root.classList.remove('ist311-open');
+    fab.setAttribute('aria-expanded','false');
+    document.removeEventListener('keydown',onKey);
+    setTimeout(function(){ panel.hidden=true; scrim.hidden=true; },400);
+    if(lastFocus&&lastFocus.focus){lastFocus.focus();}else{fab.focus();}
+  }
+  function onKey(e){ if(e.key==='Escape'||e.key==='Esc'){ closePanel(); } }
+  fab.addEventListener('click',openPanel);
+  closeBtn.addEventListener('click',closePanel);
+  scrim.addEventListener('click',closePanel);
+})();
+</script>
+<!-- IS311_TUTOR_END -->
+</body>
+</html>

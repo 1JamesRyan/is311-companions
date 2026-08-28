@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>IS 311 · Module 11 · Video 2 — Malware: The Attacker's Toolkit</title>
+<meta name="description" content="Interactive companion to UW Oshkosh IS 311 Module 11, Video 2: open the attacker's bag from the Fox Valley Outfitters phish — flip through the seven malware types, race a virus against a worm, make the ransomware backup decision, and name the tool from its behavior." />
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="_system/theme.css" />
+<link rel="stylesheet" href="_system/components.css" />
+
+<style>
+/* Page-specific styling only. Namespace: fv2- */
+
+.hero { padding: clamp(96px, 14vh, 150px) 0 clamp(50px, 7vh, 80px); }
+.hero h1 { font-size: var(--fs-4xl); line-height: .98; max-width: 16ch; margin: .6rem 0 1rem; }
+.hero p.lede { font-size: var(--fs-lg); color: var(--muted-foreground); max-width: 52ch; margin-bottom: var(--sp-6); }
+.hero-grid { display: grid; grid-template-columns: 1.2fr .8fr; gap: clamp(24px, 4vw, 56px); align-items: start; }
+@media (max-width: 860px) { .hero-grid { grid-template-columns: 1fr; } }
+
+.fv2-exhibit { background: var(--surface-inverse); color: var(--foreground-inverse); border-radius: var(--radius-lg); padding: clamp(18px, 2.6vw, 28px); box-shadow: var(--shadow-lg); transform: rotate(-1.2deg); }
+.fv2-exhibit .eh { font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .18em; text-transform: uppercase; color: hsl(var(--gold)); display: flex; justify-content: space-between; gap: var(--sp-3); margin-bottom: var(--sp-4); }
+.fv2-exhibit .file { display: flex; align-items: center; gap: 12px; background: hsl(var(--bone) / .07); border: 1px dashed hsl(var(--bone) / .25); border-radius: var(--radius); padding: 12px 16px; font-family: var(--font-mono); font-size: var(--fs-sm); }
+.fv2-exhibit .file .ext { background: hsl(var(--gold)); color: hsl(var(--ink)); border-radius: 6px; padding: 4px 7px; font-size: var(--fs-2xs); font-weight: 600; }
+.fv2-exhibit .ef { margin-top: var(--sp-4); font-size: var(--fs-xs); color: hsl(var(--bone) / .6); }
+
+.playnote { border-left: 3px solid var(--primary-deep); background: hsl(var(--gold) / .06); padding: var(--sp-3) var(--sp-4); border-radius: 0 var(--radius) var(--radius) 0; font-size: var(--fs-sm); color: var(--muted-foreground); opacity: 0; max-height: 0; overflow: hidden; margin-top: 0; transition: opacity var(--dur-base), max-height var(--dur-base) var(--ease-out), margin-top var(--dur-base); }
+.playnote.is-shown { opacity: 1; max-height: 220px; margin-top: var(--sp-5); }
+.playnote .tag { display: block; font-family: var(--font-mono); font-size: .62rem; letter-spacing: .14em; text-transform: uppercase; color: var(--primary-deep); margin-bottom: 4px; }
+
+/* ---- the bag: seven tools ---- */
+.fv2-bag { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--sp-4); }
+.fv2-tool { text-align: left; font: inherit; color: var(--foreground); background: var(--surface-1-solid); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: clamp(16px, 2vw, 22px); cursor: pointer; transition: border-color var(--dur-fast), transform var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast); position: relative; }
+.fv2-tool:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+.fv2-tool .alias { font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .12em; text-transform: uppercase; color: var(--subtle-foreground); }
+.fv2-tool h3 { font-size: var(--fs-lg); margin: 2px 0 6px; }
+.fv2-tool .hint { font-size: var(--fs-xs); color: var(--subtle-foreground); }
+.fv2-tool .trait { display: none; font-size: var(--fs-sm); color: var(--muted-foreground); }
+.fv2-tool .trait strong { color: var(--foreground); }
+.fv2-tool .resp { display: none; margin-top: var(--sp-2); font-size: var(--fs-xs); color: var(--primary-deep); font-weight: 600; }
+.fv2-tool.is-open { border-color: var(--primary-deep); background: hsl(var(--gold) / .07); }
+.fv2-tool.is-open .hint { display: none; }
+.fv2-tool.is-open .trait, .fv2-tool.is-open .resp { display: block; }
+.fv2-tool .chk { position: absolute; top: 12px; right: 14px; font-family: var(--font-mono); font-size: var(--fs-2xs); color: var(--success-fg); opacity: 0; transition: opacity var(--dur-fast); }
+.fv2-tool.is-open .chk { opacity: 1; }
+
+/* ---- virus vs worm race ---- */
+.fv2-race { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(20px, 3vw, 40px); margin-top: var(--sp-5); }
+@media (max-width: 780px) { .fv2-race { grid-template-columns: 1fr; } }
+.fv2-net { padding: clamp(16px, 2.4vw, 26px); }
+.fv2-net h3 { font-size: var(--fs-base); display: flex; justify-content: space-between; align-items: baseline; gap: var(--sp-2); }
+.fv2-net .count { font-family: var(--font-mono); font-size: var(--fs-sm); color: var(--muted-foreground); }
+.fv2-net .sub { font-size: var(--fs-xs); color: var(--subtle-foreground); margin: 2px 0 var(--sp-4); }
+.fv2-nodes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.fv2-node { aspect-ratio: 1; border-radius: var(--radius-sm); border: 1px solid var(--border); background: hsl(var(--ink) / .04); display: grid; place-items: center; font-family: var(--font-mono); font-size: var(--fs-2xs); color: var(--subtle-foreground); transition: background var(--dur-fast), border-color var(--dur-fast), color var(--dur-fast); padding: 0; }
+button.fv2-node { cursor: pointer; font: inherit; font-family: var(--font-mono); font-size: var(--fs-2xs); }
+.fv2-node.is-hit { background: var(--danger-bg); border-color: var(--danger-fg); color: var(--danger-fg); font-weight: 600; }
+.fv2-predict { display: flex; gap: var(--sp-3); flex-wrap: wrap; margin: var(--sp-4) 0; }
+.fv2-predict .btn[aria-pressed="true"] { background: var(--primary); border-color: hsl(var(--gold-deep)); }
+
+/* ---- ransomware timelines ---- */
+.fv2-timelines { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(20px, 3vw, 40px); }
+@media (max-width: 780px) { .fv2-timelines { grid-template-columns: 1fr; } }
+.fv2-tl { padding: clamp(16px, 2.4vw, 26px); display: flex; flex-direction: column; gap: var(--sp-3); }
+.fv2-tl .lbl { font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .12em; text-transform: uppercase; color: var(--primary-deep); }
+.fv2-tl h3 { font-size: var(--fs-lg); }
+.fv2-lock { font-family: var(--font-mono); font-size: var(--fs-xs); background: hsl(var(--ink)); color: hsl(var(--bone)); border-radius: var(--radius); padding: var(--sp-3) var(--sp-4); line-height: 1.7; }
+.fv2-lock .bad { color: hsl(13 80% 68%); }
+.fv2-lock .gold { color: hsl(var(--gold)); }
+.fv2-tl .acts { display: flex; gap: var(--sp-2); flex-wrap: wrap; }
+
+/* ---- analyst deck ---- */
+.fv2-behavior { font-size: var(--fs-xl); font-weight: 600; letter-spacing: -.01em; max-width: 52ch; min-height: 3.2em; }
+.fv2-behavior .bnum { display: block; font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .12em; text-transform: uppercase; color: var(--primary-deep); font-weight: 600; margin-bottom: 6px; }
+.fv2-opts { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin: var(--sp-5) 0 var(--sp-2); }
+.fv2-opts .chip[data-state="wrong"] { border-color: var(--danger-fg); background: var(--danger-bg); }
+.fv2-opts .chip[data-state="right"] { border-color: var(--success-fg); background: var(--success-bg); }
+.fv2-analyst-foot { display: flex; justify-content: space-between; align-items: center; margin-top: var(--sp-4); gap: var(--sp-4); flex-wrap: wrap; }
+
+.closer { text-align: center; padding: clamp(50px, 8vh, 90px) 0 clamp(80px, 10vh, 120px); }
+.closer h2 { font-size: var(--fs-3xl); max-width: 22ch; margin: 0 auto var(--sp-3); }
+.closer p { color: var(--muted-foreground); max-width: 54ch; margin: 0 auto; }
+.closer .callout { max-width: 560px; margin: var(--sp-8) auto 0; text-align: left; }
+.fv2-playcard { max-width: 420px; margin: var(--sp-8) auto 0; text-align: left; background: var(--surface-inverse); color: var(--foreground-inverse); border-radius: var(--radius-lg); padding: clamp(18px, 2.6vw, 28px); box-shadow: var(--shadow-lg); transform: rotate(1deg); }
+.fv2-playcard .eh { font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .18em; text-transform: uppercase; color: hsl(var(--gold)); display: flex; justify-content: space-between; margin-bottom: var(--sp-4); }
+.fv2-playcard ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-3); }
+.fv2-playcard li { display: flex; gap: var(--sp-3); align-items: baseline; font-size: var(--fs-sm); }
+.fv2-playcard .mv { font-family: var(--font-mono); font-size: var(--fs-2xs); color: hsl(var(--bone) / .55); flex: none; width: 5.2em; }
+.fv2-playcard .nm { font-weight: 700; }
+.fv2-playcard .st { margin-left: auto; font-family: var(--font-mono); font-size: .62rem; letter-spacing: .1em; text-transform: uppercase; color: hsl(var(--bone) / .45); flex: none; }
+.fv2-playcard li.is-dead .nm { text-decoration: line-through; text-decoration-thickness: 2px; text-decoration-color: hsl(var(--gold)); }
+.fv2-playcard li.is-dead .st, .fv2-playcard li.is-live .st { color: hsl(var(--gold)); }
+.fv2-playcard .ef { margin-top: var(--sp-4); font-size: var(--fs-xs); color: hsl(var(--bone) / .6); border-top: 1px solid hsl(var(--bone) / .14); padding-top: var(--sp-3); }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="site-header__inner">
+    <a class="brand" href="#top"><span class="brand-ring" aria-hidden="true"></span>IS 311 <span class="brand-label">&middot; UW Oshkosh</span></a>
+    <div class="cluster">
+      <span class="badge">Module 11 &middot; Video 2 of 4</span>
+      <span class="badge" data-tone="danger" id="moveBadge">The bag &middot; unopened</span>
+    </div>
+  </div>
+  <div class="header-progress" id="progress"></div>
+</header>
+
+<main id="top">
+
+<section class="hero">
+  <div class="wrap">
+    <div class="hero-grid">
+      <div>
+        <span class="kicker">Anatomy of a breach &middot; move two of four</span>
+        <h1>What was inside Supplier.xlsm?</h1>
+        <p class="lede">Monday morning at Fox Valley Outfitters, the consultant holds up Friday's email. Nobody opened the attachment — you called instead. But what if you had? If your honest answer is &ldquo;a virus, probably,&rdquo; that's the misconception this page exists to kill: calling every hostile program a virus is like calling every crime a theft. It feels close enough — right up until you have to respond to one.</p>
+        <div class="cluster">
+          <span class="badge" data-tone="primary">Malware = malicious software</span>
+          <span class="badge">Seven tools, seven traits</span>
+        </div>
+      </div>
+      <div class="fv2-exhibit" data-reveal aria-label="Evidence exhibit: the unopened attachment from Friday's phishing email">
+        <div class="eh"><span>Exhibit A</span><span>never opened</span></div>
+        <div class="file"><span class="ext">XLSM</span><span>Supplier.xlsm &middot; 84 KB</span></div>
+        <div class="ef">A virus, a worm, and a piece of ransomware are as different as a pickpocket, a crowbar, and a kidnapper — and the correct response to each is different. Misname the tool, fight the wrong war.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="bag">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">The inventory</span>
+      <h2>Seven tools. One defining trait each.</h2>
+      <p>Unzip the bag. Open every tool to learn the one trait that identifies it — and the response that trait dictates. You'll need all seven for the analyst's desk below.</p>
+    </div>
+    <div class="fv2-bag" data-reveal id="bagGrid">
+      <button class="fv2-tool" type="button" aria-expanded="false">
+        <span class="chk">&#10003; logged</span><span class="alias">Tool 01 &middot; the hitchhiker</span><h3>Virus</h3>
+        <p class="hint">Open the tool &#8594;</p>
+        <p class="trait">Attaches itself to a legitimate program and runs when that program runs. <strong>Requires user action</strong> — it waits, patiently, usually in an email attachment, for a human to double-click.</p>
+        <p class="resp">Response: careful humans, suspicious of what they open.</p>
+      </button>
+      <button class="fv2-tool" type="button" aria-expanded="false">
+        <span class="chk">&#10003; logged</span><span class="alias">Tool 02 &middot; the self-starter</span><h3>Worm</h3>
+        <p class="hint">Open the tool &#8594;</p>
+        <p class="trait">Self-replicates and distributes copies across the network <strong>entirely on its own</strong>. No attachment, no double-click, no user — an independent, self-driving virus.</p>
+        <p class="resp">Response: the defense lives in the network itself.</p>
+      </button>
+      <button class="fv2-tool" type="button" aria-expanded="false">
+        <span class="chk">&#10003; logged</span><span class="alias">Tool 03 &middot; the invitation</span><h3>Trojan horse</h3>
+        <p class="hint">Open the tool &#8594;</p>
+        <p class="trait">Seems perfectly benign <strong>until it's activated</strong> — and often replaces a program you already have, hiding behind something familiar and helpful.</p>
+        <p class="resp">Response: vet even the friendly-looking software.</p>
+      </button>
+      <button class="fv2-tool" type="button" aria-expanded="false">
+        <span class="chk">&#10003; logged</span><span class="alias">Tool 04 &middot; the watcher</span><h3>Spyware</h3>
+        <p class="hint">Open the tool &#8594;</p>
+        <p class="trait"><strong>Secretly monitors</strong> an unsuspecting user — quietly collecting passwords, browsing habits, and financial data, and reporting them to someone who should never have them.</p>
+        <p class="resp">Response: scan for what hides in the background.</p>
+      </button>
+      <button class="fv2-tool" type="button" aria-expanded="false">
+        <span class="chk">&#10003; logged</span><span class="alias">Tool 05 &middot; the runt</span><h3>Adware</h3>
+        <p class="hint">Open the tool &#8594;</p>
+        <p class="trait">Free software <strong>bundled with ads</strong> — usually web-based, tracking your browser to target you with pop-ups. Looks harmless; holds the door open for worse.</p>
+        <p class="resp">Response: treat "free" as a price tag.</p>
+      </button>
+      <button class="fv2-tool" type="button" aria-expanded="false">
+        <span class="chk">&#10003; logged</span><span class="alias">Tool 06 &middot; the guard-killer</span><h3>Rootkit</h3>
+        <p class="hint">Open the tool &#8594;</p>
+        <p class="trait">Grants <strong>constant, administrator-level access</strong> — installed via a stolen password or an unpatched flaw. Then it deactivates or destroys your anti-malware: the tools you'd use to find it are the first things switched off.</p>
+        <p class="resp">Response: brutally hard to remove — keep it out.</p>
+      </button>
+      <button class="fv2-tool" type="button" aria-expanded="false">
+        <span class="chk">&#10003; logged</span><span class="alias">Tool 07 &middot; the kidnapper</span><h3>Ransomware</h3>
+        <p class="hint">Open the tool &#8594;</p>
+        <p class="trait"><strong>Encrypts your data</strong> until it's unreadable, then demands payment — almost always in cryptocurrency, because it's untraceable. Arrives by infected attachment or link.</p>
+        <p class="resp">Response: a good backup. Restore, and refuse to pay.</p>
+      </button>
+      <div class="card card--pad" style="display:grid;place-items:center;text-align:center">
+        <div><span class="badge" id="bagCount">0 / 7 logged</span><p class="text-muted" style="font-size:var(--fs-sm);margin-top:var(--sp-3)">Every tool you log becomes an option at the analyst's desk.</p></div>
+      </div>
+    </div>
+    <div class="playnote" id="noteBag"><span class="tag">&#8618; the evidence log</span>All seven logged. Notice: only two of these lock or break anything loudly. The rest are quiet — watchers, invitations, guard-killers. The dangerous ones rarely announce themselves.</div>
+  </div>
+</section>
+
+<section id="race">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">One fact, made visible</span>
+      <h2>It's 2 a.m. Nobody's at a keyboard. Which one owns the network by morning?</h2>
+      <p>Two identical 12-machine networks at the warehouse. One gets a virus, one gets a worm. The office is empty until 8 a.m. Commit to a prediction, then run the night.</p>
+    </div>
+    <div class="stage stage--pad stage--live" data-reveal>
+      <div class="fv2-predict" role="group" aria-label="Your prediction">
+        <button class="btn" data-guess="virus" aria-pressed="false" type="button">The virus spreads farther</button>
+        <button class="btn" data-guess="worm" aria-pressed="false" type="button">The worm spreads farther</button>
+        <button class="btn" data-guess="both" aria-pressed="false" type="button">About the same</button>
+        <button class="btn" data-variant="primary" id="runNight" type="button" disabled>Run the night &#8594;</button>
+      </div>
+      <div class="fv2-race">
+        <div class="card card--solid fv2-net">
+          <h3>Network A &middot; virus <span class="count" id="virusCount">1 / 12</span></h3>
+          <p class="sub">Landed in one inbox. Spreads only when a user opens the attachment.</p>
+          <div class="fv2-nodes" id="virusNodes" aria-label="Virus network: twelve machines"></div>
+        </div>
+        <div class="card card--solid fv2-net">
+          <h3>Network B &middot; worm <span class="count" id="wormCount">1 / 12</span></h3>
+          <p class="sub">Broke into one machine. Self-replicates — asks nobody.</p>
+          <div class="fv2-nodes" id="wormNodes" aria-label="Worm network: twelve machines"></div>
+        </div>
+      </div>
+      <div class="feedback" id="raceFeedback" role="status"></div>
+    </div>
+    <div class="playnote" id="noteRace"><span class="tag">&#8618; the evidence log</span>The worm's count went up while you did nothing. The virus's count is just a tally of your clicks. One fact — <strong>needs a user / needs nobody</strong> — changes how fast they move and where the defense has to live.</div>
+  </div>
+</section>
+
+<section id="ransom">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">The kidnapper's math</span>
+      <h2>Your files are locked. Two timelines. Choose in both.</h2>
+      <p>Suppose the macro had run and the payload fired. Same lock screen, same demand — the only difference between these two companies is one boring I T habit. Make the call in each timeline.</p>
+    </div>
+    <div class="fv2-timelines" data-reveal>
+      <div class="stage fv2-tl" data-tl="backup">
+        <span class="lbl">Timeline A</span>
+        <h3>Nightly backups exist</h3>
+        <div class="fv2-lock" aria-hidden="true">&gt; ALL FILES ENCRYPTED_<br />&gt; <span class="bad">invoices &middot; customers &middot; payroll: unreadable</span><br />&gt; send 0.5 BTC to unlock &middot; <span class="gold">72:00:00</span></div>
+        <div class="acts">
+          <button class="btn" data-act="pay" type="button">Pay the ransom</button>
+          <button class="btn" data-variant="outline" data-act="refuse" type="button">Refuse &amp; restore</button>
+        </div>
+        <div class="feedback" role="status"></div>
+      </div>
+      <div class="stage fv2-tl" data-tl="none">
+        <span class="lbl">Timeline B</span>
+        <h3>No backup anywhere</h3>
+        <div class="fv2-lock" aria-hidden="true">&gt; ALL FILES ENCRYPTED_<br />&gt; <span class="bad">invoices &middot; customers &middot; payroll: unreadable</span><br />&gt; send 0.5 BTC to unlock &middot; <span class="gold">72:00:00</span></div>
+        <div class="acts">
+          <button class="btn" data-act="pay" type="button">Pay the ransom</button>
+          <button class="btn" data-variant="outline" data-act="refuse" type="button">Refuse</button>
+        </div>
+        <div class="feedback" role="status"></div>
+      </div>
+    </div>
+    <div class="playnote" id="noteRansom"><span class="tag">&#8618; the evidence log</span>The single most important sentence in this video: <strong>provided you have a good backup, you are fine.</strong> Restore, refuse, lose an afternoon. The decision that mattered was made weeks before the attack — by whoever set up the backups.</div>
+  </div>
+</section>
+
+<section id="analyst">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">The analyst's desk</span>
+      <h2>Name the tool from its behavior.</h2>
+      <p>Five incidents land on your desk. The behavior tells you which tool it is — and naming it right is what tells you how to fight it. Misname it, fight the wrong war.</p>
+    </div>
+    <div class="stage stage--pad stage--live" data-reveal>
+      <p class="fv2-behavior" id="behaviorText"><span class="bnum" id="behaviorNum">Incident 1 of 5</span><span id="behaviorBody"></span></p>
+      <div class="fv2-opts" id="toolOpts" role="group" aria-label="Pick the malware type"></div>
+      <div class="feedback" id="analystFeedback" role="status"></div>
+      <div class="fv2-analyst-foot">
+        <div class="stepper" id="analystStepper" aria-hidden="true"></div>
+        <span class="text-subtle mono" style="font-size:var(--fs-2xs)" id="analystScore"></span>
+      </div>
+    </div>
+    <div class="playnote" id="noteAnalyst"><span class="tag">&#8618; the evidence log</span>Five for five named. A virus needs a careful human. A worm needs a hardened network. A Trojan needs suspicion of friendly software. Ransomware needs a backup. <strong>The name is the strategy.</strong></div>
+  </div>
+</section>
+
+<section id="recall">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Before you go &middot; the video in one breath</span>
+      <h2>Say each answer out loud. Then check.</h2>
+      <p>Four lines, in the video's own words. If one stalls, that's the section to replay.</p>
+    </div>
+    <ol class="recall" id="recallList" data-reveal>
+      <li>
+        <button type="button"><span class="recall__q">Malware is&hellip; and calling everything "a virus" is wrong because&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;short for <strong>malicious software</strong> — any program or code designed to bring harm to a computer or network. And a virus, a worm, and ransomware are <strong>as different as a pickpocket, a crowbar, and a kidnapper</strong>: misname the tool and you fight the wrong war.</div>
+      </li>
+      <li>
+        <button type="button"><span class="recall__q">Virus vs worm is exactly one fact:&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;a virus <strong>requires user action</strong> — it waits, patiently, for a human to double-click. A worm <strong>needs nobody</strong>: it self-replicates across the network while everyone's asleep. A virus waits for a person; <strong>a worm never asks</strong>.</div>
+      </li>
+      <li>
+        <button type="button"><span class="recall__q">The rest of the bag, one trait each:&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;<strong>Trojan</strong> — benign until activated, often replacing a program you already trust; <strong>spyware</strong> — secretly monitors and reports; <strong>adware</strong> — ad-bundled freeware that holds the door open for worse; <strong>rootkit</strong> — constant administrator-level access that <strong>switches off the very tools you'd use to find it</strong>.</div>
+      </li>
+      <li>
+        <button type="button"><span class="recall__q">Ransomware&hellip; and the single most important sentence:&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;encrypts your data and demands untraceable payment to unlock it, delivered exactly like Friday's attachment. The sentence: <strong>provided you have a good backup, you are fine</strong> — restore and refuse to pay. One boring IT habit is the difference between a bad Tuesday and a dead company.</div>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section class="closer" id="debrief">
+  <div class="wrap">
+    <h2>The payload had a name. It never got to use it.</h2>
+    <p>On an air-gapped laptop, the consultant finally lets Supplier.xlsm run. The verdict: ransomware. Your thirty-second phone call on Friday meant move one failed — so move two never fired.</p>
+    <div class="callout" data-reveal>
+      <p><strong>One uncomfortable question before the bag closes:</strong> is malware always malicious? Law enforcement has run surveillance tools on suspects. Companies quietly monitor employees with software that looks a lot like spyware. Same techniques, different flag flying over them. This course comes back to that question in the ethics module — it does not get more comfortable.</p>
+    </div>
+    <div class="fv2-playcard" data-reveal aria-label="The play-card, updated: moves one and two dead, move three next">
+      <div class="eh"><span>The play &middot; updated</span><span>Mon 9:40 AM</span></div>
+      <ol>
+        <li class="is-dead"><span class="mv">Move 01</span><span class="nm">The con</span><span class="st">dead &middot; 30-sec call</span></li>
+        <li class="is-dead"><span class="mv">Move 02</span><span class="nm">The toolkit</span><span class="st">never fired</span></li>
+        <li class="is-live"><span class="mv">Move 03</span><span class="nm">The walls</span><span class="st">next</span></li>
+        <li><span class="mv">Move 04</span><span class="nm">The getaway</span><span class="st">&mdash;</span></li>
+      </ol>
+      <div class="ef">Only one defense got tested on Friday, and it held. Suppose it hadn't. What stands between the payload and the customer database? The honest answer should be: six more things. Next video, we build the walls — all of them.</div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<script src="_system/interactions.js"></script>
+<script>
+(function(){
+  "use strict";
+  IS311.reveal("[data-reveal]");
+
+  var progress = document.getElementById("progress");
+  document.addEventListener("scroll", function(){
+    var h = document.documentElement;
+    progress.style.width = (h.scrollTop / (h.scrollHeight - h.clientHeight) * 100) + "%";
+  }, { passive: true });
+
+  /* ---------------- the bag ---------------- */
+  var tools = document.querySelectorAll("#bagGrid .fv2-tool");
+  var bagCount = document.getElementById("bagCount");
+  var opened = 0;
+  tools.forEach(function(tool){
+    tool.addEventListener("click", function(){
+      if (tool.classList.contains("is-open")) return;
+      tool.classList.add("is-open");
+      tool.setAttribute("aria-expanded", "true");
+      opened++;
+      bagCount.textContent = opened + " / 7 logged";
+      IS311.announce(tool.querySelector("h3").textContent + " logged. " + tool.querySelector(".trait").textContent);
+      if (opened === 7) {
+        bagCount.textContent = "7 / 7 — bag inventoried";
+        IS311.pulseOnce(bagCount);
+        document.getElementById("noteBag").classList.add("is-shown");
+      }
+    });
+  });
+
+  /* ---------------- virus vs worm race ---------------- */
+  var virusNodes = document.getElementById("virusNodes");
+  var wormNodes = document.getElementById("wormNodes");
+  var virusCount = document.getElementById("virusCount");
+  var wormCount = document.getElementById("wormCount");
+  var raceFeedback = document.getElementById("raceFeedback");
+  var runBtn = document.getElementById("runNight");
+  var predictBtns = document.querySelectorAll(".fv2-predict [data-guess]");
+  var raceGuess = null, nightRun = false;
+  var vHit = 1, wHit = 1;
+
+  for (var i = 0; i < 12; i++) {
+    var v = document.createElement("button");
+    v.className = "fv2-node"; v.type = "button"; v.textContent = "PC" + (i + 1);
+    v.setAttribute("aria-label", "Machine " + (i + 1) + " on the virus network. Clicking simulates a user opening the attachment here.");
+    v.disabled = true;
+    virusNodes.appendChild(v);
+    var w = document.createElement("div");
+    w.className = "fv2-node"; w.textContent = "PC" + (i + 1);
+    wormNodes.appendChild(w);
+  }
+  virusNodes.children[0].classList.add("is-hit");
+  wormNodes.children[0].classList.add("is-hit");
+
+  predictBtns.forEach(function(btn){
+    btn.addEventListener("click", function(){
+      if (nightRun) return;
+      predictBtns.forEach(function(b){ b.setAttribute("aria-pressed", "false"); });
+      btn.setAttribute("aria-pressed", "true");
+      raceGuess = btn.getAttribute("data-guess");
+      runBtn.disabled = false;
+      IS311.announce("Prediction locked. Run the night.");
+    });
+  });
+
+  runBtn.addEventListener("click", function(){
+    if (nightRun || !raceGuess) return;
+    nightRun = true;
+    runBtn.disabled = true;
+    var wormEls = Array.prototype.slice.call(wormNodes.children);
+    var idx = 1;
+    function step(){
+      if (idx < wormEls.length) {
+        wormEls[idx].classList.add("is-hit");
+        wHit = idx + 1;
+        wormCount.textContent = wHit + " / 12";
+        idx++;
+        if (IS311.reduceMotion) { step(); } else { window.setTimeout(step, 220); }
+      } else {
+        finishNight();
+      }
+    }
+    function finishNight(){
+      var lead = raceGuess === "worm"
+        ? "You called it: the worm."
+        : (raceGuess === "virus" ? "You picked the virus — but a virus can't move while the office is empty. It needs a user, and there wasn't one." : "You said about the same — but only one of them needs a person, and there were no people.");
+      raceFeedback.setAttribute("data-tone", raceGuess === "worm" ? "success" : "danger");
+      raceFeedback.innerHTML = "<span>" + lead + " By 8 a.m. the worm owns all 12 machines; the virus still owns one inbox. Now it's morning — <strong>click machines on Network A</strong> to play the arriving employees opening the attachment, and watch what the virus's spread actually costs.</span>";
+      raceFeedback.classList.add("is-shown");
+      IS311.announce("Night over. Worm: twelve of twelve. Virus: one of twelve. Click machines on the virus network to simulate morning users.");
+      Array.prototype.forEach.call(virusNodes.children, function(n){ n.disabled = false; });
+    }
+    step();
+  });
+
+  virusNodes.addEventListener("click", function(e){
+    var node = e.target.closest(".fv2-node");
+    if (!node || node.disabled || node.classList.contains("is-hit")) return;
+    node.classList.add("is-hit");
+    vHit++;
+    virusCount.textContent = vHit + " / 12";
+    if (vHit === 12) {
+      raceFeedback.setAttribute("data-tone", "info");
+      raceFeedback.innerHTML = "<span>Twelve infections — and it took <strong>eleven separate humans</strong> deciding to click. The worm needed zero. That's why the virus defense is trained users, and the worm defense is the network itself.</span>";
+      document.getElementById("noteRace").classList.add("is-shown");
+      IS311.announce("All twelve virus machines infected — one click per machine. The worm needed none.");
+    } else if (vHit === 4) {
+      document.getElementById("noteRace").classList.add("is-shown");
+    }
+  });
+
+  /* ---------------- ransomware timelines ---------------- */
+  var tlDone = { backup: false, none: false };
+  document.querySelectorAll(".fv2-tl").forEach(function(tl){
+    var kind = tl.getAttribute("data-tl");
+    var fb = tl.querySelector(".feedback");
+    tl.querySelectorAll(".acts .btn").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        var act = btn.getAttribute("data-act");
+        var tone, msg;
+        if (kind === "backup") {
+          if (act === "refuse") { tone = "success"; msg = "Right call. Wipe the machine, restore last night's backup, lose an afternoon. The ransom note becomes a screenshot in the next training deck. <strong>With a good backup, you are fine.</strong>"; }
+          else { tone = "danger"; msg = "You just paid criminals for something you already had — and there's no guarantee the key even works. When a backup exists, paying is the only wrong answer. Try the other choice."; }
+        } else {
+          if (act === "pay") { tone = "danger"; msg = "Maybe a key arrives. Maybe it doesn't — you're negotiating with the person who robbed you, and you've just marked yourself as someone who pays. There is no good move in this timeline."; }
+          else { tone = "danger"; msg = "Principled — and every invoice, every customer record, is gone for good. There is no good move in this timeline. The mistake wasn't today; it was every week nobody set up a backup."; }
+        }
+        fb.setAttribute("data-tone", tone);
+        fb.innerHTML = "<span>" + msg + "</span>";
+        fb.classList.add("is-shown");
+        IS311.announce(fb.textContent);
+        tlDone[kind] = true;
+        if (tlDone.backup && tlDone.none) document.getElementById("noteRansom").classList.add("is-shown");
+      });
+    });
+  });
+
+  /* ---------------- analyst deck ---------------- */
+  var TOOLS = [
+    { name: "Virus",      trait: "a virus attaches to a legitimate program and can't move until a user acts" },
+    { name: "Worm",       trait: "a worm self-replicates across the network with no user at all" },
+    { name: "Trojan",     trait: "a Trojan looks benign — often replacing a program you already have — until it's activated" },
+    { name: "Spyware",    trait: "spyware secretly monitors you, collecting passwords, browsing, and financial data" },
+    { name: "Adware",     trait: "adware bundles ads with free software and tracks your browser" },
+    { name: "Rootkit",    trait: "a rootkit takes constant admin-level access and kills the anti-malware that would find it" },
+    { name: "Ransomware", trait: "ransomware encrypts your files and demands untraceable payment" }
+  ];
+  var ROUNDS = [
+    { text: "Overnight, with the office empty, it copied itself to every machine on the warehouse network. Nobody clicked anything.", answer: "Worm", contrast: "The office was empty — there was nobody to click, nothing to activate, no screen to watch. Only one tool moves with no user at all." },
+    { text: "It arrived as a free P D F converter. It genuinely converts P D Fs — and last night it quietly swapped itself in for a system program.", answer: "Trojan", contrast: "The tell is the disguise: a program someone chose to install because it looked useful, harmless until it turned, replacing something already there." },
+    { text: "The anti-malware console has been silently off for six weeks. Nobody turned it off — and someone has had administrator access the whole time.", answer: "Rootkit", contrast: "Dead anti-malware plus constant admin access is the signature of exactly one tool — the one that switches off whatever would find it." },
+    { text: "Nothing looks wrong on screen. But for months, every password typed on this machine has been reported to a stranger.", answer: "Spyware", contrast: "Nothing here damages, locks, or announces — it just watches and reports. The quiet collector." },
+    { text: "At 9:04 a.m., every file on the machine turns unreadable, and a note demands half a Bitcoin within 72 hours.", answer: "Ransomware", contrast: "Locked files plus a demand for untraceable payment — this is the one tool in the bag that announces itself." }
+  ];
+  var behaviorBody = document.getElementById("behaviorBody");
+  var behaviorNum = document.getElementById("behaviorNum");
+  var toolOpts = document.getElementById("toolOpts");
+  var analystFeedback = document.getElementById("analystFeedback");
+  var stepper = document.getElementById("analystStepper");
+  var scoreEl = document.getElementById("analystScore");
+  var round = 0, firstTry = 0, missedThisRound = false;
+
+  ROUNDS.forEach(function(){ var d = document.createElement("span"); d.className = "stepper__dot"; stepper.appendChild(d); });
+  TOOLS.forEach(function(t){
+    var b = document.createElement("button");
+    b.className = "chip"; b.type = "button"; b.textContent = t.name;
+    b.setAttribute("data-tool", t.name);
+    toolOpts.appendChild(b);
+  });
+
+  function loadRound(){
+    var r = ROUNDS[round];
+    behaviorNum.textContent = "Incident " + (round + 1) + " of " + ROUNDS.length;
+    behaviorBody.textContent = r.text;
+    missedThisRound = false;
+    Array.prototype.forEach.call(toolOpts.children, function(c){ c.removeAttribute("data-state"); c.disabled = false; });
+    Array.prototype.forEach.call(stepper.children, function(d, i){
+      d.classList.toggle("is-done", i < round);
+      d.classList.toggle("is-active", i === round);
+    });
+    analystFeedback.classList.remove("is-shown");
+  }
+  toolOpts.addEventListener("click", function(e){
+    var chip = e.target.closest(".chip");
+    if (!chip || chip.disabled || round >= ROUNDS.length) return;
+    var r = ROUNDS[round];
+    var pick = chip.getAttribute("data-tool");
+    if (pick === r.answer) {
+      chip.setAttribute("data-state", "right");
+      if (!missedThisRound) firstTry++;
+      analystFeedback.setAttribute("data-tone", "success");
+      analystFeedback.innerHTML = "<span><strong>" + r.answer + ".</strong> " + r.contrast + "</span>";
+      analystFeedback.classList.add("is-shown");
+      IS311.announce("Correct: " + r.answer + ".");
+      Array.prototype.forEach.call(toolOpts.children, function(c){ c.disabled = true; });
+      round++;
+      scoreEl.textContent = firstTry + " of " + round + " named on the first try";
+      if (round < ROUNDS.length) {
+        window.setTimeout(loadRound, IS311.reduceMotion ? 400 : 1600);
+      } else {
+        Array.prototype.forEach.call(stepper.children, function(d){ d.classList.add("is-done"); d.classList.remove("is-active"); });
+        behaviorNum.textContent = "Desk clear";
+        behaviorBody.textContent = "All five incidents named. The name is the strategy: identify the tool and you've identified the fight.";
+        var badge = document.getElementById("moveBadge");
+        badge.textContent = "The bag · catalogued";
+        badge.setAttribute("data-tone", "success");
+        IS311.pulseOnce(badge);
+        document.getElementById("noteAnalyst").classList.add("is-shown");
+        IS311.announce("Desk clear — all five incidents identified.");
+      }
+    } else {
+      chip.setAttribute("data-state", "wrong");
+      chip.disabled = true;
+      missedThisRound = true;
+      var tool = TOOLS.filter(function(t){ return t.name === pick; })[0];
+      analystFeedback.setAttribute("data-tone", "danger");
+      analystFeedback.innerHTML = "<span>Not this one — " + tool.trait + ". " + r.contrast + " Try again.</span>";
+      analystFeedback.classList.add("is-shown");
+      IS311.announce("Not " + pick + ". " + r.contrast);
+    }
+  });
+  loadRound();
+
+  /* ---------------- Recall: the video in one breath ---------------- */
+  IS311.recall(document.getElementById("recallList"));
+})();
+</script>
+<!-- IS311_TUTOR_START -->
+<style>
+  .ist311-fab{position:fixed;right:24px;bottom:24px;z-index:2147482000;display:inline-flex;align-items:center;gap:10px;
+    padding:12px 18px 12px 15px;border:0;cursor:pointer;border-radius:var(--radius-full,999px);
+    font-family:var(--font-display,system-ui);font-weight:700;font-size:15px;color:hsl(var(--ink,240 6% 10%));
+    background:linear-gradient(135deg,hsl(var(--gold,48 100% 51%)),hsl(var(--gold-deep,44 100% 44%)));
+    box-shadow:var(--shadow-lg,0 16px 40px -12px rgba(20,20,24,.22));
+    transition:transform var(--dur-fast,200ms) var(--ease-out,ease),box-shadow var(--dur-fast,200ms) var(--ease-out,ease)}
+  .ist311-fab:hover{transform:translateY(-2px);box-shadow:var(--shadow-lg),var(--shadow-gold,0 8px 24px -8px rgba(196,158,0,.45))}
+  .ist311-fab:focus-visible{outline:3px solid var(--ring,rgba(196,158,0,.55));outline-offset:3px}
+  .ist311-fab svg{width:22px;height:22px;display:block}
+  .ist311-fab .ist311-dot{width:9px;height:9px;border-radius:50%;background:hsl(var(--ink,240 6% 10%));animation:ist311pulse 2.6s infinite}
+  @keyframes ist311pulse{0%{box-shadow:0 0 0 0 hsl(var(--ink,240 6% 10%) / .45)}70%{box-shadow:0 0 0 10px transparent}100%{box-shadow:0 0 0 0 transparent}}
+  .ist311-scrim{position:fixed;inset:0;z-index:2147482050;background:hsl(var(--ink,240 6% 10%) / .34);
+    -webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity var(--dur-base,320ms)}
+  .ist311-panel{position:fixed;right:0;top:0;height:100dvh;height:100vh;width:min(440px,100vw);z-index:2147482100;
+    display:flex;flex-direction:column;transform:translateX(104%);transition:transform var(--dur-slow,520ms) var(--ease-out,ease);
+    background:hsl(var(--bone,42 45% 97%) / .88);-webkit-backdrop-filter:blur(22px) saturate(1.4);backdrop-filter:blur(22px) saturate(1.4);
+    border-left:1px solid var(--border,rgba(20,20,24,.12));box-shadow:-24px 0 60px hsl(var(--ink,240 6% 10%) / .28)}
+  .ist311-panel[hidden],.ist311-scrim[hidden]{display:none}
+  .ist311-open .ist311-panel{transform:translateX(0)}
+  .ist311-open .ist311-scrim{opacity:1;pointer-events:auto}
+  .ist311-head{display:flex;align-items:center;gap:12px;padding:15px 15px 13px;border-bottom:1px solid var(--border,rgba(20,20,24,.12));
+    font-family:var(--font-display,system-ui)}
+  .ist311-ring{width:34px;height:34px;flex:0 0 auto;border-radius:50%;border:3px solid hsl(var(--gold,48 100% 51%));display:grid;place-items:center;
+    font-weight:800;font-size:11px;color:hsl(var(--ink,240 6% 10%));background:var(--surface-2,rgba(255,255,255,.86))}
+  .ist311-title{font-weight:800;font-size:15px;color:hsl(var(--ink,240 6% 10%));line-height:1.15}
+  .ist311-sub{font-size:11.5px;color:var(--muted-foreground,#5A5A62);font-family:var(--font-mono,monospace);letter-spacing:.01em;margin-top:1px}
+  .ist311-x{margin-left:auto;width:34px;height:34px;border:0;border-radius:var(--radius-sm,8px);cursor:pointer;background:hsl(var(--ink,240 6% 10%) / .06);
+    color:hsl(var(--ink,240 6% 10%));font-size:21px;line-height:1;display:grid;place-items:center;transition:background var(--dur-instant,120ms)}
+  .ist311-x:hover{background:hsl(var(--ink,240 6% 10%) / .13)}
+  .ist311-x:focus-visible{outline:3px solid var(--ring,rgba(196,158,0,.55));outline-offset:2px}
+  .ist311-body{flex:1;min-height:0;position:relative;background:#fff}
+  .ist311-body iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+  .ist311-load{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;
+    color:var(--muted-foreground,#5A5A62);font-family:var(--font-mono,monospace);font-size:13px}
+  @media (prefers-reduced-motion:reduce){.ist311-fab,.ist311-panel,.ist311-scrim{transition:none}.ist311-fab .ist311-dot{animation:none}}
+</style>
+<button class="ist311-fab" type="button" id="ist311-fab" aria-haspopup="dialog" aria-expanded="false" aria-controls="ist311-panel">
+  <span class="ist311-dot" aria-hidden="true"></span>
+  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4.2 5.6A2.4 2.4 0 0 1 6.6 3.2h10.8A2.4 2.4 0 0 1 19.8 5.6v6.6a2.4 2.4 0 0 1-2.4 2.4H10l-4.1 3.3a.55.55 0 0 1-.9-.43V14.6a2.4 2.4 0 0 1-.6-1.6z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="9" cy="9" r="1" fill="currentColor"/><circle cx="12.4" cy="9" r="1" fill="currentColor"/><circle cx="15.8" cy="9" r="1" fill="currentColor"/></svg>
+  Ask the AI Tutor
+</button>
+<div class="ist311-scrim" id="ist311-scrim" hidden></div>
+<aside class="ist311-panel" id="ist311-panel" role="dialog" aria-modal="true" aria-label="IS 311 AI Tutor" hidden>
+  <div class="ist311-head">
+    <span class="ist311-ring" aria-hidden="true">311</span>
+    <div>
+      <div class="ist311-title">IS 311 AI Tutor</div>
+      <div class="ist311-sub">Module 11 &middot; ask about this lesson</div>
+    </div>
+    <button class="ist311-x" type="button" id="ist311-close" aria-label="Close AI Tutor">&times;</button>
+  </div>
+  <div class="ist311-body">
+    <div class="ist311-load" id="ist311-load">Loading the tutor&hellip;</div>
+    <iframe id="ist311-frame" title="IS 311 AI Tutor" data-src="https://www.playlab.ai/embedded/cmt33u8fa1jz7m50x1e9ayc7e" allow="clipboard-write" loading="lazy"></iframe>
+  </div>
+</aside>
+<script>
+(function(){
+  // b-roll capture guard: the capture fitter loads pages with ?cap=N and only
+  // hides sections inside <main>; a fixed pill would land in every frame.
+  if (new URLSearchParams(location.search).has('cap')) {
+    ['ist311-fab','ist311-panel','ist311-scrim'].forEach(function(id){
+      var n=document.getElementById(id); if(n&&n.parentNode){n.parentNode.removeChild(n);}
+    });
+    return;
+  }
+  var root=document.documentElement,
+      fab=document.getElementById('ist311-fab'),
+      panel=document.getElementById('ist311-panel'),
+      scrim=document.getElementById('ist311-scrim'),
+      closeBtn=document.getElementById('ist311-close'),
+      frame=document.getElementById('ist311-frame'),
+      load=document.getElementById('ist311-load'),
+      lastFocus=null, loaded=false;
+  function openPanel(){
+    if(!loaded){ loaded=true; frame.src=frame.getAttribute('data-src');
+      frame.addEventListener('load',function(){ load.style.display='none'; }); }
+    lastFocus=document.activeElement;
+    panel.hidden=false; scrim.hidden=false;
+    requestAnimationFrame(function(){ root.classList.add('ist311-open'); });
+    fab.setAttribute('aria-expanded','true');
+    closeBtn.focus();
+    document.addEventListener('keydown',onKey);
+  }
+  function closePanel(){
+    root.classList.remove('ist311-open');
+    fab.setAttribute('aria-expanded','false');
+    document.removeEventListener('keydown',onKey);
+    setTimeout(function(){ panel.hidden=true; scrim.hidden=true; },400);
+    if(lastFocus&&lastFocus.focus){lastFocus.focus();}else{fab.focus();}
+  }
+  function onKey(e){ if(e.key==='Escape'||e.key==='Esc'){ closePanel(); } }
+  fab.addEventListener('click',openPanel);
+  closeBtn.addEventListener('click',closePanel);
+  scrim.addEventListener('click',closePanel);
+})();
+</script>
+<!-- IS311_TUTOR_END -->
+</body>
+</html>

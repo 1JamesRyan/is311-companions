@@ -1,0 +1,1060 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>IS 311 · Module 09 · Video 2 — Trust the Count: Querying Data with SQL</title>
+<meta name="description" content="Interactive companion to UW Oshkosh IS 311 Module 9, Video 2: build and run real SELECT queries against the sturgeon registry, fall into the AND/OR and missing-join traps, and sort operational from analytical data." />
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="_system/theme.css" />
+<link rel="stylesheet" href="_system/components.css" />
+
+<style>
+/* Page-specific styling only. Namespace: m8v2 / ice-ledger flavor. */
+:root {
+  --ice: 202 55% 38%;
+  --ice-deep: 205 60% 28%;
+}
+.hero { padding: clamp(96px, 14vh, 150px) 0 clamp(50px, 7vh, 80px); }
+.hero h1 { font-size: var(--fs-4xl); line-height: .98; max-width: 16ch; margin: .6rem 0 1rem; }
+.hero p.lede { font-size: var(--fs-lg); color: var(--muted-foreground); max-width: 50ch; margin-bottom: var(--sp-6); }
+.count-card { display: inline-flex; align-items: center; gap: var(--sp-8); padding: var(--sp-5) var(--sp-6); }
+.count-card .metric__value { font-size: var(--fs-3xl); }
+.mis-quote { border-left: 3px solid hsl(var(--ice-deep)); padding: var(--sp-5) var(--sp-6); background: var(--surface-1); border-radius: 0 var(--radius-lg) var(--radius-lg) 0; max-width: 62ch; margin-top: var(--sp-6); }
+.mis-quote p { font-size: var(--fs-xl); font-weight: 500; line-height: 1.5; }
+.mis-quote em { font-style: normal; color: hsl(var(--ice-deep)); font-weight: 700; }
+
+.station-note { border-left: 3px solid hsl(var(--ice-deep)); background: hsl(var(--ice) / .07); padding: var(--sp-3) var(--sp-4); border-radius: 0 var(--radius) var(--radius) 0; font-size: var(--fs-sm); color: var(--muted-foreground); opacity: 0; max-height: 0; overflow: hidden; margin-top: 0; transition: opacity var(--dur-base), max-height var(--dur-base) var(--ease-out), margin-top var(--dur-base); }
+.station-note.is-shown { opacity: 1; max-height: 220px; margin-top: var(--sp-5); }
+.station-note .tag { display: block; font-family: var(--font-mono); font-size: .62rem; letter-spacing: .14em; text-transform: uppercase; color: hsl(var(--ice-deep)); margin-bottom: 4px; }
+
+/* review strip */
+.rv-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--sp-3); }
+@media (max-width: 900px) { .rv-grid { grid-template-columns: repeat(2, 1fr); } }
+.rv-card { padding: var(--sp-4); }
+.rv-card h3 { font-size: var(--fs-base); margin-bottom: 2px; }
+.rv-card .mono { font-size: var(--fs-2xs); color: hsl(var(--ice-deep)); letter-spacing: .08em; text-transform: uppercase; }
+.rv-card p { font-size: var(--fs-xs); color: var(--muted-foreground); margin-top: 4px; }
+.tg-check { margin-top: clamp(24px, 3vw, 36px); }
+.tg-check .q { font-size: var(--fs-lg); font-weight: 600; margin-bottom: var(--sp-3); }
+.tg-check .q code { font-family: var(--font-mono); font-size: .9em; background: hsl(var(--ink) / .05); padding: 2px 7px; border-radius: 6px; }
+
+/* ---- sandbox ---- */
+.sx-layout { display: grid; grid-template-columns: 1.15fr .85fr; gap: clamp(18px, 2.6vw, 34px); align-items: start; }
+@media (max-width: 960px) { .sx-layout { grid-template-columns: 1fr; } }
+.sx-row { display: flex; align-items: flex-start; gap: var(--sp-3); padding: var(--sp-2) 0; flex-wrap: wrap; }
+.sx-kw { font-family: var(--font-mono); font-weight: 600; font-size: var(--fs-sm); color: var(--info-fg); width: 74px; flex: none; padding-top: 7px; }
+.sx-chips { display: flex; flex-wrap: wrap; gap: 6px; flex: 1; }
+.sx-chip { font-family: var(--font-mono); font-size: var(--fs-2xs); padding: 6px 11px; border-radius: var(--radius-full); border: 1px solid var(--border); background: var(--surface-1-solid); cursor: pointer; color: var(--foreground); }
+.sx-chip[aria-pressed="true"] { background: hsl(var(--ice) / .14); border-color: hsl(var(--ice-deep)); font-weight: 600; }
+.sx-chip.star { font-weight: 700; }
+.cond { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.cond select, .cond input { font-family: var(--font-mono); font-size: var(--fs-2xs); padding: 6px 8px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface-1-solid); color: var(--foreground); }
+.cond input { width: 110px; }
+.cond .rm { border: none; background: none; cursor: pointer; color: var(--danger-fg); font-weight: 700; font-size: var(--fs-sm); padding: 4px; }
+.logic-toggle { font-family: var(--font-mono); font-size: var(--fs-2xs); }
+.sx-preview { font-family: var(--font-mono); font-size: var(--fs-xs); line-height: 1.7; background: hsl(var(--ink) / .04); border: 1px solid var(--border-soft); border-radius: var(--radius); padding: var(--sp-3) var(--sp-4); margin: var(--sp-3) 0; white-space: pre-wrap; word-break: break-word; }
+.sqlkw { color: var(--info-fg); font-weight: 600; }
+.sqlstr { color: var(--danger-fg); }
+.sx-run { display: flex; align-items: center; gap: var(--sp-3); flex-wrap: wrap; }
+.sx-meta { font-family: var(--font-mono); font-size: var(--fs-2xs); color: var(--muted-foreground); }
+.sx-result { min-height: 200px; }
+.sx-result__head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: var(--sp-2); }
+.sx-count { font-family: var(--font-mono); font-weight: 600; color: hsl(var(--ice-deep)); }
+.ledger { width: 100%; border-collapse: collapse; font-family: var(--font-mono); font-size: .7rem; }
+.ledger caption { caption-side: top; text-align: left; font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .14em; text-transform: uppercase; color: hsl(var(--ice-deep)); padding-bottom: var(--sp-2); font-weight: 600; }
+.ledger th { text-align: left; font-weight: 600; border-bottom: 2px solid hsl(var(--ice) / .35); padding: 5px 8px; white-space: nowrap; }
+.ledger td { border-bottom: 1px dashed var(--border); padding: 5px 8px; white-space: nowrap; }
+.tbl-scroll { overflow: auto; max-height: 300px; }
+.sx-error { color: var(--danger-fg); font-size: var(--fs-sm); }
+.trap-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-3); margin-top: var(--sp-5); }
+@media (max-width: 860px) { .trap-cards { grid-template-columns: 1fr; } }
+.trap-cards .callout { font-size: var(--fs-xs); }
+
+/* challenges */
+.chal { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-1-solid); padding: var(--sp-4); margin-top: var(--sp-3); }
+.chal .ask { font-weight: 600; font-size: var(--fs-base); }
+.chal .predict-row { display: flex; gap: var(--sp-2); align-items: center; flex-wrap: wrap; margin: var(--sp-3) 0; }
+.chal .predict-label { font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .1em; text-transform: uppercase; color: var(--muted-foreground); }
+
+/* ---- join crime scene ---- */
+.jn-grid { display: grid; grid-template-columns: 1.05fr .95fr; gap: clamp(20px, 3vw, 40px); align-items: start; }
+@media (max-width: 900px) { .jn-grid { grid-template-columns: 1fr; } }
+.jn-sql { font-family: var(--font-mono); font-size: var(--fs-xs); line-height: 1.8; background: hsl(var(--ink) / .04); border: 1px solid var(--border-soft); border-radius: var(--radius); padding: var(--sp-4); white-space: pre; overflow-x: auto; margin: var(--sp-4) 0; }
+.jn-clause { transition: opacity var(--dur-base); }
+.jn-clause.is-off { opacity: .22; text-decoration: line-through; }
+.jn-verdict { display: flex; align-items: baseline; gap: var(--sp-4); margin-top: var(--sp-4); }
+.jn-verdict .metric__value { font-size: var(--fs-3xl); }
+.venn-cap { font-size: var(--fs-sm); color: var(--muted-foreground); text-align: center; margin-top: var(--sp-2); }
+.option { text-align: left; padding: var(--sp-3) var(--sp-4); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-1-solid); cursor: pointer; font: inherit; }
+.option:hover { border-color: hsl(var(--ice) / .55); }
+.option[aria-pressed="true"] { border-color: hsl(var(--ice-deep)); background: hsl(var(--ice) / .08); }
+.option strong { display: block; font-size: var(--fs-sm); }
+.option span { font-size: var(--fs-xs); color: var(--muted-foreground); }
+
+/* ---- opsan sorter ---- */
+.os-pool { display: flex; flex-wrap: wrap; gap: var(--sp-2); min-height: 52px; padding: var(--sp-3); border: 1px dashed var(--border); border-radius: var(--radius); margin-bottom: var(--sp-5); }
+.os-pool.is-empty::after { content: "All sorted."; font-family: var(--font-mono); font-size: var(--fs-2xs); color: var(--subtle-foreground); letter-spacing: .1em; text-transform: uppercase; align-self: center; }
+.os-bins { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-4); }
+@media (max-width: 780px) { .os-bins { grid-template-columns: 1fr; } }
+.os-bin { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-1-solid); overflow: hidden; }
+.os-bin.is-drop-hover, .os-bin.is-armed-target { outline: 2px solid hsl(var(--ice-deep)); outline-offset: 2px; }
+.os-bin__head { width: 100%; font: inherit; font-weight: 800; text-align: left; padding: 10px 14px; background: hsl(var(--ice) / .12); border: none; border-bottom: 1px solid var(--border); cursor: pointer; color: var(--foreground); }
+.os-bin__head .hint { display: block; font-family: var(--font-mono); font-size: .6rem; letter-spacing: .1em; text-transform: uppercase; color: var(--muted-foreground); font-weight: 500; }
+.os-slots { display: flex; flex-direction: column; gap: 5px; padding: var(--sp-3); min-height: 110px; }
+.os-placed { font-family: var(--font-mono); font-size: var(--fs-2xs); padding: 6px 10px; border-radius: var(--radius-sm); background: hsl(var(--ink) / .04); border: 1px solid var(--border-soft); }
+.os-payoff { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-3); margin-top: var(--sp-5); }
+@media (max-width: 860px) { .os-payoff { grid-template-columns: 1fr; } }
+.os-payoff .callout { font-size: var(--fs-xs); }
+
+/* ---- power bi ---- */
+.pb-grid { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(20px, 3vw, 40px); align-items: end; }
+@media (max-width: 780px) { .pb-grid { grid-template-columns: 1fr; } }
+.pb-chart { display: flex; align-items: flex-end; gap: var(--sp-4); height: 170px; padding: var(--sp-3) var(--sp-2) 0; }
+.pb-bar { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 6px; background: none; border: none; cursor: pointer; font: inherit; color: var(--foreground); height: 100%; padding: 0; }
+.pb-bar .bar-fill { width: 100%; max-width: 64px; border-radius: 6px 6px 0 0; background: hsl(var(--ice) / .45); transition: height var(--dur-slow) var(--ease-out), background var(--dur-fast); }
+.pb-bar[aria-pressed="true"] .bar-fill { background: var(--primary-deep); }
+.pb-bar .bar-label { font-family: var(--font-mono); font-size: var(--fs-2xs); color: var(--muted-foreground); }
+.pb-bar:focus-visible .bar-fill { outline: 2px solid var(--ring); outline-offset: 2px; }
+.pb-title { font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .12em; text-transform: uppercase; color: var(--muted-foreground); }
+
+.closer { text-align: center; padding: clamp(50px, 8vh, 90px) 0 clamp(80px, 10vh, 120px); }
+.closer h2 { font-size: var(--fs-3xl); max-width: 22ch; margin: 0 auto var(--sp-3); }
+.closer p { color: var(--muted-foreground); max-width: 52ch; margin: 0 auto; }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="site-header__inner">
+    <a class="brand" href="#top"><span class="brand-ring" aria-hidden="true"></span>IS 311 <span class="brand-label">&middot; UW Oshkosh</span></a>
+    <div class="cluster">
+      <span class="badge">Module 9 &middot; Video 2 of 3</span>
+      <span class="badge" data-tone="primary" id="countBadge">Count 372 / cap 400 &middot; unverified</span>
+    </div>
+  </div>
+  <div class="header-progress" id="progress"></div>
+</header>
+
+<main id="top">
+
+<section class="hero">
+  <div class="wrap">
+    <span class="kicker">Module 9 &middot; Video 2 &middot; S Q L</span>
+    <h1>The season stays open on one number. Can you trust it?</h1>
+    <p class="lede">Say the sturgeon cap this season is 400 and this afternoon's count posts 372. On the strength of that number, thousands of people go back on the ice at dawn. Every figure here is hypothetical — the stakes are not.</p>
+    <div class="count-card stage" data-reveal>
+      <div class="metric"><span class="metric__label">Running count</span><span class="metric__value" data-tone="primary">372</span></div>
+      <div class="metric"><span class="metric__label">Harvest cap</span><span class="metric__value">400</span></div>
+      <div class="metric"><span class="metric__label">Season status</span><span class="metric__value" style="font-size:var(--fs-lg)">OPEN</span></div>
+    </div>
+    <div class="mis-quote card" data-reveal>
+      <p>People say the database answers questions. It doesn't. It answers <em>queries</em> — and a query with perfect syntax and one missing piece hands you a confident, completely <em>wrong</em> answer.</p>
+    </div>
+  </div>
+</section>
+
+<section id="review">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Sixty seconds of review &middot; then one new rule</span>
+      <h2>The vocabulary, plus the rule that makes joins possible</h2>
+      <p>Everything from Video 1, compressed — then data types, the one new idea you need before you can query.</p>
+    </div>
+    <div class="rv-grid" data-reveal>
+      <div class="rv-card card"><span class="mono">structure</span><h3>Table &middot; Field &middot; Row</h3><p>One thing per table (Sturgeon, Spearer). Fields describe it; each row is one instance.</p></div>
+      <div class="rv-card card"><span class="mono">connections</span><h3>Three relationships</h3><p>One-to-one, one-to-many, many-to-many — and a junction table when many-to-many isn't allowed.</p></div>
+      <div class="rv-card card"><span class="mono">keys</span><h3>PK &amp; FK</h3><p>Primary key guarantees uniqueness. A foreign key is another table's PK, borrowed to build the link.</p></div>
+      <div class="rv-card card"><span class="mono">new: types</span><h3>INT &middot; varchar &middot; binary</h3><p>Numbers, variable characters (text), and binary for pictures and sounds. Every field has exactly one.</p></div>
+    </div>
+    <div class="stage stage--pad tg-check" data-reveal>
+      <p class="q">Trap 1 &mdash; the digit <code>6</code> is stored in a <strong>text</strong> field. You ask the system for <code>6 &times; 7</code>. What happens?</p>
+      <div class="cluster" id="tgQ1" role="group" aria-label="Type trap one">
+        <button class="btn" data-correct="false" data-why="It looks like a number, but the field says text — so the system reads it as the character you'd type into a document. You can't do math on a character.">42, obviously</button>
+        <button class="btn" data-correct="true">An error, or nonsense</button>
+      </div>
+      <div class="feedback" id="tgF1" role="status"></div>
+      <p class="q" style="margin-top:var(--sp-6)">Trap 2 &mdash; you join two tables on their tag fields: <code>TagID</code> is an <strong>INT</strong> in one and <strong>varchar</strong> in the other. Does the join work?</p>
+      <div class="cluster" id="tgQ2" role="group" aria-label="Type trap two">
+        <button class="btn" data-correct="false" data-why="The values may look identical on screen, but joins compare typed values, and INT 5071 is not the text '5071'. Fields that create relationships must have matching data types.">Sure — the values match</button>
+        <button class="btn" data-correct="true">No — the types must match</button>
+      </div>
+      <div class="feedback" id="tgF2" role="status"></div>
+    </div>
+    <div class="station-note is-shown"><span class="tag">&#8618; the running count</span>On Winnebago that rule has teeth: store the tag as a number in one table and text in another and there is no join — and no join means no count.</div>
+  </div>
+</section>
+
+<section id="sandbox">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">The signature move &middot; SELECT, FROM, WHERE</span>
+      <h2>Build a query. Predict. Run.</h2>
+      <p>A real, tiny copy of the registry — a Spearer table and a Sturgeon table, all hypothetical data. Assemble a SELECT statement, commit to a prediction, then run it against live rows. Reserved words go blue; 'ticked' constants go red, exactly like the tool from the video.</p>
+    </div>
+
+    <div class="sx-layout">
+      <div class="stage stage--pad stage--live" data-reveal>
+        <div class="sx-row">
+          <span class="sx-kw">SELECT</span>
+          <div class="sx-chips" id="sxCols" role="group" aria-label="Columns to select">
+            <button type="button" class="sx-chip star" data-col="*" aria-pressed="true">*</button>
+          </div>
+        </div>
+        <div class="sx-row">
+          <span class="sx-kw">FROM</span>
+          <div class="sx-chips" id="sxTables" role="group" aria-label="Tables to query">
+            <button type="button" class="sx-chip" data-table="Sturgeon" aria-pressed="true">Sturgeon</button>
+            <button type="button" class="sx-chip" data-table="Spearer" aria-pressed="false">Spearer</button>
+          </div>
+        </div>
+        <div class="sx-row">
+          <span class="sx-kw">WHERE</span>
+          <div style="flex:1">
+            <div id="sxConds" class="stack" aria-label="Filter conditions"></div>
+            <div class="cluster" style="margin-top:var(--sp-2)">
+              <button type="button" class="btn" data-size="sm" data-variant="outline" id="sxAddCond">+ add condition</button>
+              <button type="button" class="btn" data-size="sm" data-variant="ghost" id="sxClear">clear WHERE</button>
+              <label class="logic-toggle cluster" style="gap:6px">combine with
+                <select id="sxLogic" aria-label="Combine conditions with AND or OR"><option>AND</option><option>OR</option></select>
+              </label>
+            </div>
+          </div>
+        </div>
+        <div class="sx-preview" id="sxPreview" aria-live="polite" aria-label="Live SQL statement"></div>
+        <div class="sx-run">
+          <button class="btn" data-variant="primary" id="sxRun" type="button">Run query &#9654;</button>
+          <button class="btn" data-variant="ghost" id="sxReset" type="button">Reset</button>
+          <span class="sx-meta">Rows: Sturgeon <strong>24</strong> &middot; Spearer <strong>8</strong></span>
+        </div>
+        <div class="feedback" id="sxNote" role="status"></div>
+      </div>
+
+      <div class="card card--pad card--solid sx-result" data-reveal>
+        <div class="sx-result__head">
+          <span class="kicker">Result</span>
+          <span class="sx-count" id="sxCount" aria-live="polite">&mdash; rows</span>
+        </div>
+        <div class="tbl-scroll" id="sxResult"><p class="text-subtle" style="font-size:var(--fs-sm)">Assemble a query and press Run.</p></div>
+        <div style="margin-top:var(--sp-5)">
+          <div class="tablist" role="tablist" aria-label="Browse the tables">
+            <button class="tab" role="tab" id="tabSt" aria-controls="panelSt" aria-selected="true">Sturgeon</button>
+            <button class="tab" role="tab" id="tabSp" aria-controls="panelSp" aria-selected="false">Spearer</button>
+          </div>
+          <div class="tabpanel tbl-scroll" id="panelSt" role="tabpanel" aria-labelledby="tabSt" style="margin-top:var(--sp-3)"></div>
+          <div class="tabpanel tbl-scroll" id="panelSp" role="tabpanel" aria-labelledby="tabSp" style="margin-top:var(--sp-3)" hidden></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="trap-cards" data-reveal>
+      <div class="callout"><p><strong>Ticks.</strong> Text constants ride in single quotes — <span class="mono sqlstr">'Vang'</span> — and turn red. Column and table names never get ticks: they're variables, not values.</p></div>
+      <div class="callout"><p><strong>Wildcards.</strong> <span class="mono">*</span> after SELECT means every column. Inside LIKE, <span class="mono sqlstr">'%'</span> matches any run of characters and <span class="mono sqlstr">'_'</span> exactly one.</p></div>
+      <div class="callout"><p><strong>Operators.</strong> = &lt; &gt; and <span class="mono">!=</span> for not (some systems write <span class="mono">&lt;&gt;</span>). AND needs both conditions true at once; OR needs either.</p></div>
+    </div>
+
+    <div class="stage stage--pad" style="margin-top:clamp(24px,3vw,40px)" data-reveal>
+      <span class="kicker">Three challenges &middot; predict before you run</span>
+      <div id="chalWrap"></div>
+    </div>
+    <div class="station-note" id="noteSandbox"><span class="tag">&#8618; the running count</span>Every one of those answers came back exact — no typo dodging, no "can't be sure." That's what Video 1's three-table rebuild bought you. But one trap is still waiting.</div>
+  </div>
+</section>
+
+<section id="join">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">The crime scene &middot; when one table isn't enough</span>
+      <h2>29 or 196 — which answer do you trust?</h2>
+      <p>The classic case from the video: what order numbers did Nancy take? Her name lives in Employees; the orders live in Orders. Two runs of the query returned two very different counts. Commit before you see why.</p>
+    </div>
+    <div class="stage stage--pad" data-reveal>
+      <div class="cluster" id="jnPredict" role="group" aria-label="Pick the count you trust">
+        <button class="option" data-correct="true" aria-pressed="false"><strong>29 rows</strong><span>A believable workload for one employee.</span></button>
+        <button class="option" data-correct="false" aria-pressed="false" data-why="That's the trap — 196 ran without an error, so it feels legitimate. But 196 is every order ever taken, by anybody. The query was missing its join condition, and the database answered a question nobody meant to ask."><strong>196 rows</strong><span>The query ran clean — no errors.</span></button>
+      </div>
+      <div class="feedback" id="jnPredictF" role="status"></div>
+      <div class="jn-grid" style="margin-top:var(--sp-5)">
+        <div>
+          <div class="jn-sql" id="jnSql"><span class="sqlkw">SELECT</span> Orders.OrderID
+<span class="sqlkw">FROM</span> Orders, Employees
+<span class="sqlkw">WHERE</span> Employees.FirstName = <span class="sqlstr">'Nancy'</span><span class="jn-clause" id="jnClause">
+  <span class="sqlkw">AND</span> Employees.EmployeeID = Orders.EmployeeID</span></div>
+          <button class="switch" id="jnSwitch" aria-checked="true" aria-label="Join clause on or off"></button>
+          <span class="mono" id="jnSwitchLabel" style="font-size:var(--fs-xs); margin-left:8px">Join clause: ON</span>
+          <div class="jn-verdict">
+            <div class="metric"><span class="metric__label">Rows returned</span><span class="metric__value" data-tone="primary" id="jnCount">29</span></div>
+            <p class="text-muted" id="jnMsg" style="max-width:34ch; font-size:var(--fs-sm)">Only orders whose EmployeeID matches Nancy's — the green overlap.</p>
+          </div>
+        </div>
+        <figure>
+          <svg viewBox="0 0 460 320" role="img" aria-label="Venn diagram: Orders circle and Employees circle. With the join clause the answer is the small green overlap; without it, the answer is both entire circles.">
+            <circle cx="180" cy="160" r="115" fill="hsl(202 55% 38% / .25)" stroke="hsl(202 55% 38%)" stroke-width="2"></circle>
+            <circle cx="280" cy="160" r="115" fill="hsl(48 100% 51% / .3)" stroke="hsl(44 100% 44%)" stroke-width="2"></circle>
+            <clipPath id="clipL"><circle cx="180" cy="160" r="115"></circle></clipPath>
+            <g clip-path="url(#clipL)"><circle cx="280" cy="160" r="115" fill="hsl(135 26% 43% / .85)" id="jnOverlap"></circle></g>
+            <text x="115" y="105" style="font-family:var(--font-mono); font-size:14px; font-weight:600" fill="hsl(205 60% 28%)" text-anchor="middle">Orders</text>
+            <text x="115" y="122" style="font-family:var(--font-mono); font-size:10px" fill="hsl(205 60% 28%)" text-anchor="middle">196 total</text>
+            <text x="352" y="105" style="font-family:var(--font-mono); font-size:14px; font-weight:600" fill="hsl(44 100% 30%)" text-anchor="middle">Employees</text>
+            <text x="352" y="122" style="font-family:var(--font-mono); font-size:10px" fill="hsl(44 100% 30%)" text-anchor="middle">9 total</text>
+            <text x="230" y="158" style="font-family:var(--font-mono); font-size:15px; font-weight:700" fill="#fff" text-anchor="middle" id="jnVennN">29</text>
+            <text x="230" y="175" style="font-family:var(--font-mono); font-size:9px" fill="#fff" text-anchor="middle">Nancy's</text>
+          </svg>
+          <figcaption class="venn-cap" id="jnCap">With the matching-key condition, the answer is the green overlap.</figcaption>
+        </figure>
+      </div>
+    </div>
+    <div class="station-note" id="noteJoin"><span class="tag">&#8618; the running count</span>The harvest count is a join too — fish tied to licenses on a matching key. Written right, 372 means 372. Written without the join, the count is garbage: the season closes on the wrong day, in one direction or the other. When you trust the count, you're trusting somebody's WHERE clause.</div>
+  </div>
+</section>
+
+<section id="opsan">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Two jobs, two shapes of data</span>
+      <h2>Which fields survive the trip to the warehouse?</h2>
+      <p>Running today's business and studying the past need different data. Sort each card: does it belong to the live operational system, or to the analytical store built for history? Drag, or click a card then a bin.</p>
+    </div>
+    <div class="stage stage--pad stage--live" data-reveal>
+      <div class="os-pool" id="osPool" aria-label="Cards to sort"></div>
+      <div class="os-bins">
+        <div class="os-bin" data-bin="op" data-oszone>
+          <button class="os-bin__head" type="button" data-osplace="op">Operational<span class="hint">live &middot; stored once &middot; run today's work</span></button>
+          <div class="os-slots" data-osslots></div>
+        </div>
+        <div class="os-bin" data-bin="an" data-oszone>
+          <button class="os-bin__head" type="button" data-osplace="an">Analytical<span class="hint">historical &middot; duplicated freely &middot; study the past</span></button>
+          <div class="os-slots" data-osslots></div>
+        </div>
+      </div>
+      <div class="feedback" id="osFeedback" role="status"></div>
+      <div class="os-payoff" id="osPayoff" hidden>
+        <div class="callout"><p><strong>Duplication is safe back here.</strong> The sale from Monday, July 2 isn't moving to Tuesday — history doesn't change, so analytical stores copy values freely for speed.</p></div>
+        <div class="callout"><p><strong>Consolidate.</strong> Customer Order + Order Line collapse into one sales fact table, where an order number may repeat.</p></div>
+        <div class="callout"><p><strong>Build new tables.</strong> A dates table stores every version of a moment — weekday, month, quarter — so the system converts once, not millions of times.</p></div>
+      </div>
+    </div>
+    <div class="station-note" id="noteOpsan"><span class="tag">&#8618; the running count</span>The D N R lives this split: the registration system at the station is operational — live, current, stored once. The decades of harvest history analyzed in the off-season? Analytical. Next video happens on that side.</div>
+  </div>
+</section>
+
+<section id="powerbi">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Microsoft Power B I &middot; your homework tool</span>
+      <h2>Click one visual. Watch the other one react.</h2>
+      <p>Data lands harder in a visual medium — and Power B I visuals are dynamic, not static Excel charts. Click a category bar below and the weekday chart re-filters to just that category. Click it again to clear.</p>
+    </div>
+    <div class="stage stage--pad pb-grid" data-reveal>
+      <div>
+        <span class="pb-title">Sales by category &middot; click to cross-filter</span>
+        <div class="pb-chart" id="pbCats" role="group" aria-label="Sales by category, click a bar to filter the weekday chart"></div>
+      </div>
+      <div>
+        <span class="pb-title">Sales by weekday &middot; <span id="pbFilterLabel">all categories</span></span>
+        <div class="pb-chart" id="pbDays" aria-live="polite"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="recall">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Before you go &middot; the video in one breath</span>
+      <h2>Say each answer out loud. Then check.</h2>
+      <p>Four lines, in the video's own words. If one stalls, that's the section to replay.</p>
+    </div>
+    <ol class="recall" id="recallList" data-reveal>
+      <li>
+        <button type="button"><span class="recall__q">A database doesn't answer questions — it answers&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;<strong>queries</strong>: questions written in a formal language. The difference matters because a query with perfect syntax and one missing piece hands you a <strong>confident, completely wrong answer</strong> — 196 instead of 29, with nothing on the screen looking wrong.</div>
+      </li>
+      <li>
+        <button type="button"><span class="recall__q">The SELECT anatomy &mdash; and the AND/OR trap:&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;<strong>SELECT</strong> the columns, <strong>FROM</strong> the tables, <strong>WHERE</strong> the restriction; constants ride in ticks, variables don't. "Davolio and Johnson" written with <strong>AND returns the empty set</strong> — nobody has both last names at once. The plain-English <em>and</em> is really an <strong>OR</strong>. (LIKE with <strong>%</strong> matches any run of characters; <strong>_</strong> exactly one.)</div>
+      </li>
+      <li>
+        <button type="button"><span class="recall__q">A join is&hellip; and the whole ballgame is&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;referencing two tables and <strong>connecting them on their matching keys</strong> — the condition that says Nancy's EmployeeID in Employees means the same thing as the EmployeeID on each order. Drop it and you get <strong>every order ever taken, by anybody</strong>: no error, no warning, confidently wrong. When you trust the count, <strong>you're trusting somebody's WHERE clause</strong>.</div>
+      </li>
+      <li>
+        <button type="button"><span class="recall__q">Operational vs analytical data:&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;operational is <strong>live and current</strong> (today's supplier phone number); analytical is <strong>history, reshaped for speed</strong> — stored more than once, consolidated into fact tables, with helper tables like dates. Safe only because <strong>historical data doesn't change</strong>. The station's registration system vs the off-season warehouse.</div>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section class="closer">
+  <div class="wrap">
+    <h2>The count that closes the season is a SELECT with a good join.</h2>
+    <p>You built the query, dodged the AND/OR trap, and watched 29 become 196 when one condition went missing. This module's homework hands you Power B I and real data — and the next video asks the bigger question: decades of harvest history are sitting in a warehouse. What should next year's cap be?</p>
+  </div>
+</section>
+
+</main>
+
+<script src="_system/interactions.js"></script>
+<script>
+(function(){
+  "use strict";
+  IS311.reveal("[data-reveal]");
+
+  var progress = document.getElementById("progress");
+  document.addEventListener("scroll", function(){
+    var h = document.documentElement;
+    progress.style.width = (h.scrollTop / (h.scrollHeight - h.clientHeight) * 100) + "%";
+  }, { passive: true });
+
+  function wireGroup(groupEl, feedbackEl, correctHTML, onSolve){
+    var opts = groupEl.querySelectorAll("[data-correct]");
+    opts.forEach(function(opt){
+      opt.setAttribute("aria-pressed", "false");
+      opt.addEventListener("click", function(){
+        opts.forEach(function(o){ o.setAttribute("aria-pressed", o === opt ? "true" : "false"); });
+        var ok = opt.getAttribute("data-correct") === "true";
+        feedbackEl.setAttribute("data-tone", ok ? "success" : "danger");
+        feedbackEl.innerHTML = ok ? correctHTML : opt.getAttribute("data-why");
+        feedbackEl.classList.add("is-shown");
+        IS311.announce(ok ? "Correct." : "Not quite — read why, then try again.");
+        if (ok && onSolve) onSolve();
+      });
+    });
+  }
+
+  /* ------------- review type traps ------------- */
+  wireGroup(document.getElementById("tgQ1"), document.getElementById("tgF1"),
+    'Right. In a text field, 6 is a character, not a number — the type decides what you can do with a value, not how it looks.');
+  wireGroup(document.getElementById("tgQ2"), document.getElementById("tgF2"),
+    'Exactly. Relationships are built on fields, so join fields must share a data type: INT to INT connects, INT to varchar does not.');
+
+  /* ------------- the tiny database ------------- */
+  var SPEARER = {
+    name: "Spearer",
+    cols: ["SpearerID", "LastName", "FirstName", "Town"],
+    types: { SpearerID: "int", LastName: "text", FirstName: "text", Town: "text" },
+    rows: [
+      [1041, "Hendricks", "Ron", "Oshkosh"],
+      [1187, "Vang", "Tou", "Appleton"],
+      [1220, "Kolstad", "Mary", "Neenah"],
+      [1305, "Bauer", "Alex", "Fond du Lac"],
+      [1342, "Vandenberg", "Sue", "Menasha"],
+      [1398, "Krueger", "Dale", "Oshkosh"],
+      [1410, "Vang", "Mai", "Oshkosh"],
+      [1466, "Delgado", "Ana", "Winneconne"]
+    ]
+  };
+  var STURGEON = {
+    name: "Sturgeon",
+    cols: ["TagID", "SpearerID", "StationID", "LengthIn", "WeightLb"],
+    types: { TagID: "int", SpearerID: "int", StationID: "int", LengthIn: "int", WeightLb: "int" },
+    rows: [
+      [5071,1041,3,62,71],[5072,1187,1,48,32],[5073,1041,3,55,46],[5074,1220,2,71,104],
+      [5075,1041,2,58,51],[5076,1187,1,44,26],[5077,1041,3,66,80],[5078,1305,3,51,39],
+      [5079,1342,5,59,55],[5080,1398,4,47,30],[5081,1410,1,63,74],[5082,1466,2,52,41],
+      [5083,1220,2,49,33],[5084,1342,5,73,112],[5085,1398,4,56,48],[5086,1410,1,45,28],
+      [5087,1466,5,61,66],[5088,1305,3,54,44],[5089,1187,2,68,88],[5090,1398,4,50,36],
+      [5091,1342,5,57,50],[5092,1410,2,46,29],[5093,1466,4,64,76],[5094,1220,5,53,42]
+    ]
+  };
+  var TABLES = { Sturgeon: STURGEON, Spearer: SPEARER };
+
+  function renderTable(container, tbl, caption){
+    var html = "<table class='ledger'><caption>" + caption + "</caption><thead><tr>";
+    tbl.cols.forEach(function(c){ html += "<th>" + c + " <span style='opacity:.5;font-weight:400'>" + (tbl.types[c] === "int" ? "INT" : "varchar") + "</span></th>"; });
+    html += "</tr></thead><tbody>";
+    tbl.rows.forEach(function(r){ html += "<tr>" + r.map(function(v){ return "<td>" + v + "</td>"; }).join("") + "</tr>"; });
+    html += "</tbody></table>";
+    container.innerHTML = html;
+  }
+  renderTable(document.getElementById("panelSt"), STURGEON, "Sturgeon · 24 rows · hypothetical");
+  renderTable(document.getElementById("panelSp"), SPEARER, "Spearer · 8 rows · hypothetical");
+  IS311.tabs(document.getElementById("sandbox"));
+
+  /* ------------- sandbox state ------------- */
+  var state = { star: true, cols: {}, tables: { Sturgeon: true, Spearer: false }, conds: [], logic: "AND" };
+  var sxCols = document.getElementById("sxCols");
+  var sxConds = document.getElementById("sxConds");
+  var sxPreview = document.getElementById("sxPreview");
+  var sxNote = document.getElementById("sxNote");
+
+  function activeTables(){ return Object.keys(state.tables).filter(function(t){ return state.tables[t]; }); }
+  function qualify(){ return activeTables().length > 1; }
+  function fieldList(){
+    var out = [];
+    activeTables().forEach(function(t){
+      TABLES[t].cols.forEach(function(c){
+        out.push({ table: t, col: c, label: qualify() ? t + "." + c : c, type: TABLES[t].types[c] });
+      });
+    });
+    return out;
+  }
+  function renderColChips(){
+    sxCols.querySelectorAll(".sx-chip:not(.star)").forEach(function(n){ n.remove(); });
+    fieldList().forEach(function(f){
+      var chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "sx-chip";
+      chip.textContent = f.label;
+      chip.setAttribute("data-col", f.label);
+      chip.setAttribute("aria-pressed", state.cols[f.label] ? "true" : "false");
+      chip.addEventListener("click", function(){
+        state.star = false;
+        state.cols[f.label] = !state.cols[f.label];
+        if (!Object.keys(state.cols).some(function(k){ return state.cols[k]; })) state.star = true;
+        syncChips(); renderPreview();
+      });
+      sxCols.appendChild(chip);
+    });
+    syncChips();
+  }
+  function syncChips(){
+    sxCols.querySelector(".star").setAttribute("aria-pressed", state.star ? "true" : "false");
+    sxCols.querySelectorAll(".sx-chip:not(.star)").forEach(function(chip){
+      chip.setAttribute("aria-pressed", state.cols[chip.getAttribute("data-col")] ? "true" : "false");
+    });
+  }
+  sxCols.querySelector(".star").addEventListener("click", function(){
+    state.star = true; state.cols = {}; syncChips(); renderPreview();
+  });
+  document.getElementById("sxTables").querySelectorAll("[data-table]").forEach(function(chip){
+    chip.addEventListener("click", function(){
+      var t = chip.getAttribute("data-table");
+      state.tables[t] = !state.tables[t];
+      if (!activeTables().length) state.tables[t] = true; // never zero tables
+      chip.setAttribute("aria-pressed", state.tables[t] ? "true" : "false");
+      state.cols = {}; state.star = true;
+      state.conds = state.conds.filter(function(c){ return fieldList().some(function(f){ return f.label === c.field; }); });
+      renderColChips(); renderConds(); renderPreview();
+    });
+  });
+
+  function addCond(field, op, val){
+    state.conds.push({ field: field || fieldList()[0].label, op: op || "=", val: val != null ? val : "" });
+    renderConds(); renderPreview();
+  }
+  function renderConds(){
+    sxConds.innerHTML = "";
+    state.conds.forEach(function(c, idx){
+      var row = document.createElement("div");
+      row.className = "cond";
+      var fSel = document.createElement("select");
+      fSel.setAttribute("aria-label", "Condition " + (idx + 1) + " field");
+      fieldList().forEach(function(f){
+        var o = document.createElement("option");
+        o.value = f.label; o.textContent = f.label;
+        if (f.label === c.field) o.selected = true;
+        fSel.appendChild(o);
+      });
+      fSel.addEventListener("change", function(){ c.field = fSel.value; renderPreview(); });
+      var oSel = document.createElement("select");
+      oSel.setAttribute("aria-label", "Condition " + (idx + 1) + " operator");
+      ["=", "!=", ">", "<", ">=", "<=", "LIKE"].forEach(function(op){
+        var o = document.createElement("option");
+        o.value = op; o.textContent = op;
+        if (op === c.op) o.selected = true;
+        oSel.appendChild(o);
+      });
+      oSel.addEventListener("change", function(){ c.op = oSel.value; renderPreview(); });
+      var inp = document.createElement("input");
+      inp.type = "text";
+      inp.value = c.val;
+      inp.placeholder = "value";
+      inp.setAttribute("aria-label", "Condition " + (idx + 1) + " value");
+      inp.addEventListener("input", function(){ c.val = inp.value; renderPreview(); });
+      var rm = document.createElement("button");
+      rm.type = "button"; rm.className = "rm"; rm.textContent = "×";
+      rm.setAttribute("aria-label", "Remove condition " + (idx + 1));
+      rm.addEventListener("click", function(){ state.conds.splice(idx, 1); renderConds(); renderPreview(); });
+      row.appendChild(fSel); row.appendChild(oSel); row.appendChild(inp); row.appendChild(rm);
+      sxConds.appendChild(row);
+    });
+  }
+  document.getElementById("sxAddCond").addEventListener("click", function(){ addCond(); });
+  document.getElementById("sxClear").addEventListener("click", function(){ state.conds = []; renderConds(); renderPreview(); });
+  document.getElementById("sxLogic").addEventListener("change", function(e){ state.logic = e.target.value; renderPreview(); });
+
+  function fieldType(label){
+    var f = fieldList().filter(function(x){ return x.label === label; })[0];
+    return f ? f.type : "text";
+  }
+  function esc(s){ return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;"); }
+  function fmtVal(c){
+    var raw = String(c.val).replace(/^'+|'+$/g, "");
+    if (fieldType(c.field) === "text" || c.op === "LIKE") return "<span class='sqlstr'>'" + esc(raw) + "'</span>";
+    return esc(raw === "" ? "?" : raw);
+  }
+  function renderPreview(){
+    var cols = state.star ? "*" : Object.keys(state.cols).filter(function(k){ return state.cols[k]; }).join(", ");
+    var sql = "<span class='sqlkw'>SELECT</span> " + esc(cols) + "\n<span class='sqlkw'>FROM</span> " + activeTables().join(", ");
+    if (state.conds.length) {
+      sql += "\n<span class='sqlkw'>WHERE</span> " + state.conds.map(function(c){
+        return esc(c.field) + " " + esc(c.op) + " " + fmtVal(c);
+      }).join("\n  <span class='sqlkw'>" + state.logic + "</span> ");
+    }
+    sxPreview.innerHTML = sql;
+  }
+
+  function runQuery(){
+    sxNote.classList.remove("is-shown");
+    // type check first (the INT lesson)
+    for (var i = 0; i < state.conds.length; i++) {
+      var c = state.conds[i];
+      var raw = String(c.val).replace(/^'+|'+$/g, "");
+      if (fieldType(c.field) === "int" && c.op !== "LIKE" && raw !== "" && isNaN(Number(raw))) {
+        document.getElementById("sxResult").innerHTML = "<p class='sx-error'>The system refuses: <strong>" + esc(c.field) + "</strong> is an INT — <span class='mono'>" + esc(raw) + "</span> doesn't match the data type.</p>";
+        document.getElementById("sxCount").textContent = "type error";
+        IS311.announce("Type error: " + c.field + " wants a number.");
+        return null;
+      }
+    }
+    var ts = activeTables();
+    // cross join rows
+    var rows = [];
+    if (ts.length === 1) {
+      TABLES[ts[0]].rows.forEach(function(r){ rows.push({ t0: r }); });
+    } else {
+      TABLES[ts[0]].rows.forEach(function(r0){
+        TABLES[ts[1]].rows.forEach(function(r1){ rows.push({ t0: r0, t1: r1 }); });
+      });
+    }
+    function valueOf(rowObj, label){
+      var t, col;
+      if (label.indexOf(".") > -1) { t = label.split(".")[0]; col = label.split(".")[1]; }
+      else { t = ts[0]; col = label; }
+      var idx = TABLES[t].cols.indexOf(col);
+      var r = (t === ts[0]) ? rowObj.t0 : rowObj.t1;
+      return r[idx];
+    }
+    function condPass(rowObj, c){
+      var raw = String(c.val).replace(/^'+|'+$/g, "");
+      var v = valueOf(rowObj, c.field);
+      if (c.op === "LIKE") {
+        var re = new RegExp("^" + raw.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/%/g, ".*").replace(/_/g, ".") + "$", "i");
+        return re.test(String(v));
+      }
+      var isNum = fieldType(c.field) === "int" && !isNaN(Number(raw));
+      var a = isNum ? Number(v) : String(v).toLowerCase();
+      var b = isNum ? Number(raw) : raw.toLowerCase();
+      switch (c.op) {
+        case "=": return a === b;
+        case "!=": return a !== b;
+        case ">": return a > b;
+        case "<": return a < b;
+        case ">=": return a >= b;
+        case "<=": return a <= b;
+      }
+      return false;
+    }
+    var out = rows.filter(function(r){
+      if (!state.conds.length) return true;
+      var results = state.conds.map(function(c){ return condPass(r, c); });
+      return state.logic === "AND" ? results.every(Boolean) : results.some(Boolean);
+    });
+    // project
+    var colLabels = state.star ? fieldList().map(function(f){ return f.label; })
+      : Object.keys(state.cols).filter(function(k){ return state.cols[k]; });
+    var MAX = 10;
+    var html = "<table class='ledger'><thead><tr>" + colLabels.map(function(l){ return "<th>" + esc(l) + "</th>"; }).join("") + "</tr></thead><tbody>";
+    out.slice(0, MAX).forEach(function(r){
+      html += "<tr>" + colLabels.map(function(l){ return "<td>" + esc(valueOf(r, l)) + "</td>"; }).join("") + "</tr>";
+    });
+    html += "</tbody></table>";
+    if (out.length > MAX) html += "<p class='text-subtle' style='font-size:var(--fs-2xs); margin-top:6px'>&hellip;showing " + MAX + " of " + out.length + "</p>";
+    if (!out.length) html = "<p class='text-subtle' style='font-size:var(--fs-sm)'>Empty set — zero rows qualified.</p>";
+    document.getElementById("sxResult").innerHTML = html;
+    document.getElementById("sxCount").textContent = out.length + " row" + (out.length === 1 ? "" : "s");
+    if (ts.length === 2 && !state.conds.some(function(c){ return c.field === "Sturgeon.SpearerID" && c.op === "=" && String(c.val).replace(/'/g,"") === "Spearer.SpearerID"; })) {
+      if (out.length > 24) {
+        sxNote.setAttribute("data-tone", "danger");
+        sxNote.innerHTML = "Both tables, no matching-key condition — every fish paired with every spearer. " + out.length + " rows of confident nonsense. The next section is about exactly this.";
+        sxNote.classList.add("is-shown");
+      }
+    }
+    IS311.announce(out.length + " rows returned.");
+    return out.length;
+  }
+  document.getElementById("sxRun").addEventListener("click", runQuery);
+  document.getElementById("sxReset").addEventListener("click", function(){
+    state.star = true; state.cols = {}; state.conds = [];
+    state.tables = { Sturgeon: true, Spearer: false };
+    document.getElementById("sxTables").querySelectorAll("[data-table]").forEach(function(chip){
+      chip.setAttribute("aria-pressed", chip.getAttribute("data-table") === "Sturgeon" ? "true" : "false");
+    });
+    document.getElementById("sxCount").textContent = "— rows";
+    document.getElementById("sxResult").innerHTML = "<p class='text-subtle' style='font-size:var(--fs-sm)'>Assemble a query and press Run.</p>";
+    renderColChips(); renderConds(); renderPreview();
+  });
+  renderColChips(); renderPreview();
+
+  /* ------------- challenges ------------- */
+  var CHALLENGES = [
+    {
+      id: "c1041",
+      ask: "1 · Video 1 asked: how many fish has spearer 1041 registered? The flat sheet couldn't say. Can the database?",
+      predicts: ["3", "4", "5"],
+      answer: "4",
+      load: function(){
+        state.tables = { Sturgeon: true, Spearer: false };
+        state.star = true; state.cols = {};
+        state.conds = [{ field: "SpearerID", op: "=", val: "1041" }];
+        state.logic = "AND";
+      },
+      result: function(n, guess){
+        return (guess === "4"
+          ? "You called it — <strong>4 rows</strong>, exact. "
+          : "It's <strong>4</strong> — your guess of " + guess + " was the flat sheet talking. ")
+          + "One I D, stored once, pointed at everywhere: WHERE SpearerID = 1041 can't be fooled by a typo'd name.";
+      }
+    },
+    {
+      id: "candor",
+      ask: "2 · \"Every fish registered at station 2 and station 3.\" Write it exactly as spoken — WHERE StationID = 2 AND StationID = 3. How many rows?",
+      predicts: ["0", "11", "24"],
+      answer: "0",
+      load: function(){
+        state.tables = { Sturgeon: true, Spearer: false };
+        state.star = true; state.cols = {};
+        state.conds = [{ field: "StationID", op: "=", val: "2" }, { field: "StationID", op: "=", val: "3" }];
+        state.logic = "AND";
+        document.getElementById("sxLogic").value = "AND";
+      },
+      result: function(n, guess){
+        return (guess === "0"
+          ? "Right — <strong>an empty set</strong>. "
+          : "Surprise: <strong>0 rows</strong>. ")
+          + "No fish was registered at two stations at once — AND needs both true for the same row. The plain-English \"and\" is really an OR. Flip the combine-with control to OR and run it again: <strong>11 rows</strong>.";
+      }
+    },
+    {
+      id: "clike",
+      ask: "3 · You need a spearer but only remember the last name starts with V. WHERE LastName LIKE 'V%' — how many spearers match?",
+      predicts: ["1", "2", "3"],
+      answer: "3",
+      load: function(){
+        state.tables = { Sturgeon: false, Spearer: true };
+        state.star = true; state.cols = {};
+        state.conds = [{ field: "LastName", op: "LIKE", val: "V%" }];
+        state.logic = "AND";
+      },
+      result: function(n, guess){
+        return (guess === "3"
+          ? "Sharp — <strong>3 rows</strong>: both Vangs and Vandenberg. "
+          : "It's <strong>3</strong> — both Vangs <em>and</em> Vandenberg. ")
+          + "The % matches any run of characters, so 'V%' means \"starts with V, then anything.\" (An underscore would match exactly one character.)";
+      }
+    }
+  ];
+  var chalWrap = document.getElementById("chalWrap");
+  var chalDone = 0;
+  CHALLENGES.forEach(function(ch){
+    var card = document.createElement("div");
+    card.className = "chal";
+    var guess = null;
+    var predictBtns = ch.predicts.map(function(p){
+      return "<button type='button' class='sx-chip' data-predict='" + p + "' aria-pressed='false'>" + p + " rows</button>";
+    }).join("");
+    card.innerHTML = "<p class='ask'>" + ch.ask + "</p>" +
+      "<div class='predict-row'><span class='predict-label'>Predict:</span>" + predictBtns +
+      "<button type='button' class='btn' data-size='sm' data-variant='primary' data-loadrun disabled>Load &amp; run &#9654;</button></div>" +
+      "<div class='feedback' role='status'></div>";
+    var loadBtn = card.querySelector("[data-loadrun]");
+    var fb = card.querySelector(".feedback");
+    card.querySelectorAll("[data-predict]").forEach(function(pb){
+      pb.addEventListener("click", function(){
+        guess = pb.getAttribute("data-predict");
+        card.querySelectorAll("[data-predict]").forEach(function(o){ o.setAttribute("aria-pressed", o === pb ? "true" : "false"); });
+        loadBtn.disabled = false;
+        IS311.announce("Prediction locked: " + guess + " rows. Now load and run.");
+      });
+    });
+    loadBtn.addEventListener("click", function(){
+      ch.load();
+      document.getElementById("sxTables").querySelectorAll("[data-table]").forEach(function(chip){
+        chip.setAttribute("aria-pressed", state.tables[chip.getAttribute("data-table")] ? "true" : "false");
+      });
+      renderColChips(); renderConds(); renderPreview();
+      var n = runQuery();
+      fb.setAttribute("data-tone", guess === ch.answer ? "success" : "info");
+      fb.innerHTML = ch.result(n, guess);
+      fb.classList.add("is-shown");
+      if (!card.hasAttribute("data-done")) {
+        card.setAttribute("data-done", "1");
+        chalDone++;
+        if (chalDone === CHALLENGES.length) document.getElementById("noteSandbox").classList.add("is-shown");
+      }
+    });
+    chalWrap.appendChild(card);
+  });
+
+  /* ------------- join crime scene ------------- */
+  var jnSolved = false;
+  wireGroup(document.getElementById("jnPredict"), document.getElementById("jnPredictF"),
+    '29 is Nancy\'s real count — but here\'s the uncomfortable part: <strong>both queries ran clean.</strong> Toggle the join clause below and watch which condition separates the truth from the noise.',
+    function(){
+      if (jnSolved) return;
+      jnSolved = true;
+      var badge = document.getElementById("countBadge");
+      badge.textContent = "Count 372 / cap 400 · join verified";
+      badge.setAttribute("data-tone", "success");
+      IS311.pulseOnce(badge);
+      document.getElementById("noteJoin").classList.add("is-shown");
+    });
+  var jnOn = true;
+  IS311.initSwitch(document.getElementById("jnSwitch"), function(){});
+  document.getElementById("jnSwitch").addEventListener("click", function(){
+    jnOn = document.getElementById("jnSwitch").getAttribute("aria-checked") === "true";
+    document.getElementById("jnClause").classList.toggle("is-off", !jnOn);
+    document.getElementById("jnSwitchLabel").textContent = "Join clause: " + (jnOn ? "ON" : "OFF");
+    document.getElementById("jnCount").textContent = jnOn ? "29" : "196";
+    document.getElementById("jnMsg").textContent = jnOn
+      ? "Only orders whose EmployeeID matches Nancy's — the green overlap."
+      : "Every order ever taken, by anybody — all the blue and all the yellow. No error. Confidently wrong.";
+    document.getElementById("jnVennN").textContent = jnOn ? "29" : "196";
+    document.getElementById("jnOverlap").setAttribute("fill", jnOn ? "hsl(135 26% 43% / .85)" : "hsl(13 62% 46% / .55)");
+    document.getElementById("jnCap").textContent = jnOn
+      ? "With the matching-key condition, the answer is the green overlap."
+      : "Without it, the 'answer' is both entire circles.";
+    IS311.announce(jnOn ? "Join on: 29 rows." : "Join off: 196 rows, every order in the table.");
+  });
+
+  /* ------------- opsan sorter ------------- */
+  var OSCARDS = [
+    { id: "Supplier's phone number — today", bin: "op", why: "If today's shipment breaks, you need this number now. Fifteen years from now? Nobody cares. It never makes the trip." },
+    { id: "Live count of today's registrations", bin: "op", why: "That's the running count — real-time, changing by the hour, stored once. The definition of operational." },
+    { id: "Employee emergency contact", bin: "op", why: "Day-to-day duty of care, updated when it changes. A five-year sales trend has no use for it." },
+    { id: "Sale amount from July 2, three years ago", bin: "an", why: "It already happened and will never change — exactly what the warehouse is for. Operationally it's dead weight." },
+    { id: "Customer zip code + credit score", bin: "an", why: "This is the subset that survives extraction — the fields an analyst slices by. The live system barely touches them." },
+    { id: "Which weekday each sale happened", bin: "an", why: "Operationally a date is one numeric instant. The dates table stores weekday, month, and quarter versions — analytical by construction." }
+  ];
+  var osPool = document.getElementById("osPool");
+  var osFeedback = document.getElementById("osFeedback");
+  var osSelected = null;
+  var osRemaining = OSCARDS.length;
+  function osPlace(chip, card, binName){
+    if (binName === card.bin) {
+      var slot = document.querySelector('.os-bin[data-bin="' + binName + '"] [data-osslots]');
+      var row = document.createElement("div");
+      row.className = "os-placed";
+      row.textContent = card.id;
+      slot.appendChild(row);
+      chip.remove();
+      osRemaining--;
+      osFeedback.setAttribute("data-tone", "success");
+      osFeedback.innerHTML = "<strong>" + card.id + "</strong> — " + card.why;
+      osFeedback.classList.add("is-shown");
+      IS311.announce("Sorted correctly.");
+      if (!osRemaining) {
+        osPool.classList.add("is-empty");
+        var payoff = document.getElementById("osPayoff");
+        payoff.hidden = false;
+        IS311.reveal(payoff);
+        document.getElementById("noteOpsan").classList.add("is-shown");
+        IS311.announce("All sorted. Three payoff moves revealed.");
+      }
+    } else {
+      osFeedback.setAttribute("data-tone", "danger");
+      osFeedback.innerHTML = card.why;
+      osFeedback.classList.add("is-shown");
+      IS311.pulseOnce(chip);
+      IS311.announce("Not that side. " + card.why);
+    }
+    osSelected = null;
+    document.querySelectorAll(".os-pool .chip").forEach(function(c){ c.setAttribute("aria-pressed", "false"); });
+    document.querySelectorAll(".os-bin").forEach(function(z){ z.classList.remove("is-armed-target"); });
+  }
+  OSCARDS.forEach(function(card){
+    var chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = "chip";
+    chip.textContent = card.id;
+    chip.setAttribute("aria-pressed", "false");
+    chip.setAttribute("aria-label", card.id + " — select, then choose a bin");
+    chip.addEventListener("click", function(){
+      var was = osSelected === card;
+      document.querySelectorAll(".os-pool .chip").forEach(function(c){ c.setAttribute("aria-pressed", "false"); });
+      document.querySelectorAll(".os-bin").forEach(function(z){ z.classList.remove("is-armed-target"); });
+      if (was) { osSelected = null; return; }
+      osSelected = card;
+      chip.setAttribute("aria-pressed", "true");
+      document.querySelectorAll(".os-bin").forEach(function(z){ z.classList.add("is-armed-target"); });
+      IS311.announce(card.id + " selected. Choose Operational or Analytical.");
+    });
+    chip._card = card;
+    /* Keep Enter/Space on the native button (click-to-select path) instead of
+       dragDrop's pick-up mode, which our bins don't arm. */
+    chip.addEventListener("keydown", function(e){
+      if (e.key === "Enter" || e.key === " ") e.stopImmediatePropagation();
+    });
+    IS311.dragDrop(chip, {
+      dropZoneSelector: ".os-bin",
+      onDrop: function(zone, item){
+        if (!zone) return;
+        osPlace(item, card, zone.getAttribute("data-bin"));
+      }
+    });
+    osPool.appendChild(chip);
+  });
+  document.querySelectorAll("[data-osplace]").forEach(function(head){
+    head.addEventListener("click", function(){
+      if (!osSelected) { IS311.announce("Pick a card first."); return; }
+      var chip = Array.prototype.find.call(document.querySelectorAll(".os-pool .chip"), function(c){ return c._card === osSelected; });
+      if (chip) osPlace(chip, osSelected, head.getAttribute("data-osplace"));
+    });
+  });
+
+  /* ------------- power bi cross-filter ------------- */
+  var PB = {
+    cats: ["Bagels", "Coffee", "Combos"],
+    days: ["Mon", "Tue", "Wed", "Thu", "Fri"],
+    data: {
+      Bagels: [40, 55, 30, 70, 52], Coffee: [30, 42, 26, 48, 40], Combos: [18, 26, 12, 34, 22]
+    }
+  };
+  var pbCats = document.getElementById("pbCats");
+  var pbDays = document.getElementById("pbDays");
+  var pbActive = null;
+  function catTotal(cat){ return PB.data[cat].reduce(function(a, b){ return a + b; }, 0); }
+  function dayTotals(cat){
+    if (cat) return PB.data[cat].slice();
+    return PB.days.map(function(_, i){
+      return PB.cats.reduce(function(sum, c){ return sum + PB.data[c][i]; }, 0);
+    });
+  }
+  function renderBars(container, labels, values, clickable){
+    container.innerHTML = "";
+    var max = Math.max.apply(null, values);
+    labels.forEach(function(lab, i){
+      var bar = document.createElement(clickable ? "button" : "div");
+      bar.className = "pb-bar";
+      if (clickable) {
+        bar.type = "button";
+        bar.setAttribute("aria-pressed", pbActive === lab ? "true" : "false");
+        bar.setAttribute("aria-label", lab + ": " + values[i] + " — click to cross-filter");
+        bar.addEventListener("click", function(){
+          pbActive = pbActive === lab ? null : lab;
+          renderAll();
+          IS311.announce(pbActive ? "Filtered to " + pbActive + "." : "Filter cleared.");
+        });
+      }
+      bar.innerHTML = "<div class='bar-fill' style='height:" + Math.round(values[i] / max * 100) + "%'></div><span class='bar-label'>" + lab + "</span>";
+      container.appendChild(bar);
+    });
+  }
+  function renderAll(){
+    renderBars(pbCats, PB.cats, PB.cats.map(catTotal), true);
+    renderBars(pbDays, PB.days, dayTotals(pbActive), false);
+    document.getElementById("pbFilterLabel").textContent = pbActive ? "filtered: " + pbActive : "all categories";
+  }
+  renderAll();
+
+  /* ---------------- Recall: the video in one breath ---------------- */
+  IS311.recall(document.getElementById("recallList"));
+})();
+</script>
+<!-- IS311_TUTOR_START -->
+<style>
+  .ist311-fab{position:fixed;right:24px;bottom:24px;z-index:2147482000;display:inline-flex;align-items:center;gap:10px;
+    padding:12px 18px 12px 15px;border:0;cursor:pointer;border-radius:var(--radius-full,999px);
+    font-family:var(--font-display,system-ui);font-weight:700;font-size:15px;color:hsl(var(--ink,240 6% 10%));
+    background:linear-gradient(135deg,hsl(var(--gold,48 100% 51%)),hsl(var(--gold-deep,44 100% 44%)));
+    box-shadow:var(--shadow-lg,0 16px 40px -12px rgba(20,20,24,.22));
+    transition:transform var(--dur-fast,200ms) var(--ease-out,ease),box-shadow var(--dur-fast,200ms) var(--ease-out,ease)}
+  .ist311-fab:hover{transform:translateY(-2px);box-shadow:var(--shadow-lg),var(--shadow-gold,0 8px 24px -8px rgba(196,158,0,.45))}
+  .ist311-fab:focus-visible{outline:3px solid var(--ring,rgba(196,158,0,.55));outline-offset:3px}
+  .ist311-fab svg{width:22px;height:22px;display:block}
+  .ist311-fab .ist311-dot{width:9px;height:9px;border-radius:50%;background:hsl(var(--ink,240 6% 10%));animation:ist311pulse 2.6s infinite}
+  @keyframes ist311pulse{0%{box-shadow:0 0 0 0 hsl(var(--ink,240 6% 10%) / .45)}70%{box-shadow:0 0 0 10px transparent}100%{box-shadow:0 0 0 0 transparent}}
+  .ist311-scrim{position:fixed;inset:0;z-index:2147482050;background:hsl(var(--ink,240 6% 10%) / .34);
+    -webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity var(--dur-base,320ms)}
+  .ist311-panel{position:fixed;right:0;top:0;height:100dvh;height:100vh;width:min(440px,100vw);z-index:2147482100;
+    display:flex;flex-direction:column;transform:translateX(104%);transition:transform var(--dur-slow,520ms) var(--ease-out,ease);
+    background:hsl(var(--bone,42 45% 97%) / .88);-webkit-backdrop-filter:blur(22px) saturate(1.4);backdrop-filter:blur(22px) saturate(1.4);
+    border-left:1px solid var(--border,rgba(20,20,24,.12));box-shadow:-24px 0 60px hsl(var(--ink,240 6% 10%) / .28)}
+  .ist311-panel[hidden],.ist311-scrim[hidden]{display:none}
+  .ist311-open .ist311-panel{transform:translateX(0)}
+  .ist311-open .ist311-scrim{opacity:1;pointer-events:auto}
+  .ist311-head{display:flex;align-items:center;gap:12px;padding:15px 15px 13px;border-bottom:1px solid var(--border,rgba(20,20,24,.12));
+    font-family:var(--font-display,system-ui)}
+  .ist311-ring{width:34px;height:34px;flex:0 0 auto;border-radius:50%;border:3px solid hsl(var(--gold,48 100% 51%));display:grid;place-items:center;
+    font-weight:800;font-size:11px;color:hsl(var(--ink,240 6% 10%));background:var(--surface-2,rgba(255,255,255,.86))}
+  .ist311-title{font-weight:800;font-size:15px;color:hsl(var(--ink,240 6% 10%));line-height:1.15}
+  .ist311-sub{font-size:11.5px;color:var(--muted-foreground,#5A5A62);font-family:var(--font-mono,monospace);letter-spacing:.01em;margin-top:1px}
+  .ist311-x{margin-left:auto;width:34px;height:34px;border:0;border-radius:var(--radius-sm,8px);cursor:pointer;background:hsl(var(--ink,240 6% 10%) / .06);
+    color:hsl(var(--ink,240 6% 10%));font-size:21px;line-height:1;display:grid;place-items:center;transition:background var(--dur-instant,120ms)}
+  .ist311-x:hover{background:hsl(var(--ink,240 6% 10%) / .13)}
+  .ist311-x:focus-visible{outline:3px solid var(--ring,rgba(196,158,0,.55));outline-offset:2px}
+  .ist311-body{flex:1;min-height:0;position:relative;background:#fff}
+  .ist311-body iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+  .ist311-load{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;
+    color:var(--muted-foreground,#5A5A62);font-family:var(--font-mono,monospace);font-size:13px}
+  @media (prefers-reduced-motion:reduce){.ist311-fab,.ist311-panel,.ist311-scrim{transition:none}.ist311-fab .ist311-dot{animation:none}}
+</style>
+<button class="ist311-fab" type="button" id="ist311-fab" aria-haspopup="dialog" aria-expanded="false" aria-controls="ist311-panel">
+  <span class="ist311-dot" aria-hidden="true"></span>
+  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4.2 5.6A2.4 2.4 0 0 1 6.6 3.2h10.8A2.4 2.4 0 0 1 19.8 5.6v6.6a2.4 2.4 0 0 1-2.4 2.4H10l-4.1 3.3a.55.55 0 0 1-.9-.43V14.6a2.4 2.4 0 0 1-.6-1.6z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="9" cy="9" r="1" fill="currentColor"/><circle cx="12.4" cy="9" r="1" fill="currentColor"/><circle cx="15.8" cy="9" r="1" fill="currentColor"/></svg>
+  Ask the AI Tutor
+</button>
+<div class="ist311-scrim" id="ist311-scrim" hidden></div>
+<aside class="ist311-panel" id="ist311-panel" role="dialog" aria-modal="true" aria-label="IS 311 AI Tutor" hidden>
+  <div class="ist311-head">
+    <span class="ist311-ring" aria-hidden="true">311</span>
+    <div>
+      <div class="ist311-title">IS 311 AI Tutor</div>
+      <div class="ist311-sub">Module 9 &middot; ask about this lesson</div>
+    </div>
+    <button class="ist311-x" type="button" id="ist311-close" aria-label="Close AI Tutor">&times;</button>
+  </div>
+  <div class="ist311-body">
+    <div class="ist311-load" id="ist311-load">Loading the tutor&hellip;</div>
+    <iframe id="ist311-frame" title="IS 311 AI Tutor" data-src="https://www.playlab.ai/embedded/cmt33u8fa1jz7m50x1e9ayc7e" allow="clipboard-write" loading="lazy"></iframe>
+  </div>
+</aside>
+<script>
+(function(){
+  // b-roll capture guard: the capture fitter loads pages with ?cap=N and only
+  // hides sections inside <main>; a fixed pill would land in every frame.
+  if (new URLSearchParams(location.search).has('cap')) {
+    ['ist311-fab','ist311-panel','ist311-scrim'].forEach(function(id){
+      var n=document.getElementById(id); if(n&&n.parentNode){n.parentNode.removeChild(n);}
+    });
+    return;
+  }
+  var root=document.documentElement,
+      fab=document.getElementById('ist311-fab'),
+      panel=document.getElementById('ist311-panel'),
+      scrim=document.getElementById('ist311-scrim'),
+      closeBtn=document.getElementById('ist311-close'),
+      frame=document.getElementById('ist311-frame'),
+      load=document.getElementById('ist311-load'),
+      lastFocus=null, loaded=false;
+  function openPanel(){
+    if(!loaded){ loaded=true; frame.src=frame.getAttribute('data-src');
+      frame.addEventListener('load',function(){ load.style.display='none'; }); }
+    lastFocus=document.activeElement;
+    panel.hidden=false; scrim.hidden=false;
+    requestAnimationFrame(function(){ root.classList.add('ist311-open'); });
+    fab.setAttribute('aria-expanded','true');
+    closeBtn.focus();
+    document.addEventListener('keydown',onKey);
+  }
+  function closePanel(){
+    root.classList.remove('ist311-open');
+    fab.setAttribute('aria-expanded','false');
+    document.removeEventListener('keydown',onKey);
+    setTimeout(function(){ panel.hidden=true; scrim.hidden=true; },400);
+    if(lastFocus&&lastFocus.focus){lastFocus.focus();}else{fab.focus();}
+  }
+  function onKey(e){ if(e.key==='Escape'||e.key==='Esc'){ closePanel(); } }
+  fab.addEventListener('click',openPanel);
+  closeBtn.addEventListener('click',closePanel);
+  scrim.addEventListener('click',closePanel);
+})();
+</script>
+<!-- IS311_TUTOR_END -->
+</body>
+</html>

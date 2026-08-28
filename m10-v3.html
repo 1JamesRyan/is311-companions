@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>IS 311 · Module 10 · Video 3 — IP Addressing: The Internet Ran Out of Numbers</title>
+<meta name="description" content="Interactive companion to UW Oshkosh IS 311 Module 10, Video 3: predict what address the internet really sees, find the one device that actually talks to it, feel the IPv4-to-IPv6 scale jump, and run the DHCP handshake yourself." />
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="_system/theme.css" />
+<link rel="stylesheet" href="_system/components.css" />
+
+<style>
+/* Page-specific styling only. Namespace: rt- (m09 road-trip motif), v3- (this page). */
+
+.hero { padding: clamp(88px, 12vh, 140px) 0 clamp(44px, 6vh, 70px); }
+.hero h1 { font-size: var(--fs-4xl); line-height: .98; max-width: 17ch; margin: .6rem 0 1rem; }
+.hero p.lede { font-size: var(--fs-lg); color: var(--muted-foreground); max-width: 52ch; margin-bottom: var(--sp-6); }
+.def-quote { border-left: 3px solid var(--primary-deep); padding: var(--sp-5) var(--sp-6); background: var(--surface-1); border-radius: 0 var(--radius-lg) var(--radius-lg) 0; margin-bottom: var(--sp-6); }
+.def-quote p { font-size: var(--fs-xl); font-weight: 500; line-height: 1.5; letter-spacing: -.01em; }
+.def-quote em { font-style: normal; color: var(--primary-deep); font-weight: 700; }
+.def-quote .cite { display: block; margin-top: var(--sp-3); font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .1em; text-transform: uppercase; color: var(--muted-foreground); }
+
+/* ---- m09 route map (shared motif) ---- */
+.rt-map { margin-top: var(--sp-2); }
+.rt-odo { display: inline-flex; align-items: center; gap: 8px; font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .12em; text-transform: uppercase; color: var(--primary-deep); font-weight: 600; margin-bottom: var(--sp-4); }
+.rt-odo::before { content: ""; width: 10px; height: 10px; border-radius: 50%; border: 3px solid var(--primary-deep); }
+.rt-strip { display: flex; align-items: flex-start; }
+.rt-node { width: 20px; height: 20px; border-radius: 50%; border: 3px solid hsl(var(--ink) / .28); background: var(--surface-1-solid); flex: none; position: relative; }
+.rt-node--dot { background: var(--foreground); border-color: var(--foreground); }
+.rt-node.is-done { border-color: var(--primary-deep); background: hsl(var(--gold) / .25); }
+.rt-node.is-here { border-color: var(--primary-deep); background: var(--primary); box-shadow: 0 0 0 6px hsl(var(--gold) / .22); }
+.rt-node .rt-stoplab { position: absolute; top: 26px; left: 50%; transform: translateX(-50%); font-family: var(--font-mono); font-size: .58rem; letter-spacing: .07em; text-transform: uppercase; color: var(--subtle-foreground); white-space: nowrap; }
+.rt-leg { flex: 1; display: flex; flex-direction: column; gap: 7px; padding: 0 4px; }
+.rt-bar { height: 3px; margin-top: 8.5px; border-radius: var(--radius-full); background: repeating-linear-gradient(90deg, hsl(var(--ink) / .2) 0 7px, transparent 7px 14px); }
+.rt-leg.is-done .rt-bar { background: var(--primary-deep); }
+.rt-leg.is-current .rt-bar { background: linear-gradient(90deg, var(--primary-deep), hsl(var(--gold) / .35)); }
+.rt-leglab { font-family: var(--font-mono); font-size: .62rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted-foreground); text-align: center; }
+.rt-leg.is-current .rt-leglab { color: var(--primary-deep); font-weight: 600; }
+.rt-cap { margin-top: calc(var(--sp-6) + 10px); font-size: var(--fs-xs); color: var(--subtle-foreground); }
+
+.trip-note { border-left: 3px solid var(--primary-deep); background: hsl(var(--gold) / .06); padding: var(--sp-3) var(--sp-4); border-radius: 0 var(--radius) var(--radius) 0; font-size: var(--fs-sm); color: var(--muted-foreground); opacity: 0; max-height: 0; overflow: hidden; margin-top: 0; transition: opacity var(--dur-base), max-height var(--dur-base) var(--ease-out), margin-top var(--dur-base); }
+.trip-note.is-shown { opacity: 1; max-height: 220px; margin-top: var(--sp-5); }
+.trip-note .trip-tag { display: block; font-family: var(--font-mono); font-size: .62rem; letter-spacing: .14em; text-transform: uppercase; color: var(--primary-deep); margin-bottom: 4px; }
+
+.setup-line { font-size: var(--fs-xl); font-weight: 600; margin: var(--sp-3) 0 var(--sp-2); max-width: 48ch; letter-spacing: -.01em; }
+.predict-row { display: flex; gap: var(--sp-3); margin: var(--sp-5) 0 0; flex-wrap: wrap; }
+.predict-row .btn[aria-pressed="true"] { background: var(--primary); border-color: hsl(var(--gold-deep)); }
+
+/* ---- Act 1: two-address reveal ---- */
+.term { background: var(--surface-inverse); color: var(--foreground-inverse); border-radius: var(--radius); padding: var(--sp-4) var(--sp-5); font-family: var(--font-mono); font-size: var(--fs-sm); line-height: 1.7; }
+.term .t-dim { color: hsl(var(--bone) / .55); }
+.term .t-hot { color: var(--primary); font-weight: 600; }
+.nat-flow { display: none; grid-template-columns: 1fr auto 1fr; gap: var(--sp-4); align-items: center; margin-top: var(--sp-5); }
+.nat-flow.is-shown { display: grid; }
+@media (max-width: 780px) { .nat-flow.is-shown { grid-template-columns: 1fr; } }
+.nat-card { padding: var(--sp-4); text-align: center; }
+.nat-card .metric__label { justify-content: center; }
+.nat-card .metric__value { font-size: var(--fs-lg); }
+.nat-box { padding: var(--sp-3) var(--sp-5); border-radius: var(--radius); background: var(--primary); color: var(--primary-foreground); font-weight: 800; letter-spacing: .04em; text-align: center; border: 1px solid hsl(var(--gold-deep)); }
+.nat-box small { display: block; font-family: var(--font-mono); font-size: .6rem; font-weight: 500; letter-spacing: .1em; text-transform: uppercase; }
+.range-chips { display: flex; gap: var(--sp-2); flex-wrap: wrap; margin-top: var(--sp-4); }
+
+/* ---- Act 2: who's really talking ---- */
+.dev-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--sp-3); margin-bottom: var(--sp-2); }
+@media (max-width: 860px) { .dev-grid { grid-template-columns: repeat(2, 1fr); } }
+.dev { text-align: left; padding: var(--sp-4); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-1-solid); cursor: pointer; font: inherit; transition: border-color var(--dur-fast), background var(--dur-fast); }
+.dev:hover { border-color: hsl(var(--gold-deep) / .5); }
+.dev strong { display: block; font-size: var(--fs-sm); margin-bottom: 2px; }
+.dev span { font-family: var(--font-mono); font-size: var(--fs-2xs); color: var(--muted-foreground); }
+.dev[aria-pressed="true"][data-correct="true"] { border-color: var(--success-fg); background: var(--success-bg); }
+.dev[aria-pressed="true"][data-correct="false"] { border-color: var(--danger-fg); background: var(--danger-bg); }
+.mailroom { margin-top: var(--sp-5); }
+
+/* ---- Act 3: scale strip ---- */
+.scale-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--border); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; margin-top: var(--sp-6); }
+@media (max-width: 780px) { .scale-cols { grid-template-columns: 1fr; } }
+.scale-col { background: var(--surface-1-solid); padding: clamp(20px, 3vw, 30px); }
+.scale-col h3 { font-size: var(--fs-lg); }
+.scale-col .mono-sub { font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .08em; text-transform: uppercase; color: var(--muted-foreground); margin-bottom: var(--sp-4); }
+.scale-col .metric__value { font-size: clamp(1.3rem, 2.6vw, 1.9rem); word-break: break-all; }
+.v6-digits { font-family: var(--font-mono); font-size: var(--fs-2xs); color: var(--muted-foreground); word-break: break-all; margin-top: 6px; }
+.wow-chips { display: flex; flex-direction: column; gap: var(--sp-2); margin-top: var(--sp-4); }
+.wow { text-align: left; font: inherit; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-1); padding: var(--sp-3) var(--sp-4); cursor: pointer; font-size: var(--fs-sm); transition: background var(--dur-fast), border-color var(--dur-fast); }
+.wow:hover { border-color: hsl(var(--gold-deep) / .5); }
+.wow .wow-a { display: none; color: var(--foreground); font-weight: 600; }
+.wow[aria-expanded="true"] { background: hsl(var(--gold) / .08); border-color: var(--primary-deep); }
+.wow[aria-expanded="true"] .wow-q { display: none; }
+.wow[aria-expanded="true"] .wow-a { display: inline; }
+
+/* ---- Act 4: DHCP handshake ---- */
+.dh-cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--sp-3); margin-bottom: var(--sp-4); }
+@media (max-width: 860px) { .dh-cards { grid-template-columns: repeat(2, 1fr); } }
+.dh-card { text-align: left; padding: var(--sp-4); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-1-solid); cursor: pointer; font: inherit; position: relative; transition: border-color var(--dur-fast), background var(--dur-fast); }
+.dh-card:hover:not(.is-placed) { border-color: hsl(var(--gold-deep) / .5); }
+.dh-card .dh-who { font-family: var(--font-mono); font-size: .6rem; letter-spacing: .1em; text-transform: uppercase; color: var(--muted-foreground); display: block; margin-bottom: 4px; }
+.dh-card .dh-line { font-size: var(--fs-sm); font-weight: 500; }
+.dh-card .dh-step { position: absolute; top: -10px; right: -6px; width: 26px; height: 26px; border-radius: 50%; background: var(--primary); color: var(--primary-foreground); border: 1px solid hsl(var(--gold-deep)); font-family: var(--font-mono); font-weight: 600; font-size: var(--fs-xs); display: none; place-items: center; }
+.dh-card.is-placed { border-color: var(--primary-deep); background: hsl(var(--gold) / .1); cursor: default; }
+.dh-card.is-placed .dh-step { display: grid; }
+.dh-card.is-placed .dh-name { color: var(--primary-deep); }
+.dh-card .dh-name { display: block; margin-top: 8px; font-family: var(--font-mono); font-size: .62rem; letter-spacing: .1em; text-transform: uppercase; color: var(--subtle-foreground); }
+
+.closer { text-align: center; padding: clamp(50px, 8vh, 90px) 0 clamp(80px, 10vh, 120px); }
+.closer h2 { font-size: var(--fs-3xl); max-width: 22ch; margin: 0 auto var(--sp-3); }
+.closer p { color: var(--muted-foreground); max-width: 54ch; margin: 0 auto; }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="site-header__inner">
+    <a class="brand" href="#top"><span class="brand-ring" aria-hidden="true"></span>IS 311 <span class="brand-label">&middot; UW Oshkosh</span></a>
+    <div class="cluster">
+      <span class="badge">Module 10 &middot; Video 3 of 5</span>
+      <span class="badge" data-tone="danger" id="tripBadge">Photo in transit &middot; leg 3</span>
+    </div>
+  </div>
+  <div class="header-progress" id="progress"></div>
+</header>
+
+<main id="top">
+
+<section class="hero">
+  <div class="wrap">
+    <span class="kicker">One message's road trip</span>
+    <h1>Your phone has never talked to the internet.</h1>
+    <p class="lede">Neither has your laptop, or the thermostat. And the internet ran out of addresses in 2011 — fifteen years ago — and you never felt a thing. Both statements are true. Both are the same story, and it's the story of your photo's return address.</p>
+    <div class="def-quote card" data-reveal>
+      <p>An I P address is <em>a number that uniquely identifies a device</em> on a network — and tonight there are eight billion people, thirty devices per apartment, and a four-billion-address pool.</p>
+      <span class="cite">The math should not work. Here's why it does.</span>
+    </div>
+    <div class="stage stage--pad rt-map" data-reveal aria-label="Route map: leg three of five, the return address">
+      <span class="rt-odo">Trip odometer &middot; leg 3 of 5 &middot; the return address</span>
+      <div class="rt-strip" aria-hidden="true">
+        <div class="rt-node rt-node--dot"><span class="rt-stoplab">Dorm</span></div>
+        <div class="rt-leg is-done"><div class="rt-bar"></div><div class="rt-leglab">the building</div></div>
+        <div class="rt-node is-done"><span class="rt-stoplab">Campus edge</span></div>
+        <div class="rt-leg is-done"><div class="rt-bar"></div><div class="rt-leglab">the highway</div></div>
+        <div class="rt-node is-done"></div>
+        <div class="rt-leg is-current"><div class="rt-bar"></div><div class="rt-leglab">the address</div></div>
+        <div class="rt-node is-here"></div>
+        <div class="rt-leg"><div class="rt-bar"></div><div class="rt-leglab">the name</div></div>
+        <div class="rt-node"></div>
+        <div class="rt-leg"><div class="rt-bar"></div><div class="rt-leglab">the seal</div></div>
+        <div class="rt-node rt-node--dot"><span class="rt-stoplab">Her phone &middot; Madison</span></div>
+      </div>
+      <p class="rt-cap">Deep in foreign territory, the photo needs a return address that means something everywhere — not just on your street.</p>
+    </div>
+  </div>
+</section>
+
+<section id="act1">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">The campus demo &middot; try predicting it</span>
+      <h2>Your machine says one number. What does the internet say?</h2>
+      <p>On a Windows machine, <span class="mono">ipconfig</span> shows the address your machine believes it has. Ryan runs it on the campus network — then checks d n s stuff dot com, which reports the address the internet actually sees. Call it before you look.</p>
+    </div>
+    <div class="stage stage--pad stage--live" data-reveal>
+      <div class="term" role="img" aria-label="Terminal output of ipconfig showing address 10.250.1.165">
+        <span class="t-dim">C:\Users\ryan&gt;</span> ipconfig<br />
+        <span class="t-dim">Wireless LAN adapter Wi-Fi:</span><br />
+        &nbsp;&nbsp;IPv4 Address . . . . . . . : <span class="t-hot">10.250.1.165</span>
+      </div>
+      <p class="setup-line">Now he opens d n s stuff dot com. What address does the internet report?</p>
+      <div class="predict-row" role="group" aria-label="Your prediction">
+        <button class="btn" data-guess="same" aria-pressed="false">The same: 10.250.1.165</button>
+        <button class="btn" data-guess="diff" aria-pressed="false">A different number entirely</button>
+        <button class="btn" data-guess="site" aria-pressed="false">Depends on the website</button>
+      </div>
+      <div class="feedback" data-tone="info" id="natFeedback" role="status"></div>
+      <div class="nat-flow" id="natFlow" aria-hidden="false">
+        <div class="nat-card card card--solid">
+          <div class="metric"><span class="metric__label">Your machine believes</span><span class="metric__value mono">10.250.1.165</span></div>
+          <p class="text-subtle" style="font-size:var(--fs-2xs); margin-top:6px">private &middot; invalid on the internet</p>
+        </div>
+        <div class="nat-box" id="natBox"><small>network address translation</small>N A T</div>
+        <div class="nat-card card card--solid">
+          <div class="metric"><span class="metric__label">The internet sees</span><span class="metric__value mono" data-tone="primary">67.53.185.162</span></div>
+          <p class="text-subtle" style="font-size:var(--fs-2xs); margin-top:6px">public &middot; one per household or campus</p>
+        </div>
+      </div>
+      <div class="range-chips" id="rangeChips" hidden>
+        <span class="badge" data-tone="primary">private: 10.x.x.x</span>
+        <span class="badge" data-tone="primary">private: 192.168.x.x</span>
+        <span class="badge">the gap between the two numbers IS N A T</span>
+      </div>
+    </div>
+    <div class="trip-note" id="note1"><span class="trip-tag">&#8618; mile marker</span>N A T adds a little overhead — it's slower — which is part of why version six exists. Until admins and users get comfortable, N A T stays heavily in use.</div>
+  </div>
+</section>
+
+<section id="act2">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Follow the public address</span>
+      <h2>Four devices in the apartment. Only one talks to the internet.</h2>
+      <p>Which one actually holds the public address?</p>
+    </div>
+    <div class="stage stage--pad" data-reveal>
+      <div class="dev-grid" role="group" aria-label="Pick the device with the public address">
+        <button class="dev" type="button" data-correct="false" aria-pressed="false" data-why="Your phone holds a private ten-dot number the router leased it. Private addresses aren't valid on the internet — nothing out there can even route to one."><strong>Your phone</strong><span>sent tonight's photo</span></button>
+        <button class="dev" type="button" data-correct="false" aria-pressed="false" data-why="Same deal as the phone: a private address, handed out by the router, meaningless beyond your own walls."><strong>Your laptop</strong><span>streaming something</span></button>
+        <button class="dev" type="button" data-correct="false" aria-pressed="false" data-why="The thermostat whispers to the router; the router talks to the world. If every thermostat had a public address, the 2011 shortage would have hit years earlier."><strong>The thermostat</strong><span>reporting 68 degrees</span></button>
+        <button class="dev" type="button" data-correct="true" aria-pressed="false"><strong>The router</strong><span>blinking in the closet</span></button>
+      </div>
+      <div class="feedback" data-tone="info" id="devFeedback" role="status"></div>
+      <div class="callout mailroom" data-reveal>
+        <p><strong>The dorm mail room, in other words.</strong> One street address for the whole building — that's the public I P. The mail room assigns room numbers inside — those are the private, leased addresses. Room numbers mean nothing outside the building, and the outside world never needs them: every letter just says the street address, and the mail room knows the rest.</p>
+      </div>
+    </div>
+    <div class="trip-note" id="note2"><span class="trip-tag">&#8618; mile marker</span>So claim one from the top of the page holds: your phone never talks to the internet. Your <em>house</em> does — and tonight, the campus did, signing your photo's postcard with the building's street address.</div>
+  </div>
+</section>
+
+<section id="act3">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">32 bits vs 128 bits</span>
+      <h2>How much bigger is version six, really?</h2>
+      <p>Version four's pool ran dry with four billion. Version six is 128 bits. Before you open the comparisons — guess how many addresses that gives every person on Earth.</p>
+    </div>
+    <div class="stage stage--pad" data-reveal>
+      <div class="predict-row" role="group" aria-label="Your prediction" style="margin-top:0">
+        <button class="btn" data-scale="dozen" aria-pressed="false">A few dozen each</button>
+        <button class="btn" data-scale="thousand" aria-pressed="false">A few thousand each</button>
+        <button class="btn" data-scale="trillion" aria-pressed="false">Many trillions each</button>
+      </div>
+      <div class="feedback" data-tone="info" id="scaleFeedback" role="status"></div>
+      <div class="scale-cols">
+        <div class="scale-col">
+          <h3>I P version four</h3>
+          <p class="mono-sub">since ~1980 &middot; four octets &middot; 32 bits</p>
+          <div class="metric"><span class="metric__label">Total addresses (two to the 32nd)</span><span class="metric__value" id="v4Count">0</span></div>
+          <p class="text-muted" style="font-size:var(--fs-sm); margin-top:var(--sp-3)">Not even one per person alive — and Ryan alone needs addresses for laptops, a phone, a thermostat, and a garage door. The pool officially ran dry in 2011.</p>
+        </div>
+        <div class="scale-col">
+          <h3>I P version six</h3>
+          <p class="mono-sub">drafted 1998 &middot; standard 2017 &middot; hexadecimal shorthand &middot; 128 bits</p>
+          <div class="metric"><span class="metric__label">Total addresses (two to the 128th)</span><span class="metric__value" data-tone="primary">79+ octillion</span></div>
+          <p class="v6-digits">79,228,162,514,264,337,593,543,950,336 — and no, nobody knows what happened to version five.</p>
+          <div class="wow-chips">
+            <button class="wow" type="button" aria-expanded="false"><span class="wow-q">Compared to the stars&hellip;</span><span class="wow-a">More addresses than stars in the known universe.</span></button>
+            <button class="wow" type="button" aria-expanded="false"><span class="wow-q">Compared to the planet&hellip;</span><span class="wow-a">Several million addresses for every square inch of Earth's surface.</span></button>
+            <button class="wow" type="button" aria-expanded="false"><span class="wow-q">Compared to you&hellip;</span><span class="wow-a">Many trillions of addresses for every single person on Earth.</span></button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="trip-note" id="note3"><span class="trip-tag">&#8618; mile marker</span>Those octets are binary underneath — each one an eight-digit binary number, written in decimal for human eyes. Converting between them is two or three glorious weeks of Ryan's networking class, if you're curious.</div>
+  </div>
+</section>
+
+<section id="act4">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">The four-step handshake</span>
+      <h2>Where did your phone's address come from? Run the conversation.</h2>
+      <p>Four lines of dialogue between a machine that just woke up and the D H C P server down the hall. Click them in the order they're spoken.</p>
+    </div>
+    <div class="stage stage--pad stage--live" data-reveal>
+      <div class="dh-cards" id="dhCards">
+        <button class="dh-card" type="button" data-step="2" data-why="The server can't offer an address to a machine it doesn't know exists. Somebody has to shout first."><span class="dh-step" aria-hidden="true"></span><span class="dh-who">the D H C P server</span><span class="dh-line">&ldquo;I do. Here's one that's valid on this network — want it?&rdquo;</span><span class="dh-name">offer</span></button>
+        <button class="dh-card" type="button" data-step="4" data-why="The acknowledge is the server's final stamp on a done deal. Three steps have to happen before anyone can say 'it's yours.'"><span class="dh-step" aria-hidden="true"></span><span class="dh-who">the D H C P server</span><span class="dh-line">&ldquo;It's yours — for the next 24 hours.&rdquo;</span><span class="dh-name">acknowledge</span></button>
+        <button class="dh-card" type="button" data-step="1"><span class="dh-step" aria-hidden="true"></span><span class="dh-who">your machine</span><span class="dh-line">&ldquo;Hey — I just woke up with no address. Anyone out there have one?&rdquo;</span><span class="dh-name">discover</span></button>
+        <button class="dh-card" type="button" data-step="3" data-why="Your machine can't take what it hasn't been offered yet. Discover, then offer — then this."><span class="dh-step" aria-hidden="true"></span><span class="dh-who">your machine</span><span class="dh-line">&ldquo;Great — I'll take that one, formally.&rdquo;</span><span class="dh-name">request</span></button>
+      </div>
+      <div class="feedback" data-tone="danger" id="dhFeedback" role="status"></div>
+    </div>
+    <div class="trip-note" id="note4"><span class="trip-tag">&#8618; mile marker</span>That time limit is the <em>lease</em> — hours, a day, a week — and it's why the same laptop just works at home, at a hotel, and on campus. Wherever you land, your machine asks, and the local mail room assigns it a room.</div>
+  </div>
+</section>
+
+<section id="recall">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Before you go &middot; the video in one breath</span>
+      <h2>Say each answer out loud. Then check.</h2>
+      <p>Four lines, in the video's own words. If one stalls, that's the leg to re-drive.</p>
+    </div>
+    <ol class="recall" id="recallList" data-reveal>
+      <li>
+        <button type="button"><span class="recall__q">An IP address is&hellip; and v4 vs v6 in one line each:&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;<strong>a number that uniquely identifies a device on a network</strong>. Version four: four octets, 32 bits, ~<strong>four billion</strong> addresses, dry since <strong>2011</strong>. Version six: hexadecimal, <strong>128 bits</strong>, seventy-nine octillion — several million addresses for every square inch of Earth.</div>
+      </li>
+      <li>
+        <button type="button"><span class="recall__q">Your phone has never talked to the internet, because&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;<strong>your house talks to the internet</strong> — the ISP hands your router exactly one public address, and <strong>NAT</strong> translates everything behind it. The dorm analogy: one street address for the building, the mail room hands out room numbers, and <strong>room numbers mean nothing outside the building</strong>.</div>
+      </li>
+      <li>
+        <button type="button"><span class="recall__q">Catch NAT in the act:&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;<strong>ipconfig</strong> shows the machine's own (private) number — a 10.x or 192.168.x — while a what's-my-IP site reports the <strong>public address the internet actually sees</strong>. Two different numbers, same connection. The gap between them <em>is</em> NAT.</div>
+      </li>
+      <li>
+        <button type="button"><span class="recall__q">The DHCP handshake, four steps:&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;<strong>discover</strong> ("I need an address — anyone?"), <strong>offer</strong> ("here's one"), <strong>request</strong> ("I'll take it"), <strong>acknowledge</strong> ("yours, for a lease"). The lease is why the same laptop just works at home, at a hotel, and on campus — wherever you land, the local mail room assigns you a room.</div>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section class="closer">
+  <div class="wrap">
+    <h2>Return address secured. But you never typed a single number tonight.</h2>
+    <p>You typed a name. Somebody turned it into a number without asking you — and somebody, somewhere, decided that three different bars in three different places could all be called The Bar. Next video: leg 4, the names.</p>
+  </div>
+</section>
+
+</main>
+
+<script src="_system/interactions.js"></script>
+<script>
+(function(){
+  "use strict";
+  IS311.reveal("[data-reveal]");
+
+  var progress = document.getElementById("progress");
+  document.addEventListener("scroll", function(){
+    var h = document.documentElement;
+    progress.style.width = (h.scrollTop / (h.scrollHeight - h.clientHeight) * 100) + "%";
+  }, { passive: true });
+
+  /* ---------------- Act 1: two-address reveal ---------------- */
+  var natButtons = document.querySelectorAll("#act1 [data-guess]");
+  var natFeedback = document.getElementById("natFeedback");
+  var natFlow = document.getElementById("natFlow");
+  var natLeads = {
+    same: "That's the intuitive answer — and it's wrong in the most useful way. The internet reports 67.53.185.162, a completely different number. 10.250.1.165 is a private address; it isn't even valid out there. The gap between the two numbers is N A T in action.",
+    diff: "Correct — 67.53.185.162, nothing like the ten-dot number. The machine's address is private and invalid on the internet; the public one belongs to the campus connection. The gap between the two is N A T in action.",
+    site: "Reasonable guess — but no. Every site Ryan visits sees the same public address: 67.53.185.162. What it never sees is the ten-dot number, because private addresses aren't valid on the internet. The translation in between is N A T."
+  };
+  natButtons.forEach(function(btn){
+    btn.addEventListener("click", function(){
+      natButtons.forEach(function(b){ b.setAttribute("aria-pressed", "false"); });
+      btn.setAttribute("aria-pressed", "true");
+      var g = btn.getAttribute("data-guess");
+      natFeedback.setAttribute("data-tone", g === "diff" ? "success" : "info");
+      natFeedback.textContent = natLeads[g];
+      natFeedback.classList.add("is-shown");
+      natFlow.classList.add("is-shown");
+      document.getElementById("rangeChips").hidden = false;
+      IS311.pulseOnce(document.getElementById("natBox"));
+      document.getElementById("note1").classList.add("is-shown");
+      IS311.announce(natLeads[g]);
+    });
+  });
+
+  /* ---------------- Act 2: who's really talking ---------------- */
+  var devs = document.querySelectorAll("#act2 .dev");
+  var devFeedback = document.getElementById("devFeedback");
+  devs.forEach(function(dev){
+    dev.addEventListener("click", function(){
+      devs.forEach(function(d){ d.setAttribute("aria-pressed", d === dev ? "true" : "false"); });
+      var correct = dev.getAttribute("data-correct") === "true";
+      devFeedback.setAttribute("data-tone", correct ? "success" : "danger");
+      devFeedback.textContent = correct
+        ? "The router — the one device holding the public address Spectrum or A T and T issued, and the only thing in the house that talks directly to the internet. Everything else talks to the router. Your house talks; the devices just talk to the house."
+        : dev.getAttribute("data-why");
+      devFeedback.classList.add("is-shown");
+      if (correct) document.getElementById("note2").classList.add("is-shown");
+      IS311.announce(devFeedback.textContent);
+    });
+  });
+
+  /* ---------------- Act 3: scale strip ---------------- */
+  var scaleButtons = document.querySelectorAll("#act3 [data-scale]");
+  var scaleFeedback = document.getElementById("scaleFeedback");
+  var v4Counted = false;
+  var scaleLeads = {
+    dozen: "Off by a comical number of zeros — it's many trillions per person. Version six wasn't sized for need; it was sized so we never run out again, no matter how fast smart devices multiply.",
+    thousand: "Still off by a comical number of zeros — it's many trillions per person. Version six wasn't sized for need; it was sized so we never run out again, period.",
+    trillion: "Correct — many trillions each, and even that undersells it. Open the comparisons: the numbers only get sillier."
+  };
+  scaleButtons.forEach(function(btn){
+    btn.addEventListener("click", function(){
+      scaleButtons.forEach(function(b){ b.setAttribute("aria-pressed", "false"); });
+      btn.setAttribute("aria-pressed", "true");
+      var g = btn.getAttribute("data-scale");
+      scaleFeedback.setAttribute("data-tone", g === "trillion" ? "success" : "info");
+      scaleFeedback.textContent = scaleLeads[g];
+      scaleFeedback.classList.add("is-shown");
+      if (!v4Counted) {
+        v4Counted = true;
+        IS311.countUp(document.getElementById("v4Count"), 4294967296, { duration: 1400 });
+      }
+      document.getElementById("note3").classList.add("is-shown");
+      IS311.announce(scaleLeads[g]);
+    });
+  });
+  document.querySelectorAll("#act3 .wow").forEach(function(w){
+    w.addEventListener("click", function(){
+      var open = w.getAttribute("aria-expanded") === "true";
+      w.setAttribute("aria-expanded", open ? "false" : "true");
+      if (!open) IS311.announce(w.querySelector(".wow-a").textContent);
+    });
+  });
+
+  /* ---------------- Act 4: DHCP handshake ---------------- */
+  var dhCards = Array.prototype.slice.call(document.querySelectorAll("#dhCards .dh-card"));
+  var dhFeedback = document.getElementById("dhFeedback");
+  var tripBadge = document.getElementById("tripBadge");
+  var dhNext = 1;
+  var dhOk = {
+    1: "Step 1 — discover. The machine knows it's on an I P network and owns nothing. So it shouts.",
+    2: "Step 2 — offer. The server keeps a pool of addresses valid on this network and leases them out.",
+    3: "Step 3 — request. The machine formally accepts, so the server knows which offer stuck.",
+    4: "Step 4 — acknowledge. It's yours, for the length of the lease. Handshake complete."
+  };
+  dhCards.forEach(function(card){
+    card.addEventListener("click", function(){
+      var n = parseInt(card.getAttribute("data-step"), 10);
+      if (card.classList.contains("is-placed")) return;
+      if (n !== dhNext) {
+        dhFeedback.setAttribute("data-tone", "danger");
+        dhFeedback.textContent = card.getAttribute("data-why") || "Out of order — start with the machine that just woke up owning nothing.";
+        dhFeedback.classList.add("is-shown");
+        IS311.announce("Not yet. " + dhFeedback.textContent);
+        return;
+      }
+      card.classList.add("is-placed");
+      card.querySelector(".dh-step").textContent = n;
+      dhFeedback.setAttribute("data-tone", n === 4 ? "success" : "info");
+      dhFeedback.textContent = dhOk[n] + (n === 4 ? " Discover, offer, request, acknowledge — and tonight it had already happened before you tapped send." : "");
+      dhFeedback.classList.add("is-shown");
+      dhNext++;
+      if (n === 4) {
+        document.getElementById("note4").classList.add("is-shown");
+        tripBadge.textContent = "Leg 3 · return address secured";
+        tripBadge.setAttribute("data-tone", "success");
+        IS311.pulseOnce(tripBadge);
+      }
+      IS311.announce(dhOk[n]);
+    });
+  });
+
+  /* ---------------- Recall: the video in one breath ---------------- */
+  IS311.recall(document.getElementById("recallList"));
+})();
+</script>
+<!-- IS311_TUTOR_START -->
+<style>
+  .ist311-fab{position:fixed;right:24px;bottom:24px;z-index:2147482000;display:inline-flex;align-items:center;gap:10px;
+    padding:12px 18px 12px 15px;border:0;cursor:pointer;border-radius:var(--radius-full,999px);
+    font-family:var(--font-display,system-ui);font-weight:700;font-size:15px;color:hsl(var(--ink,240 6% 10%));
+    background:linear-gradient(135deg,hsl(var(--gold,48 100% 51%)),hsl(var(--gold-deep,44 100% 44%)));
+    box-shadow:var(--shadow-lg,0 16px 40px -12px rgba(20,20,24,.22));
+    transition:transform var(--dur-fast,200ms) var(--ease-out,ease),box-shadow var(--dur-fast,200ms) var(--ease-out,ease)}
+  .ist311-fab:hover{transform:translateY(-2px);box-shadow:var(--shadow-lg),var(--shadow-gold,0 8px 24px -8px rgba(196,158,0,.45))}
+  .ist311-fab:focus-visible{outline:3px solid var(--ring,rgba(196,158,0,.55));outline-offset:3px}
+  .ist311-fab svg{width:22px;height:22px;display:block}
+  .ist311-fab .ist311-dot{width:9px;height:9px;border-radius:50%;background:hsl(var(--ink,240 6% 10%));animation:ist311pulse 2.6s infinite}
+  @keyframes ist311pulse{0%{box-shadow:0 0 0 0 hsl(var(--ink,240 6% 10%) / .45)}70%{box-shadow:0 0 0 10px transparent}100%{box-shadow:0 0 0 0 transparent}}
+  .ist311-scrim{position:fixed;inset:0;z-index:2147482050;background:hsl(var(--ink,240 6% 10%) / .34);
+    -webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity var(--dur-base,320ms)}
+  .ist311-panel{position:fixed;right:0;top:0;height:100dvh;height:100vh;width:min(440px,100vw);z-index:2147482100;
+    display:flex;flex-direction:column;transform:translateX(104%);transition:transform var(--dur-slow,520ms) var(--ease-out,ease);
+    background:hsl(var(--bone,42 45% 97%) / .88);-webkit-backdrop-filter:blur(22px) saturate(1.4);backdrop-filter:blur(22px) saturate(1.4);
+    border-left:1px solid var(--border,rgba(20,20,24,.12));box-shadow:-24px 0 60px hsl(var(--ink,240 6% 10%) / .28)}
+  .ist311-panel[hidden],.ist311-scrim[hidden]{display:none}
+  .ist311-open .ist311-panel{transform:translateX(0)}
+  .ist311-open .ist311-scrim{opacity:1;pointer-events:auto}
+  .ist311-head{display:flex;align-items:center;gap:12px;padding:15px 15px 13px;border-bottom:1px solid var(--border,rgba(20,20,24,.12));
+    font-family:var(--font-display,system-ui)}
+  .ist311-ring{width:34px;height:34px;flex:0 0 auto;border-radius:50%;border:3px solid hsl(var(--gold,48 100% 51%));display:grid;place-items:center;
+    font-weight:800;font-size:11px;color:hsl(var(--ink,240 6% 10%));background:var(--surface-2,rgba(255,255,255,.86))}
+  .ist311-title{font-weight:800;font-size:15px;color:hsl(var(--ink,240 6% 10%));line-height:1.15}
+  .ist311-sub{font-size:11.5px;color:var(--muted-foreground,#5A5A62);font-family:var(--font-mono,monospace);letter-spacing:.01em;margin-top:1px}
+  .ist311-x{margin-left:auto;width:34px;height:34px;border:0;border-radius:var(--radius-sm,8px);cursor:pointer;background:hsl(var(--ink,240 6% 10%) / .06);
+    color:hsl(var(--ink,240 6% 10%));font-size:21px;line-height:1;display:grid;place-items:center;transition:background var(--dur-instant,120ms)}
+  .ist311-x:hover{background:hsl(var(--ink,240 6% 10%) / .13)}
+  .ist311-x:focus-visible{outline:3px solid var(--ring,rgba(196,158,0,.55));outline-offset:2px}
+  .ist311-body{flex:1;min-height:0;position:relative;background:#fff}
+  .ist311-body iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+  .ist311-load{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;
+    color:var(--muted-foreground,#5A5A62);font-family:var(--font-mono,monospace);font-size:13px}
+  @media (prefers-reduced-motion:reduce){.ist311-fab,.ist311-panel,.ist311-scrim{transition:none}.ist311-fab .ist311-dot{animation:none}}
+</style>
+<button class="ist311-fab" type="button" id="ist311-fab" aria-haspopup="dialog" aria-expanded="false" aria-controls="ist311-panel">
+  <span class="ist311-dot" aria-hidden="true"></span>
+  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4.2 5.6A2.4 2.4 0 0 1 6.6 3.2h10.8A2.4 2.4 0 0 1 19.8 5.6v6.6a2.4 2.4 0 0 1-2.4 2.4H10l-4.1 3.3a.55.55 0 0 1-.9-.43V14.6a2.4 2.4 0 0 1-.6-1.6z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="9" cy="9" r="1" fill="currentColor"/><circle cx="12.4" cy="9" r="1" fill="currentColor"/><circle cx="15.8" cy="9" r="1" fill="currentColor"/></svg>
+  Ask the AI Tutor
+</button>
+<div class="ist311-scrim" id="ist311-scrim" hidden></div>
+<aside class="ist311-panel" id="ist311-panel" role="dialog" aria-modal="true" aria-label="IS 311 AI Tutor" hidden>
+  <div class="ist311-head">
+    <span class="ist311-ring" aria-hidden="true">311</span>
+    <div>
+      <div class="ist311-title">IS 311 AI Tutor</div>
+      <div class="ist311-sub">Module 10 &middot; ask about this lesson</div>
+    </div>
+    <button class="ist311-x" type="button" id="ist311-close" aria-label="Close AI Tutor">&times;</button>
+  </div>
+  <div class="ist311-body">
+    <div class="ist311-load" id="ist311-load">Loading the tutor&hellip;</div>
+    <iframe id="ist311-frame" title="IS 311 AI Tutor" data-src="https://www.playlab.ai/embedded/cmt33u8fa1jz7m50x1e9ayc7e" allow="clipboard-write" loading="lazy"></iframe>
+  </div>
+</aside>
+<script>
+(function(){
+  // b-roll capture guard: the capture fitter loads pages with ?cap=N and only
+  // hides sections inside <main>; a fixed pill would land in every frame.
+  if (new URLSearchParams(location.search).has('cap')) {
+    ['ist311-fab','ist311-panel','ist311-scrim'].forEach(function(id){
+      var n=document.getElementById(id); if(n&&n.parentNode){n.parentNode.removeChild(n);}
+    });
+    return;
+  }
+  var root=document.documentElement,
+      fab=document.getElementById('ist311-fab'),
+      panel=document.getElementById('ist311-panel'),
+      scrim=document.getElementById('ist311-scrim'),
+      closeBtn=document.getElementById('ist311-close'),
+      frame=document.getElementById('ist311-frame'),
+      load=document.getElementById('ist311-load'),
+      lastFocus=null, loaded=false;
+  function openPanel(){
+    if(!loaded){ loaded=true; frame.src=frame.getAttribute('data-src');
+      frame.addEventListener('load',function(){ load.style.display='none'; }); }
+    lastFocus=document.activeElement;
+    panel.hidden=false; scrim.hidden=false;
+    requestAnimationFrame(function(){ root.classList.add('ist311-open'); });
+    fab.setAttribute('aria-expanded','true');
+    closeBtn.focus();
+    document.addEventListener('keydown',onKey);
+  }
+  function closePanel(){
+    root.classList.remove('ist311-open');
+    fab.setAttribute('aria-expanded','false');
+    document.removeEventListener('keydown',onKey);
+    setTimeout(function(){ panel.hidden=true; scrim.hidden=true; },400);
+    if(lastFocus&&lastFocus.focus){lastFocus.focus();}else{fab.focus();}
+  }
+  function onKey(e){ if(e.key==='Escape'||e.key==='Esc'){ closePanel(); } }
+  fab.addEventListener('click',openPanel);
+  closeBtn.addEventListener('click',closePanel);
+  scrim.addEventListener('click',closePanel);
+})();
+</script>
+<!-- IS311_TUTOR_END -->
+</body>
+</html>

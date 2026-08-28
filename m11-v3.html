@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>IS 311 · Module 11 · Video 3 — Defense in Depth</title>
+<meta name="description" content="Interactive companion to UW Oshkosh IS 311 Module 11, Video 3: strip layers from a minus-twenty February outfit, sort authentication from authorization, stack the six defense-in-depth layers and replay three attacks against them, and test what really makes a password strong." />
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="_system/theme.css" />
+<link rel="stylesheet" href="_system/components.css" />
+
+<style>
+/* Page-specific styling only. Namespace: fv3- */
+
+.hero { padding: clamp(96px, 14vh, 150px) 0 clamp(50px, 7vh, 80px); }
+.hero h1 { font-size: var(--fs-4xl); line-height: .98; max-width: 18ch; margin: .6rem 0 1rem; }
+.hero p.lede { font-size: var(--fs-lg); color: var(--muted-foreground); max-width: 54ch; margin-bottom: var(--sp-6); }
+
+.playnote { border-left: 3px solid var(--primary-deep); background: hsl(var(--gold) / .06); padding: var(--sp-3) var(--sp-4); border-radius: 0 var(--radius) var(--radius) 0; font-size: var(--fs-sm); color: var(--muted-foreground); opacity: 0; max-height: 0; overflow: hidden; margin-top: 0; transition: opacity var(--dur-base), max-height var(--dur-base) var(--ease-out), margin-top var(--dur-base); }
+.playnote.is-shown { opacity: 1; max-height: 220px; margin-top: var(--sp-5); }
+.playnote .tag { display: block; font-family: var(--font-mono); font-size: .62rem; letter-spacing: .14em; text-transform: uppercase; color: var(--primary-deep); margin-bottom: 4px; }
+
+/* ---- minus-twenty rig ---- */
+.fv3-freeze { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(20px, 3vw, 44px); align-items: start; }
+@media (max-width: 860px) { .fv3-freeze { grid-template-columns: 1fr; } }
+.fv3-gear { display: flex; flex-direction: column; }
+.fv3-gearrow { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-4); padding: var(--sp-3) 0; border-bottom: 1px solid var(--border-soft); }
+.fv3-gearrow:last-of-type { border-bottom: none; }
+.fv3-gearrow .lbl { font-weight: 700; font-size: var(--fs-sm); }
+.fv3-gearrow .lbl span { display: block; font-weight: 400; color: var(--muted-foreground); font-size: var(--fs-xs); margin-top: 2px; }
+.fv3-verdict { margin-top: var(--sp-4); padding: var(--sp-4); border-radius: var(--radius); background: hsl(var(--ink) / .04); font-size: var(--fs-sm); min-height: 84px; }
+.fv3-verdict .temp { font-family: var(--font-mono); font-weight: 600; font-size: var(--fs-lg); display: block; margin-bottom: 4px; }
+.fv3-verdict[data-state="ok"] .temp { color: var(--success-fg); }
+.fv3-verdict[data-state="bad"] .temp { color: var(--danger-fg); }
+.fv3-stackmini { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.fv3-stackmini li { border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 8px 14px; font-size: var(--fs-xs); display: flex; justify-content: space-between; gap: var(--sp-3); background: var(--surface-1-solid); transition: background var(--dur-fast), border-color var(--dur-fast); }
+.fv3-stackmini .sec { font-weight: 700; }
+.fv3-stackmini .win { color: var(--subtle-foreground); font-family: var(--font-mono); font-size: var(--fs-2xs); }
+.fv3-stackmini li.is-gap { border-color: var(--danger-fg); background: var(--danger-bg); }
+.fv3-stackmini li.is-core { background: var(--surface-inverse); color: var(--foreground-inverse); border-color: var(--surface-inverse); font-family: var(--font-mono); letter-spacing: .1em; text-transform: uppercase; justify-content: center; }
+
+/* ---- rights: authN vs authZ + factor counter ---- */
+.fv3-claims { display: flex; flex-direction: column; }
+.fv3-claim { display: grid; grid-template-columns: 1fr auto; gap: var(--sp-3); align-items: center; padding: var(--sp-3) 0; border-bottom: 1px solid var(--border-soft); }
+.fv3-claim:last-of-type { border-bottom: none; }
+@media (max-width: 700px) { .fv3-claim { grid-template-columns: 1fr; } }
+.fv3-claim .stmt { font-size: var(--fs-sm); font-weight: 600; }
+.fv3-claim .pick { display: flex; gap: var(--sp-2); flex: none; }
+.fv3-claim .pick .btn[data-state="right"] { border-color: var(--success-fg); background: var(--success-bg); color: var(--success-fg); }
+.fv3-claim .pick .btn[data-state="wrong"] { border-color: var(--danger-fg); background: var(--danger-bg); color: var(--danger-fg); }
+.fv3-claim .why { grid-column: 1 / -1; display: none; font-size: var(--fs-xs); color: var(--muted-foreground); padding: 0 0 var(--sp-2); }
+.fv3-claim.is-done .why, .fv3-claim.is-missed .why { display: block; }
+
+/* ---- builder ---- */
+.fv3-builder { display: grid; grid-template-columns: .9fr 1.1fr; gap: clamp(20px, 3vw, 44px); align-items: start; }
+@media (max-width: 860px) { .fv3-builder { grid-template-columns: 1fr; } }
+.fv3-tray { display: flex; flex-wrap: wrap; gap: var(--sp-2); min-height: 46px; }
+.fv3-tray .chip[disabled] { opacity: .35; cursor: default; }
+.fv3-slots { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.fv3-slot { border: 1px dashed var(--border); border-radius: var(--radius); padding: 10px 16px; display: flex; align-items: baseline; gap: var(--sp-3); font-size: var(--fs-sm); min-height: 44px; transition: border-color var(--dur-fast), background var(--dur-fast); background: hsl(var(--ink) / .02); }
+.fv3-slot .pos { font-family: var(--font-mono); font-size: var(--fs-2xs); color: var(--subtle-foreground); flex: none; width: 8.5em; }
+.fv3-slot .fill { font-weight: 700; }
+.fv3-slot .tools { margin-left: auto; font-size: var(--fs-2xs); color: var(--muted-foreground); font-family: var(--font-mono); text-align: right; }
+.fv3-slot.is-filled { border-style: solid; border-color: var(--border); background: var(--surface-1-solid); }
+.fv3-slot.is-next { border-color: var(--primary-deep); background: hsl(var(--gold) / .06); }
+.fv3-slot.is-catch { border-color: var(--success-fg); background: var(--success-bg); }
+.fv3-slot.is-pass { border-color: var(--border); opacity: .75; }
+.fv3-slot button.fv3-predictlayer { margin-left: auto; }
+.fv3-core { border: none; background: var(--surface-inverse); color: var(--foreground-inverse); border-radius: var(--radius); padding: 10px 16px; text-align: center; font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .16em; text-transform: uppercase; }
+.fv3-attacks { display: flex; gap: var(--sp-2); flex-wrap: wrap; margin-top: var(--sp-4); }
+.fv3-attacks .btn[aria-pressed="true"] { background: var(--primary); border-color: hsl(var(--gold-deep)); }
+.fv3-replay { margin-top: var(--sp-4); font-size: var(--fs-sm); }
+.fv3-replay ol { list-style: none; margin: var(--sp-3) 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.fv3-replay li { display: flex; gap: var(--sp-3); align-items: baseline; padding: 6px 12px; border-radius: var(--radius-sm); background: hsl(var(--ink) / .03); font-size: var(--fs-xs); }
+.fv3-replay .vlabel { font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .08em; flex: none; width: 4.5em; text-transform: uppercase; }
+.fv3-replay li[data-v="pass"] .vlabel { color: var(--subtle-foreground); }
+.fv3-replay li[data-v="swing"] .vlabel { color: var(--info-fg); }
+.fv3-replay li[data-v="catch"] { background: var(--success-bg); }
+.fv3-replay li[data-v="catch"] .vlabel { color: var(--success-fg); font-weight: 600; }
+
+/* ---- password lab ---- */
+.fv3-duel { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-4); margin-bottom: var(--sp-5); }
+@media (max-width: 700px) { .fv3-duel { grid-template-columns: 1fr; } }
+.fv3-duelcard { text-align: left; font: inherit; cursor: pointer; padding: var(--sp-4); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-1-solid); }
+.fv3-duelcard:hover { border-color: hsl(var(--gold-deep) / .5); }
+.fv3-duelcard .pw { font-family: var(--font-mono); font-size: var(--fs-lg); display: block; margin-bottom: 4px; }
+.fv3-duelcard span.d { font-size: var(--fs-xs); color: var(--muted-foreground); }
+.fv3-duelcard[aria-pressed="true"][data-correct="true"] { border-color: var(--success-fg); background: var(--success-bg); }
+.fv3-duelcard[aria-pressed="true"][data-correct="false"] { border-color: var(--danger-fg); background: var(--danger-bg); }
+.fv3-lab { display: grid; grid-template-columns: 1.1fr .9fr; gap: clamp(20px, 3vw, 44px); align-items: start; margin-top: var(--sp-5); }
+@media (max-width: 860px) { .fv3-lab { grid-template-columns: 1fr; } }
+.fv3-labrow { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-4); padding: var(--sp-3) 0; border-bottom: 1px solid var(--border-soft); }
+.fv3-labrow .lbl { font-weight: 700; font-size: var(--fs-sm); }
+.fv3-labrow .lbl small { display: block; font-weight: 400; color: var(--muted-foreground); font-size: var(--fs-xs); }
+.fv3-labrow input[type="range"] { max-width: 200px; }
+.fv3-guessout .metric__value { font-size: var(--fs-2xl); }
+.fv3-accounts { list-style: none; margin: var(--sp-3) 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.fv3-accounts li { display: flex; justify-content: space-between; gap: var(--sp-3); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 8px 14px; font-size: var(--fs-xs); background: var(--surface-1-solid); font-family: var(--font-mono); }
+.fv3-accounts li .st { color: var(--success-fg); }
+.fv3-accounts li.is-popped { border-color: var(--danger-fg); background: var(--danger-bg); }
+.fv3-accounts li.is-popped .st { color: var(--danger-fg); }
+.fv3-accounts li.is-popped .nm { text-decoration: line-through; }
+
+.closer { text-align: center; padding: clamp(50px, 8vh, 90px) 0 clamp(80px, 10vh, 120px); }
+.closer h2 { font-size: var(--fs-3xl); max-width: 24ch; margin: 0 auto var(--sp-3); }
+.closer p { color: var(--muted-foreground); max-width: 56ch; margin: 0 auto; }
+.fv3-board { max-width: 460px; margin: var(--sp-8) auto 0; background: var(--surface-inverse); color: var(--foreground-inverse); border-radius: var(--radius-lg); padding: clamp(20px, 3vw, 32px); box-shadow: var(--shadow-lg); transform: rotate(-1deg); text-align: left; }
+.fv3-board .bh { font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .18em; text-transform: uppercase; color: hsl(var(--gold)); margin-bottom: var(--sp-3); display: flex; justify-content: space-between; }
+.fv3-board .words { font-size: var(--fs-xl); font-weight: 800; line-height: 1.5; letter-spacing: -.01em; }
+.fv3-board .bf { margin-top: var(--sp-3); font-size: var(--fs-xs); color: hsl(var(--bone) / .6); border-top: 1px solid hsl(var(--bone) / .14); padding-top: var(--sp-3); }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="site-header__inner">
+    <a class="brand" href="#top"><span class="brand-ring" aria-hidden="true"></span>IS 311 <span class="brand-label">&middot; UW Oshkosh</span></a>
+    <div class="cluster">
+      <span class="badge">Module 11 &middot; Video 3 of 4</span>
+      <span class="badge" data-tone="danger" id="moveBadge">One wall &middot; the myth</span>
+    </div>
+  </div>
+  <div class="header-progress" id="progress"></div>
+</header>
+
+<main id="top">
+
+<section class="hero">
+  <div class="wrap">
+    <span class="kicker">Anatomy of a breach &middot; move three of four</span>
+    <h1>Nobody survives February in just a really good hat.</h1>
+    <p class="lede">Minus twenty at a bus stop on Algoma Boulevard: you already know no single layer saves you — you survive in a <em>system</em> of layers, each covering the gaps in the others. Back at Fox Valley Outfitters, the C&thinsp;E&thinsp;O reads the consultant's report and asks, &ldquo;We have a firewall — aren't we covered?&rdquo; That's the myth. So run the test: the phish was sent, the payload was real. Suppose you had clicked. Which wall stops it? Trick question — if the defense is built right, <strong>they all get a swing.</strong></p>
+    <div class="cluster">
+      <span class="badge" data-tone="primary">Defense in depth</span>
+      <span class="badge">If one layer fails, the next picks up the slack</span>
+    </div>
+  </div>
+</section>
+
+<section id="freeze">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">The analogy, made literal</span>
+      <h2>Strip one layer. Watch where the cold gets in.</h2>
+      <p>Four winter layers, minus twenty outside. Every one covers a gap the others can't. Toggle any of them off — then read the security twin on the right, because the math is identical.</p>
+    </div>
+    <div class="stage stage--pad stage--live fv3-freeze" data-reveal>
+      <div class="fv3-gear">
+        <div class="fv3-gearrow" data-gear="base"><span class="lbl">Base layer<span>Wicks and holds warmth at the skin</span></span><button class="switch" aria-checked="true" aria-label="Base layer on"></button></div>
+        <div class="fv3-gearrow" data-gear="mid"><span class="lbl">Insulation<span>Fleece or down — traps the heat</span></span><button class="switch" aria-checked="true" aria-label="Insulation on"></button></div>
+        <div class="fv3-gearrow" data-gear="shell"><span class="lbl">Shell parka<span>Kills the wind before it reaches anything soft</span></span><button class="switch" aria-checked="true" aria-label="Shell parka on"></button></div>
+        <div class="fv3-gearrow" data-gear="hat"><span class="lbl">Hat<span>The one people skip — heat pours off the top</span></span><button class="switch" aria-checked="true" aria-label="Hat on"></button></div>
+        <div class="fv3-verdict" data-state="ok" id="freezeVerdict"><span class="temp">&minus;20&deg;F &middot; survivable</span><span id="freezeText">All four on. Each layer covers the others' gaps — that's the whole trick, and it's the same trick the security stack plays.</span></div>
+      </div>
+      <div>
+        <ul class="fv3-stackmini" id="stackMini" aria-label="The six security layers, outside in">
+          <li data-band="hat"><span class="sec">Human</span><span class="win">&harr; the layer people skip</span></li>
+          <li data-band="shell"><span class="sec">Physical</span><span class="win">&harr; the shell</span></li>
+          <li data-band="shell"><span class="sec">Perimeter</span><span class="win">&harr; the shell</span></li>
+          <li data-band="mid"><span class="sec">Internal network</span><span class="win">&harr; insulation</span></li>
+          <li data-band="mid"><span class="sec">Host</span><span class="win">&harr; insulation</span></li>
+          <li data-band="base"><span class="sec">Application</span><span class="win">&harr; base layer</span></li>
+          <li class="is-core">The data</li>
+        </ul>
+        <p class="text-subtle" style="font-size:var(--fs-2xs);margin-top:var(--sp-2)">Paired by depth, not identity — the point is the geometry: gaps in one layer are covered by another.</p>
+      </div>
+    </div>
+    <div class="playnote" id="noteFreeze"><span class="tag">&#8618; the consultant's report</span>Defense in depth, precisely: never rely on a single line of defense. Layer technology, people policies, and operational procedures so that when one layer fails — and eventually one will — the next picks up the slack.</div>
+  </div>
+</section>
+
+<section id="rights">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Two words people scramble</span>
+      <h2>Getting in vs. what you can reach.</h2>
+      <p><strong>Authentication</strong> proves who you are — something you know, something you are, something you have. <strong>Authorization</strong> decides what a verified user may touch — A&thinsp;C&thinsp;Ls, blacklists, whitelists. Six real situations: call each one.</p>
+    </div>
+    <div class="stage stage--pad" data-reveal>
+      <div class="fv3-claims" id="claims">
+        <div class="fv3-claim" data-answer="authn" data-why-wrong="No resource decision happens here — the laptop only proved who you are. A face scan is something you ARE: an authentication factor.">
+          <span class="stmt">Your face unlocks your laptop.</span>
+          <span class="pick"><button class="btn" data-size="sm" data-pick="authn" type="button">Authentication</button><button class="btn" data-size="sm" data-variant="outline" data-pick="authz" type="button">Authorization</button></span>
+          <span class="why"></span>
+        </div>
+        <div class="fv3-claim" data-answer="authz" data-why-wrong="The intern already got in — identity was settled at sign-in. Deciding that a verified user can read the wiki but not payroll is authorization: what you can reach.">
+          <span class="stmt">The intern can read the wiki, but not payroll.</span>
+          <span class="pick"><button class="btn" data-size="sm" data-pick="authn" type="button">Authentication</button><button class="btn" data-size="sm" data-variant="outline" data-pick="authz" type="button">Authorization</button></span>
+          <span class="why"></span>
+        </div>
+        <div class="fv3-claim" data-answer="authn" data-why-wrong="The code proves it's really you — something you HAVE (the phone). Nothing here decides what you're allowed to touch once you're in.">
+          <span class="stmt">A six-digit code from the app on your phone.</span>
+          <span class="pick"><button class="btn" data-size="sm" data-pick="authn" type="button">Authentication</button><button class="btn" data-size="sm" data-variant="outline" data-pick="authz" type="button">Authorization</button></span>
+          <span class="why"></span>
+        </div>
+        <div class="fv3-claim" data-answer="authz" data-why-wrong="No identity is being checked — this is a standing rule about what's permitted to run. A whitelist names what's allowed and blocks everything else by default: authorization at its strictest.">
+          <span class="stmt">The new whitelist blocks every program it doesn't recognize.</span>
+          <span class="pick"><button class="btn" data-size="sm" data-pick="authn" type="button">Authentication</button><button class="btn" data-size="sm" data-variant="outline" data-pick="authz" type="button">Authorization</button></span>
+          <span class="why"></span>
+        </div>
+        <div class="fv3-claim" data-answer="authz" data-why-wrong="The badge reader settled who you are. WHICH doors your card opens is an access-control decision — authorization.">
+          <span class="stmt">Your keycard opens the warehouse — but not the server room.</span>
+          <span class="pick"><button class="btn" data-size="sm" data-pick="authn" type="button">Authentication</button><button class="btn" data-size="sm" data-variant="outline" data-pick="authz" type="button">Authorization</button></span>
+          <span class="why"></span>
+        </div>
+        <div class="fv3-claim" data-answer="authn" data-why-wrong="Both pieces prove identity — something you KNOW plus something you ARE. Two factors, all authentication; nobody has decided what you may reach yet.">
+          <span class="stmt">Password plus fingerprint to sign in.</span>
+          <span class="pick"><button class="btn" data-size="sm" data-pick="authn" type="button">Authentication</button><button class="btn" data-size="sm" data-variant="outline" data-pick="authz" type="button">Authorization</button></span>
+          <span class="why"></span>
+        </div>
+      </div>
+      <div class="feedback" id="claimsDone" role="status"></div>
+
+      <div style="margin-top:var(--sp-8)">
+        <h3 style="font-size:var(--fs-lg);margin-bottom:4px">The factor counter</h3>
+        <p class="text-muted" style="font-size:var(--fs-sm);max-width:58ch">Multi-factor means two or more <em>different kinds</em> — know, are, have. Count the factors in each combo.</p>
+        <div class="fv3-claims" id="factors">
+          <div class="fv3-claim" data-answer="1" data-why-wrong="Trick combo: a password and a security question are both things you KNOW. Two of the same kind is still one factor.">
+            <span class="stmt">Password + security question</span>
+            <span class="pick"><button class="btn" data-size="sm" data-pick="1" type="button">1 factor</button><button class="btn" data-size="sm" data-variant="outline" data-pick="2" type="button">2 factors</button><button class="btn" data-size="sm" data-variant="outline" data-pick="3" type="button">3 factors</button></span>
+            <span class="why"></span>
+          </div>
+          <div class="fv3-claim" data-answer="2" data-why-wrong="Something you KNOW plus something you HAVE — two different kinds. That's M F A, and it's dramatically harder to defeat.">
+            <span class="stmt">Password + code from your phone app</span>
+            <span class="pick"><button class="btn" data-size="sm" data-pick="1" type="button">1 factor</button><button class="btn" data-size="sm" data-variant="outline" data-pick="2" type="button">2 factors</button><button class="btn" data-size="sm" data-variant="outline" data-pick="3" type="button">3 factors</button></span>
+            <span class="why"></span>
+          </div>
+          <div class="fv3-claim" data-answer="1" data-why-wrong="A fingerprint is one factor — something you ARE. Strong, but alone it's still single-factor.">
+            <span class="stmt">Fingerprint alone</span>
+            <span class="pick"><button class="btn" data-size="sm" data-pick="1" type="button">1 factor</button><button class="btn" data-size="sm" data-variant="outline" data-pick="2" type="button">2 factors</button><button class="btn" data-size="sm" data-variant="outline" data-pick="3" type="button">3 factors</button></span>
+            <span class="why"></span>
+          </div>
+          <div class="fv3-claim" data-answer="3" data-why-wrong="Know (password) + are (fingerprint) + have (fob): all three kinds at once.">
+            <span class="stmt">Password + fingerprint + hardware fob</span>
+            <span class="pick"><button class="btn" data-size="sm" data-pick="1" type="button">1 factor</button><button class="btn" data-size="sm" data-variant="outline" data-pick="2" type="button">2 factors</button><button class="btn" data-size="sm" data-variant="outline" data-pick="3" type="button">3 factors</button></span>
+            <span class="why"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="playnote" id="noteRights"><span class="tag">&#8618; the consultant's report</span>Keep the pair straight: <strong>authentication is getting in; authorization is what you can reach once you're there.</strong> Both live inside almost every layer you're about to stack.</div>
+  </div>
+</section>
+
+<section id="builder">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Build, then attack</span>
+      <h2>Stack all six walls. Then swing at them.</h2>
+      <p>Place the six layers from the outermost line of defense down to the one wrapped around the data. Then replay three different attacks and predict which layer makes the save.</p>
+    </div>
+    <div class="stage stage--pad stage--live fv3-builder" data-reveal>
+      <div>
+        <h3 style="font-size:var(--fs-base);margin-bottom:6px">The tray</h3>
+        <p class="text-muted" style="font-size:var(--fs-xs);margin-bottom:var(--sp-3)">Click the layer that belongs in the highlighted slot.</p>
+        <div class="fv3-tray" id="tray"></div>
+        <div class="feedback" id="buildFeedback" role="status"></div>
+        <div class="fv3-attacks" id="attacks" hidden>
+          <button class="btn" data-attack="0" aria-pressed="false" type="button">&#9656; The Friday phish</button>
+          <button class="btn" data-attack="1" aria-pressed="false" type="button">&#9656; U S B stroll-in</button>
+          <button class="btn" data-attack="2" aria-pressed="false" type="button">&#9656; Unpatched app exploit</button>
+        </div>
+        <div class="fv3-replay" id="replayBox" hidden>
+          <p id="replayPrompt" style="font-weight:600"></p>
+          <ol id="replayList"></ol>
+          <div class="feedback" id="replayFeedback" role="status"></div>
+        </div>
+      </div>
+      <div>
+        <ol class="fv3-slots" id="slots">
+          <li class="fv3-slot" data-pos="0"><span class="pos">01 &middot; outermost</span><span class="fill"></span><span class="tools"></span></li>
+          <li class="fv3-slot" data-pos="1"><span class="pos">02</span><span class="fill"></span><span class="tools"></span></li>
+          <li class="fv3-slot" data-pos="2"><span class="pos">03</span><span class="fill"></span><span class="tools"></span></li>
+          <li class="fv3-slot" data-pos="3"><span class="pos">04</span><span class="fill"></span><span class="tools"></span></li>
+          <li class="fv3-slot" data-pos="4"><span class="pos">05</span><span class="fill"></span><span class="tools"></span></li>
+          <li class="fv3-slot" data-pos="5"><span class="pos">06 &middot; at the data</span><span class="fill"></span><span class="tools"></span></li>
+        </ol>
+        <div class="fv3-core" style="margin-top:8px">The customer database</div>
+      </div>
+    </div>
+    <div class="playnote" id="noteBuilder"><span class="tag">&#8618; the consultant's report</span>Three attacks, three different saves — and every layer got at least one swing across the set. The firewall doesn't matter if the front door is propped open, and the deadbolt doesn't matter when the attack arrives by email. <strong>That's why it's a stack.</strong></div>
+  </div>
+</section>
+
+<section id="password">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">The layer you carry</span>
+      <h2>What actually makes a password strong?</h2>
+      <p>Long, complex, unique — but they don't pull equal weight. First, commit: which of these two survives longer against a guessing attacker?</p>
+    </div>
+    <div class="stage stage--pad" data-reveal>
+      <div class="fv3-duel">
+        <button class="fv3-duelcard" data-correct="false" aria-pressed="false" type="button"
+          data-why="Feels stronger — every key on the keyboard! But 8 characters from a 94-symbol set is about 10&#185;&#8310; possibilities, while 15 lowercase characters is about 10&#178;&#185;. The longer one wins by a factor of about a hundred thousand. Length multiplies; complexity only widens.">
+          <span class="pw">X7#qp!2m</span><span class="d">8 characters &middot; uppercase, digits, symbols — the works</span></button>
+        <button class="fv3-duelcard" data-correct="true" aria-pressed="false" type="button">
+          <span class="pw">parkasnowdogfeb</span><span class="d">15 characters &middot; lowercase only</span></button>
+      </div>
+      <div class="feedback" id="duelFeedback" role="status"></div>
+
+      <div class="fv3-lab">
+        <div>
+          <div class="fv3-labrow"><span class="lbl">Length<small>Every added character multiplies the guesses</small></span><input type="range" id="lenSlider" min="4" max="24" value="8" aria-label="Password length, 4 to 24 characters" /><span class="mono" id="lenVal" style="min-width:2.4ch">8</span></div>
+          <div class="fv3-labrow"><span class="lbl">Uppercase<small>+26 symbols to the set</small></span><button class="switch" id="swUpper" aria-checked="false" aria-label="Include uppercase letters"></button></div>
+          <div class="fv3-labrow"><span class="lbl">Digits<small>+10</small></span><button class="switch" id="swDigit" aria-checked="false" aria-label="Include digits"></button></div>
+          <div class="fv3-labrow"><span class="lbl">Symbols<small>+32</small></span><button class="switch" id="swSym" aria-checked="false" aria-label="Include symbols"></button></div>
+          <div class="fv3-labrow"><span class="lbl">Reused everywhere<small>Same password on all five accounts</small></span><button class="switch" id="swReuse" aria-checked="true" aria-label="Reuse this password on every account"></button></div>
+        </div>
+        <div class="fv3-guessout">
+          <div class="metric"><span class="metric__label">Search space</span><span class="metric__value" data-tone="primary" id="guessSpace">10<sup>11</sup></span></div>
+          <div class="bar" style="margin-top:8px"><div class="bar__fill" id="guessBar" style="width:24%"></div></div>
+          <p class="text-muted" id="guessVerdict" style="font-size:var(--fs-sm);margin-top:var(--sp-3)"></p>
+          <button class="btn" data-size="sm" id="breachBtn" type="button" style="margin-top:var(--sp-3)">Breach a random forum from 2019 &#8594;</button>
+          <ul class="fv3-accounts" id="accounts">
+            <li><span class="nm">gamer-forum.example (2019)</span><span class="st">OK</span></li>
+            <li><span class="nm">personal email</span><span class="st">OK</span></li>
+            <li><span class="nm">bank</span><span class="st">OK</span></li>
+            <li><span class="nm">Canvas / U W O</span><span class="st">OK</span></li>
+            <li><span class="nm">work V P N</span><span class="st">OK</span></li>
+          </ul>
+          <div class="feedback" id="breachFeedback" role="status"></div>
+        </div>
+      </div>
+    </div>
+    <div class="playnote" id="notePw"><span class="tag">&#8618; the consultant's report</span><strong>Long beats clever, and unique beats both.</strong> Reuse one password and any single breach — some forum from 2019 — topples every account that shares it. One boring habit, quietly holding the line.</div>
+  </div>
+</section>
+
+<section id="recall">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Before you go &middot; the video in one breath</span>
+      <h2>Say each answer out loud. Then check.</h2>
+      <p>Four lines, in the video's own words. If one stalls, that's the section to replay.</p>
+    </div>
+    <ol class="recall" id="recallList" data-reveal>
+      <li>
+        <button type="button"><span class="recall__q">Defense in depth means&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;<strong>never relying on a single line of defense</strong> — layered security measures protecting information across the system's whole life cycle, including <strong>policies for people and operational procedures</strong>, not just technology. When one layer fails (and eventually some layer will), the next picks up the slack. Nobody survives February in just a really good hat.</div>
+      </li>
+      <li>
+        <button type="button"><span class="recall__q">Authentication vs authorization &mdash; and the MFA trap:&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;authentication is <strong>getting in</strong> (something you know, are, or have); authorization is <strong>what you can reach once you're there</strong> (ACLs; a whitelist is stricter than a blacklist). The trap: password + security question is still <strong>one factor</strong> — both are things you know.</div>
+      </li>
+      <li>
+        <button type="button"><span class="recall__q">The six layers, outside-in:&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;<strong>human</strong> (first line, fails most — and the one that held), <strong>physical</strong>, <strong>perimeter</strong> (firewall + DMZ), <strong>internal network</strong> (IDS + VLANs keeping a detonation in one room), <strong>host</strong> (antivirus + hardening), <strong>application</strong> (patching + obfuscation). The firewall doesn't matter if the front door is propped open — and the deadbolt doesn't matter when the attack arrives by email.</div>
+      </li>
+      <li>
+        <button type="button"><span class="recall__q">A good password is&hellip; and the one people forget:&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;<strong>long, complex, and unique</strong> — length multiplies the guesses, complexity widens the field, and <strong>unique</strong> matters most: reuse one password and a 2019 game-forum breach topples the whole row of dominoes.</div>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section class="closer" id="debrief">
+  <div class="wrap">
+    <h2>Fox Valley got one save. It came from the first line — the one that fails most.</h2>
+    <p>Friday's replay, swing by swing: the perimeter passed the phish (email is allowed), and the human layer connected — that's what actually happened. Had it missed: host antivirus, the whitelist, and the segmented V&thinsp;L&thinsp;A&thinsp;N were each waiting. The consultant's report ends with a warning anyway: <em>you got one save. Build the rest.</em></p>
+    <div class="fv3-board" data-reveal aria-label="The whiteboard teaser for the post-mortem meeting">
+      <div class="bh"><span>Tuesday &middot; 8:00 AM</span><span>conference room</span></div>
+      <p class="words">Threat.<br />Exposure.<br />Vulnerability.<br />Risk.</p>
+      <div class="bf">Four words on a whiteboard, and two of them do not mean what most people think. Next video: the post-mortem of the breach that never happened.</div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<script src="_system/interactions.js"></script>
+<script>
+(function(){
+  "use strict";
+  IS311.reveal("[data-reveal]");
+
+  var progress = document.getElementById("progress");
+  document.addEventListener("scroll", function(){
+    var h = document.documentElement;
+    progress.style.width = (h.scrollTop / (h.scrollHeight - h.clientHeight) * 100) + "%";
+  }, { passive: true });
+
+  /* ---------------- minus-twenty rig ---------------- */
+  var gearState = { base: true, mid: true, shell: true, hat: true };
+  var gearMsgs = {
+    base: "Base layer off: damp cold sits right against the skin — nothing between you and the core. Security twin: unpatched applications sitting directly against the data.",
+    mid:  "Insulation off: the shell still blocks wind, but nothing holds warmth — you chill from the inside. Security twin: a flat, unwatched network and bare hosts; anything that gets inside roams free.",
+    shell: "Shell off: the wind cuts straight through everything soft underneath. Security twin: no firewall at the edge, doors unlocked — the raw outside reaching the inside.",
+    hat: "Hat off: heat pours off the top — the layer everyone skips. Security twin: untrained people, the outermost layer and the one most attacks actually meet first."
+  };
+  var freezeVerdict = document.getElementById("freezeVerdict");
+  var freezeText = document.getElementById("freezeText");
+  var stackMini = document.getElementById("stackMini");
+  var noteFreezeShown = false;
+  function updateFreeze(changedKey){
+    var off = Object.keys(gearState).filter(function(k){ return !gearState[k]; });
+    stackMini.querySelectorAll("li[data-band]").forEach(function(li){
+      li.classList.toggle("is-gap", off.indexOf(li.getAttribute("data-band")) !== -1);
+    });
+    var temp = freezeVerdict.querySelector(".temp");
+    if (off.length === 0) {
+      freezeVerdict.setAttribute("data-state", "ok");
+      temp.textContent = "−20°F · survivable";
+      freezeText.textContent = "All four on. Each layer covers the others' gaps — that's the whole trick, and it's the same trick the security stack plays.";
+    } else {
+      freezeVerdict.setAttribute("data-state", "bad");
+      temp.textContent = off.length === 4 ? "−20°F · emergency" : "−20°F · the cold found the gap";
+      freezeText.textContent = off.length === 4
+        ? "Everything off at minus twenty is not an outfit, it's an incident. A company with zero layers isn't doing security, it's doing hope."
+        : gearMsgs[changedKey && !gearState[changedKey] ? changedKey : off[off.length - 1]];
+      if (!noteFreezeShown) { noteFreezeShown = true; document.getElementById("noteFreeze").classList.add("is-shown"); }
+    }
+    IS311.announce(freezeText.textContent);
+  }
+  document.querySelectorAll(".fv3-gearrow").forEach(function(row){
+    var key = row.getAttribute("data-gear");
+    IS311.initSwitch(row.querySelector(".switch"), function(on){
+      gearState[key] = on;
+      updateFreeze(key);
+    });
+  });
+
+  /* ---------------- rights: claims + factors ---------------- */
+  function wireClaims(rootId, doneMsgEl){
+    var claims = document.querySelectorAll("#" + rootId + " .fv3-claim");
+    var done = 0;
+    claims.forEach(function(claim){
+      var answer = claim.getAttribute("data-answer");
+      var why = claim.querySelector(".why");
+      claim.querySelectorAll(".pick .btn").forEach(function(btn){
+        btn.addEventListener("click", function(){
+          if (claim.classList.contains("is-done")) return;
+          var pick = btn.getAttribute("data-pick");
+          if (pick === answer) {
+            btn.setAttribute("data-state", "right");
+            claim.classList.add("is-done");
+            why.textContent = claim.classList.contains("is-missed")
+              ? "That's it. " + claim.getAttribute("data-why-wrong")
+              : "Right. " + claim.getAttribute("data-why-wrong");
+            done++;
+            IS311.announce("Correct.");
+            if (doneMsgEl && done === claims.length) {
+              doneMsgEl.setAttribute("data-tone", "success");
+              doneMsgEl.innerHTML = "<span>Six for six sorted. Authentication proves identity; authorization draws the map of what that identity may reach.</span>";
+              doneMsgEl.classList.add("is-shown");
+              document.getElementById("noteRights").classList.add("is-shown");
+            }
+          } else {
+            btn.setAttribute("data-state", "wrong");
+            claim.classList.add("is-missed");
+            why.textContent = claim.getAttribute("data-why-wrong") + " Pick again.";
+            IS311.announce("Not quite. " + claim.getAttribute("data-why-wrong"));
+          }
+        });
+      });
+    });
+  }
+  wireClaims("claims", document.getElementById("claimsDone"));
+  wireClaims("factors", null);
+
+  /* ---------------- builder ---------------- */
+  var LAYERS = [
+    { name: "Human", tools: "training · policies · awareness", hint: "the first line — attacks meet people before they meet any technology, and it's often the weakest wall" },
+    { name: "Physical", tools: "doors · locks · gates", hint: "second — the tangible barriers standing just inside the people" },
+    { name: "Perimeter", tools: "firewall · D M Z", hint: "third — standing guard at the edge of the network" },
+    { name: "Internal network", tools: "I D S · V L A Ns", hint: "fourth — watching and segmenting traffic that's already inside" },
+    { name: "Host", tools: "antivirus · hardening · unused services off", hint: "fifth — living on each individual machine" },
+    { name: "Application", tools: "patching · code obfuscation", hint: "sixth — wrapped directly around the data" }
+  ];
+  var tray = document.getElementById("tray");
+  var slots = document.querySelectorAll("#slots .fv3-slot");
+  var buildFeedback = document.getElementById("buildFeedback");
+  var nextPos = 0;
+  var shuffled = [2, 5, 0, 4, 1, 3]; // fixed shuffle of layer indices for the tray
+  shuffled.forEach(function(li){
+    var b = document.createElement("button");
+    b.className = "chip"; b.type = "button"; b.textContent = LAYERS[li].name;
+    b.setAttribute("data-layer", li);
+    tray.appendChild(b);
+  });
+  function markNextSlot(){
+    slots.forEach(function(s, i){ s.classList.toggle("is-next", i === nextPos); });
+  }
+  markNextSlot();
+  tray.addEventListener("click", function(e){
+    var chip = e.target.closest(".chip");
+    if (!chip || chip.disabled || nextPos >= LAYERS.length) return;
+    var li = parseInt(chip.getAttribute("data-layer"), 10);
+    if (li === nextPos) {
+      chip.disabled = true;
+      var slot = slots[nextPos];
+      slot.classList.add("is-filled");
+      slot.classList.remove("is-next");
+      slot.querySelector(".fill").textContent = LAYERS[li].name;
+      slot.querySelector(".tools").textContent = LAYERS[li].tools;
+      nextPos++;
+      buildFeedback.classList.remove("is-shown");
+      IS311.announce(LAYERS[li].name + " placed at position " + nextPos + ".");
+      if (nextPos === LAYERS.length) {
+        buildFeedback.setAttribute("data-tone", "success");
+        buildFeedback.innerHTML = "<span>Stack complete, outside-in: human, physical, perimeter, internal network, host, application. Now swing at it — pick an attack.</span>";
+        buildFeedback.classList.add("is-shown");
+        document.getElementById("attacks").hidden = false;
+        IS311.announce("All six layers placed. Choose an attack to replay.");
+      } else {
+        markNextSlot();
+      }
+    } else {
+      IS311.pulseOnce(chip);
+      buildFeedback.setAttribute("data-tone", "danger");
+      buildFeedback.innerHTML = "<span>Not there — the <strong>" + LAYERS[li].name + "</strong> layer is " + LAYERS[li].hint + ". Slot " + (nextPos + 1) + " wants whatever stands " + (nextPos === 0 ? "farthest outside" : "just inside " + LAYERS[nextPos - 1].name.toLowerCase()) + ".</span>";
+      buildFeedback.classList.add("is-shown");
+      IS311.announce("Not that layer. " + LAYERS[li].name + " is " + LAYERS[li].hint + ".");
+    }
+  });
+
+  /* attack replays */
+  var ATTACKS = [
+    {
+      label: "The Friday phish",
+      prompt: "Tracy's “urgent” email, macro payload attached, lands in Accounts Payable. Which layer makes the save? Click a layer in the stack.",
+      correct: 0,
+      path: [
+        { layer: 2, v: "pass", note: "Perimeter — PASS. It's just an email to a real employee; email is exactly the traffic the edge exists to allow." },
+        { layer: 0, v: "catch", note: "Human — CATCH. Nine days of training, four red flags, one directory phone call. The save that actually happened Friday." },
+        { layer: 4, v: "swing", note: "(If the human had clicked: host antivirus and the whitelist were waiting — and the V L A N would have kept the blast in one room.)" }
+      ],
+      whys: {
+        1: "The attacker never touches the building — this play comes down the wire, straight past every deadbolt.",
+        2: "The firewall waves it through: a well-formed email to a real employee is exactly what the edge is built to accept.",
+        3: "The I D S sees ordinary mail traffic — nothing anomalous is moving yet.",
+        4: "Antivirus only gets its swing after someone opens the attachment. It's the backstop, not the save.",
+        5: "No software flaw is being exploited here. The target is a person."
+      }
+    },
+    {
+      label: "U S B stroll-in",
+      prompt: "Someone strolls into the lobby with a U S B drive, looking for an unattended machine. Which layer makes the save?",
+      correct: 1,
+      path: [
+        { layer: 0, v: "swing", note: "Human — SWING. The front-desk person is trained to challenge strangers, but the visitor has a clipboard and confidence." },
+        { layer: 1, v: "catch", note: "Physical — CATCH. Locked doors, badge access, no unattended machines in reach. The stroll ends in the lobby." },
+        { layer: 4, v: "swing", note: "(If a door had been propped: host hardening — autorun off, ports locked down — was the next swing.)" }
+      ],
+      whys: {
+        0: "Close — training helps people challenge strangers, and it gets a swing. But the systematic stop for a walk-in is the locked door: the physical layer's save.",
+        2: "The firewall guards the wire, not the lobby. This attacker walked right around its jurisdiction.",
+        3: "Nothing crosses the network until the drive is in a port — by then the entry already happened.",
+        4: "A real backstop — autorun off, ports locked — but it's the second swing. Something stops this before any machine is touched.",
+        5: "No app flaw here. The exploit is an unlocked door."
+      }
+    },
+    {
+      label: "Unpatched app exploit",
+      prompt: "From a café in Bucharest, four thousand miles away, an attacker fires an exploit at a known hole in the company's web software. Which layer makes the save?",
+      correct: 5,
+      path: [
+        { layer: 2, v: "pass", note: "Perimeter — PASS. The exploit rides the same port as legitimate web traffic; the firewall's blind spot by design." },
+        { layer: 3, v: "swing", note: "Internal network — SWING. The I D S flags the odd traffic. Flags aren't fixes." },
+        { layer: 4, v: "swing", note: "Host — SWING. Hardening shrank the target, but this service is one the machine legitimately runs." },
+        { layer: 5, v: "catch", note: "Application — CATCH. The patch went out Tuesday. The hole the exploit needs is closed." }
+      ],
+      whys: {
+        0: "No email, no con, no click — there's no person in this play to train.",
+        1: "Bucharest is four thousand miles from your deadbolt. Physical never sees this one.",
+        2: "It arrives dressed as ordinary web traffic on an allowed port — exactly the firewall's blind spot.",
+        3: "The I D S gets a real swing — it can flag the weirdness — but detection isn't the save while the hole is still open.",
+        4: "Hardening shrinks the target, but the vulnerable service is one this machine legitimately needs. The fix is closing the hole itself."
+      }
+    }
+  ];
+  var attacksBar = document.getElementById("attacks");
+  var replayBox = document.getElementById("replayBox");
+  var replayPrompt = document.getElementById("replayPrompt");
+  var replayList = document.getElementById("replayList");
+  var replayFeedback = document.getElementById("replayFeedback");
+  var currentAttack = null, predicting = false;
+  var attacksDone = {};
+
+  attacksBar.addEventListener("click", function(e){
+    var btn = e.target.closest("[data-attack]");
+    if (!btn) return;
+    attacksBar.querySelectorAll(".btn").forEach(function(b){ b.setAttribute("aria-pressed", b === btn ? "true" : "false"); });
+    currentAttack = ATTACKS[parseInt(btn.getAttribute("data-attack"), 10)];
+    currentAttack._idx = parseInt(btn.getAttribute("data-attack"), 10);
+    predicting = true;
+    replayBox.hidden = false;
+    replayPrompt.textContent = currentAttack.prompt;
+    replayList.innerHTML = "";
+    replayFeedback.classList.remove("is-shown");
+    slots.forEach(function(s){ s.classList.remove("is-catch", "is-pass"); s.style.cursor = "pointer"; s.setAttribute("tabindex", "0"); s.setAttribute("role", "button"); });
+    IS311.announce(currentAttack.prompt);
+  });
+
+  function predictLayer(pos){
+    if (!predicting || currentAttack === null) return;
+    predicting = false;
+    slots.forEach(function(s){ s.style.cursor = ""; s.removeAttribute("tabindex"); s.removeAttribute("role"); });
+    var correct = pos === currentAttack.correct;
+    currentAttack.path.forEach(function(stepInfo){
+      var li = document.createElement("li");
+      li.setAttribute("data-v", stepInfo.v);
+      li.innerHTML = '<span class="vlabel">' + stepInfo.v + "</span><span>" + stepInfo.note + "</span>";
+      replayList.appendChild(li);
+      if (stepInfo.v === "catch") slots[stepInfo.layer].classList.add("is-catch");
+      else if (stepInfo.v === "pass") slots[stepInfo.layer].classList.add("is-pass");
+    });
+    replayFeedback.setAttribute("data-tone", correct ? "success" : "danger");
+    replayFeedback.innerHTML = correct
+      ? "<span>Called it — <strong>" + LAYERS[currentAttack.correct].name + "</strong> makes this save.</span>"
+      : "<span>You picked <strong>" + LAYERS[pos].name + "</strong> — " + currentAttack.whys[pos] + " The save belongs to <strong>" + LAYERS[currentAttack.correct].name + "</strong>.</span>";
+    replayFeedback.classList.add("is-shown");
+    IS311.announce(correct ? "Correct — " + LAYERS[currentAttack.correct].name + " makes the save." : "The save belongs to " + LAYERS[currentAttack.correct].name + ".");
+    attacksDone[currentAttack._idx] = true;
+    if (Object.keys(attacksDone).length === ATTACKS.length) {
+      var badge = document.getElementById("moveBadge");
+      badge.textContent = "The walls · holding";
+      badge.setAttribute("data-tone", "success");
+      IS311.pulseOnce(badge);
+      document.getElementById("noteBuilder").classList.add("is-shown");
+    }
+  }
+  document.getElementById("slots").addEventListener("click", function(e){
+    var slot = e.target.closest(".fv3-slot");
+    if (!slot || !predicting || !slot.classList.contains("is-filled")) return;
+    predictLayer(parseInt(slot.getAttribute("data-pos"), 10));
+  });
+  document.getElementById("slots").addEventListener("keydown", function(e){
+    if (e.key !== "Enter" && e.key !== " ") return;
+    var slot = e.target.closest(".fv3-slot");
+    if (!slot || !predicting || !slot.classList.contains("is-filled")) return;
+    e.preventDefault();
+    predictLayer(parseInt(slot.getAttribute("data-pos"), 10));
+  });
+
+  /* ---------------- password lab ---------------- */
+  var duelCards = document.querySelectorAll(".fv3-duelcard");
+  var duelFeedback = document.getElementById("duelFeedback");
+  duelCards.forEach(function(card){
+    card.addEventListener("click", function(){
+      duelCards.forEach(function(c){ c.setAttribute("aria-pressed", c === card ? "true" : "false"); });
+      var correct = card.getAttribute("data-correct") === "true";
+      duelFeedback.setAttribute("data-tone", correct ? "success" : "danger");
+      duelFeedback.innerHTML = correct
+        ? "<span>Right — and it isn't close. 15 lowercase characters is a search space around 10&#178;&#185;; the 8-character symbol soup is around 10&#185;&#8310;. <strong>Length multiplies the guesses; complexity only widens the alphabet.</strong> Prove it to yourself in the lab below.</span>"
+        : "<span>" + card.getAttribute("data-why") + " Prove it to yourself in the lab below.</span>";
+      duelFeedback.classList.add("is-shown");
+      IS311.announce(correct ? "Correct: the longer password wins." : "The longer password wins — length beats complexity.");
+    });
+  });
+
+  var lenSlider = document.getElementById("lenSlider");
+  var lenVal = document.getElementById("lenVal");
+  var swUpper = document.getElementById("swUpper");
+  var swDigit = document.getElementById("swDigit");
+  var swSym = document.getElementById("swSym");
+  var swReuse = document.getElementById("swReuse");
+  var guessSpace = document.getElementById("guessSpace");
+  var guessBar = document.getElementById("guessBar");
+  var guessVerdict = document.getElementById("guessVerdict");
+  var labState = { upper: false, digit: false, sym: false, reuse: true };
+
+  function updateLab(){
+    var len = parseInt(lenSlider.value, 10);
+    lenVal.textContent = len;
+    var charset = 26 + (labState.upper ? 26 : 0) + (labState.digit ? 10 : 0) + (labState.sym ? 32 : 0);
+    var exp = Math.round(len * Math.log10(charset));
+    guessSpace.innerHTML = "10<sup>" + exp + "</sup>";
+    guessBar.style.width = Math.min(100, exp / 45 * 100) + "%";
+    var tier;
+    if (exp < 12) tier = "Cracked before lunch. Add length first — it multiplies.";
+    else if (exp < 18) tier = "A determined attacker gets there. Longer beats fancier.";
+    else if (exp < 26) tier = "Solid. Notice how four more characters out-punch every toggle.";
+    else tier = "This outlives the attacker's patience — as long as it's also UNIQUE.";
+    guessVerdict.textContent = "≈ " + exp + " orders of magnitude. " + tier;
+  }
+  lenSlider.addEventListener("input", updateLab);
+  IS311.initSwitch(swUpper, function(on){ labState.upper = on; updateLab(); });
+  IS311.initSwitch(swDigit, function(on){ labState.digit = on; updateLab(); });
+  IS311.initSwitch(swSym, function(on){ labState.sym = on; updateLab(); });
+  IS311.initSwitch(swReuse, function(on){ labState.reuse = on; resetAccounts(); });
+  updateLab();
+
+  var accounts = document.getElementById("accounts");
+  var breachBtn = document.getElementById("breachBtn");
+  var breachFeedback = document.getElementById("breachFeedback");
+  function resetAccounts(){
+    accounts.querySelectorAll("li").forEach(function(li){
+      li.classList.remove("is-popped");
+      li.querySelector(".st").textContent = "OK";
+    });
+    breachFeedback.classList.remove("is-shown");
+  }
+  breachBtn.addEventListener("click", function(){
+    resetAccounts();
+    var lis = accounts.querySelectorAll("li");
+    lis[0].classList.add("is-popped");
+    lis[0].querySelector(".st").textContent = "BREACHED";
+    if (labState.reuse) {
+      lis.forEach(function(li, i){
+        if (i === 0) return;
+        li.classList.add("is-popped");
+        li.querySelector(".st").textContent = "same password";
+      });
+      breachFeedback.setAttribute("data-tone", "danger");
+      breachFeedback.innerHTML = "<span>One forgotten forum, five dominoes. The attacker doesn't crack your bank — they just try the password the forum leaked. <strong>Reuse means one breach topples the row.</strong> Flip the reuse switch off and run it again.</span>";
+    } else {
+      breachFeedback.setAttribute("data-tone", "success");
+      breachFeedback.innerHTML = "<span>The forum falls — and the damage stops at the forum's door. Unique passwords turn a breach into an inconvenience instead of a chain reaction.</span>";
+      document.getElementById("notePw").classList.add("is-shown");
+    }
+    breachFeedback.classList.add("is-shown");
+    IS311.announce(breachFeedback.textContent);
+  });
+
+  /* ---------------- Recall: the video in one breath ---------------- */
+  IS311.recall(document.getElementById("recallList"));
+})();
+</script>
+<!-- IS311_TUTOR_START -->
+<style>
+  .ist311-fab{position:fixed;right:24px;bottom:24px;z-index:2147482000;display:inline-flex;align-items:center;gap:10px;
+    padding:12px 18px 12px 15px;border:0;cursor:pointer;border-radius:var(--radius-full,999px);
+    font-family:var(--font-display,system-ui);font-weight:700;font-size:15px;color:hsl(var(--ink,240 6% 10%));
+    background:linear-gradient(135deg,hsl(var(--gold,48 100% 51%)),hsl(var(--gold-deep,44 100% 44%)));
+    box-shadow:var(--shadow-lg,0 16px 40px -12px rgba(20,20,24,.22));
+    transition:transform var(--dur-fast,200ms) var(--ease-out,ease),box-shadow var(--dur-fast,200ms) var(--ease-out,ease)}
+  .ist311-fab:hover{transform:translateY(-2px);box-shadow:var(--shadow-lg),var(--shadow-gold,0 8px 24px -8px rgba(196,158,0,.45))}
+  .ist311-fab:focus-visible{outline:3px solid var(--ring,rgba(196,158,0,.55));outline-offset:3px}
+  .ist311-fab svg{width:22px;height:22px;display:block}
+  .ist311-fab .ist311-dot{width:9px;height:9px;border-radius:50%;background:hsl(var(--ink,240 6% 10%));animation:ist311pulse 2.6s infinite}
+  @keyframes ist311pulse{0%{box-shadow:0 0 0 0 hsl(var(--ink,240 6% 10%) / .45)}70%{box-shadow:0 0 0 10px transparent}100%{box-shadow:0 0 0 0 transparent}}
+  .ist311-scrim{position:fixed;inset:0;z-index:2147482050;background:hsl(var(--ink,240 6% 10%) / .34);
+    -webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity var(--dur-base,320ms)}
+  .ist311-panel{position:fixed;right:0;top:0;height:100dvh;height:100vh;width:min(440px,100vw);z-index:2147482100;
+    display:flex;flex-direction:column;transform:translateX(104%);transition:transform var(--dur-slow,520ms) var(--ease-out,ease);
+    background:hsl(var(--bone,42 45% 97%) / .88);-webkit-backdrop-filter:blur(22px) saturate(1.4);backdrop-filter:blur(22px) saturate(1.4);
+    border-left:1px solid var(--border,rgba(20,20,24,.12));box-shadow:-24px 0 60px hsl(var(--ink,240 6% 10%) / .28)}
+  .ist311-panel[hidden],.ist311-scrim[hidden]{display:none}
+  .ist311-open .ist311-panel{transform:translateX(0)}
+  .ist311-open .ist311-scrim{opacity:1;pointer-events:auto}
+  .ist311-head{display:flex;align-items:center;gap:12px;padding:15px 15px 13px;border-bottom:1px solid var(--border,rgba(20,20,24,.12));
+    font-family:var(--font-display,system-ui)}
+  .ist311-ring{width:34px;height:34px;flex:0 0 auto;border-radius:50%;border:3px solid hsl(var(--gold,48 100% 51%));display:grid;place-items:center;
+    font-weight:800;font-size:11px;color:hsl(var(--ink,240 6% 10%));background:var(--surface-2,rgba(255,255,255,.86))}
+  .ist311-title{font-weight:800;font-size:15px;color:hsl(var(--ink,240 6% 10%));line-height:1.15}
+  .ist311-sub{font-size:11.5px;color:var(--muted-foreground,#5A5A62);font-family:var(--font-mono,monospace);letter-spacing:.01em;margin-top:1px}
+  .ist311-x{margin-left:auto;width:34px;height:34px;border:0;border-radius:var(--radius-sm,8px);cursor:pointer;background:hsl(var(--ink,240 6% 10%) / .06);
+    color:hsl(var(--ink,240 6% 10%));font-size:21px;line-height:1;display:grid;place-items:center;transition:background var(--dur-instant,120ms)}
+  .ist311-x:hover{background:hsl(var(--ink,240 6% 10%) / .13)}
+  .ist311-x:focus-visible{outline:3px solid var(--ring,rgba(196,158,0,.55));outline-offset:2px}
+  .ist311-body{flex:1;min-height:0;position:relative;background:#fff}
+  .ist311-body iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+  .ist311-load{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;
+    color:var(--muted-foreground,#5A5A62);font-family:var(--font-mono,monospace);font-size:13px}
+  @media (prefers-reduced-motion:reduce){.ist311-fab,.ist311-panel,.ist311-scrim{transition:none}.ist311-fab .ist311-dot{animation:none}}
+</style>
+<button class="ist311-fab" type="button" id="ist311-fab" aria-haspopup="dialog" aria-expanded="false" aria-controls="ist311-panel">
+  <span class="ist311-dot" aria-hidden="true"></span>
+  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4.2 5.6A2.4 2.4 0 0 1 6.6 3.2h10.8A2.4 2.4 0 0 1 19.8 5.6v6.6a2.4 2.4 0 0 1-2.4 2.4H10l-4.1 3.3a.55.55 0 0 1-.9-.43V14.6a2.4 2.4 0 0 1-.6-1.6z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="9" cy="9" r="1" fill="currentColor"/><circle cx="12.4" cy="9" r="1" fill="currentColor"/><circle cx="15.8" cy="9" r="1" fill="currentColor"/></svg>
+  Ask the AI Tutor
+</button>
+<div class="ist311-scrim" id="ist311-scrim" hidden></div>
+<aside class="ist311-panel" id="ist311-panel" role="dialog" aria-modal="true" aria-label="IS 311 AI Tutor" hidden>
+  <div class="ist311-head">
+    <span class="ist311-ring" aria-hidden="true">311</span>
+    <div>
+      <div class="ist311-title">IS 311 AI Tutor</div>
+      <div class="ist311-sub">Module 11 &middot; ask about this lesson</div>
+    </div>
+    <button class="ist311-x" type="button" id="ist311-close" aria-label="Close AI Tutor">&times;</button>
+  </div>
+  <div class="ist311-body">
+    <div class="ist311-load" id="ist311-load">Loading the tutor&hellip;</div>
+    <iframe id="ist311-frame" title="IS 311 AI Tutor" data-src="https://www.playlab.ai/embedded/cmt33u8fa1jz7m50x1e9ayc7e" allow="clipboard-write" loading="lazy"></iframe>
+  </div>
+</aside>
+<script>
+(function(){
+  // b-roll capture guard: the capture fitter loads pages with ?cap=N and only
+  // hides sections inside <main>; a fixed pill would land in every frame.
+  if (new URLSearchParams(location.search).has('cap')) {
+    ['ist311-fab','ist311-panel','ist311-scrim'].forEach(function(id){
+      var n=document.getElementById(id); if(n&&n.parentNode){n.parentNode.removeChild(n);}
+    });
+    return;
+  }
+  var root=document.documentElement,
+      fab=document.getElementById('ist311-fab'),
+      panel=document.getElementById('ist311-panel'),
+      scrim=document.getElementById('ist311-scrim'),
+      closeBtn=document.getElementById('ist311-close'),
+      frame=document.getElementById('ist311-frame'),
+      load=document.getElementById('ist311-load'),
+      lastFocus=null, loaded=false;
+  function openPanel(){
+    if(!loaded){ loaded=true; frame.src=frame.getAttribute('data-src');
+      frame.addEventListener('load',function(){ load.style.display='none'; }); }
+    lastFocus=document.activeElement;
+    panel.hidden=false; scrim.hidden=false;
+    requestAnimationFrame(function(){ root.classList.add('ist311-open'); });
+    fab.setAttribute('aria-expanded','true');
+    closeBtn.focus();
+    document.addEventListener('keydown',onKey);
+  }
+  function closePanel(){
+    root.classList.remove('ist311-open');
+    fab.setAttribute('aria-expanded','false');
+    document.removeEventListener('keydown',onKey);
+    setTimeout(function(){ panel.hidden=true; scrim.hidden=true; },400);
+    if(lastFocus&&lastFocus.focus){lastFocus.focus();}else{fab.focus();}
+  }
+  function onKey(e){ if(e.key==='Escape'||e.key==='Esc'){ closePanel(); } }
+  fab.addEventListener('click',openPanel);
+  closeBtn.addEventListener('click',closePanel);
+  scrim.addEventListener('click',closePanel);
+})();
+</script>
+<!-- IS311_TUTOR_END -->
+</body>
+</html>

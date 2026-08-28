@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>IS 311 · Module 06 · Video 3 — Building In-House and the Four-Reason Gate</title>
+<meta name="description" content="Interactive companion to UW Oshkosh IS 311 Module 6, Video 3: answer 'who do you call?' when a homegrown system fails, predict the build cost curve, and run the factory's build pitch through the four-reason gate." />
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="_system/theme.css" />
+<link rel="stylesheet" href="_system/components.css" />
+
+<style>
+/* ---- M05 blueprint/workshop accents (page-scoped) ---- */
+.m05-hero { padding: clamp(96px, 14vh, 150px) 0 clamp(50px, 7vh, 80px); }
+.m05-hero h1 { font-size: var(--fs-4xl); line-height: .98; max-width: 17ch; margin: .6rem 0 1rem; }
+.m05-hero .lede { font-size: var(--fs-lg); color: var(--muted-foreground); max-width: 50ch; margin-bottom: var(--sp-6); }
+.m05-q { border-left: 3px solid var(--primary-deep); padding: var(--sp-5) var(--sp-6); background: var(--surface-1); border-radius: 0 var(--radius-lg) var(--radius-lg) 0; }
+.m05-q p { font-size: var(--fs-xl); font-weight: 500; line-height: 1.5; letter-spacing: -.01em; }
+.m05-q em { font-style: normal; color: var(--primary-deep); font-weight: 700; }
+.m05-q .cite { display: block; margin-top: var(--sp-3); font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .1em; text-transform: uppercase; color: var(--muted-foreground); }
+.ep-strip { display: flex; gap: var(--sp-2); margin-top: var(--sp-6); flex-wrap: wrap; }
+.ep { font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .08em; text-transform: uppercase; padding: 4px 10px; border: 1px solid var(--border); border-radius: var(--radius-full); color: var(--subtle-foreground); background: var(--surface-1); }
+.ep.is-now { border-color: hsl(var(--gold-deep) / .5); color: var(--primary-deep); background: hsl(var(--gold) / .1); font-weight: 600; }
+.ep.is-done { color: var(--muted-foreground); }
+.ep.is-done::before { content: "\2713 "; color: var(--success-fg); }
+
+.bp { background-image: linear-gradient(hsl(var(--ink) / .045) 1px, transparent 1px), linear-gradient(90deg, hsl(var(--ink) / .045) 1px, transparent 1px); background-size: 28px 28px; }
+.memo { border-left: 3px solid var(--primary-deep); background: hsl(var(--gold) / .06); padding: var(--sp-3) var(--sp-4); border-radius: 0 var(--radius) var(--radius) 0; font-size: var(--fs-sm); color: var(--muted-foreground); opacity: 0; max-height: 0; overflow: hidden; margin-top: 0; transition: opacity var(--dur-base), max-height var(--dur-base) var(--ease-out), margin-top var(--dur-base); }
+.memo.is-shown { opacity: 1; max-height: 240px; margin-top: var(--sp-5); }
+.memo .memo-tag { display: block; font-family: var(--font-mono); font-size: .62rem; letter-spacing: .14em; text-transform: uppercase; color: var(--primary-deep); margin-bottom: 4px; }
+.setup { font-size: var(--fs-xl); font-weight: 600; margin: var(--sp-3) 0 var(--sp-2); max-width: 48ch; letter-spacing: -.01em; }
+
+.spec-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-3); margin: var(--sp-5) 0; }
+@media (max-width: 780px) { .spec-list { grid-template-columns: 1fr; } }
+.spec { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-1); padding: var(--sp-4) var(--sp-5); }
+.spec .spec-no { font-family: var(--font-mono); font-size: .62rem; letter-spacing: .14em; text-transform: uppercase; color: var(--primary-deep); display: block; margin-bottom: 4px; }
+.spec h3 { font-size: var(--fs-base); margin-bottom: 2px; }
+.spec p { font-size: var(--fs-sm); color: var(--muted-foreground); }
+.spec--cost .spec-no { color: var(--danger-fg); }
+
+/* true story panel */
+.story { border: 1px solid var(--border); border-left: 4px solid var(--primary-deep); border-radius: var(--radius-lg); background: var(--surface-1-solid); padding: clamp(20px, 3vw, 32px); }
+.story .story-tag { display: inline-flex; margin-bottom: var(--sp-3); }
+.story p { font-size: var(--fs-base); color: var(--muted-foreground); }
+.story p + p { margin-top: var(--sp-3); }
+.story strong { color: var(--foreground); }
+
+/* who do you call */
+.calls { display: grid; grid-template-columns: 1fr; gap: var(--sp-3); }
+.call-card { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-1-solid); padding: var(--sp-4); }
+.call-card.is-done { border-color: var(--success-bd); background: var(--success-bg); }
+.call-card .qtext { font-weight: 600; font-size: var(--fs-base); margin-bottom: var(--sp-3); }
+.call-opts { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-2); }
+@media (max-width: 780px) { .call-opts { grid-template-columns: 1fr; } }
+.call-opt { text-align: left; padding: var(--sp-3); border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-1); cursor: pointer; font: inherit; font-size: var(--fs-xs); }
+.call-opt:hover { border-color: hsl(var(--gold-deep) / .5); }
+.call-opt[aria-pressed="true"][data-correct="true"] { border-color: var(--success-bd); background: var(--success-bg); }
+.call-opt[aria-pressed="true"][data-correct="false"] { border-color: var(--danger-bd); background: var(--danger-bg); }
+
+/* cost curve */
+.predict-row { display: flex; gap: var(--sp-3); margin: var(--sp-4) 0; flex-wrap: wrap; }
+.shape-opt { text-align: center; padding: var(--sp-3); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-1-solid); cursor: pointer; font: inherit; font-size: var(--fs-xs); color: var(--muted-foreground); flex: 1; min-width: 150px; }
+.shape-opt:hover { border-color: hsl(var(--gold-deep) / .5); }
+.shape-opt[aria-pressed="true"][data-correct="true"] { border-color: var(--success-bd); background: var(--success-bg); }
+.shape-opt[aria-pressed="true"][data-correct="false"] { border-color: var(--danger-bd); background: var(--danger-bg); }
+.shape-opt svg { width: 100%; max-width: 150px; height: auto; display: block; margin: 0 auto 6px; }
+.curve-stage { margin-top: var(--sp-5); opacity: 0; max-height: 0; overflow: hidden; transition: opacity var(--dur-slow), max-height var(--dur-slow) var(--ease-out); }
+.curve-stage.is-shown { opacity: 1; max-height: 480px; }
+.curve-stage svg { width: 100%; height: auto; }
+#tcoPath { stroke-dasharray: 1200; stroke-dashoffset: 1200; transition: stroke-dashoffset 1800ms var(--ease-out); }
+.curve-stage.is-drawn #tcoPath { stroke-dashoffset: 0; }
+@media (prefers-reduced-motion: reduce) { #tcoPath { stroke-dasharray: none; stroke-dashoffset: 0; } }
+
+/* four-reason gate */
+.gate { display: grid; grid-template-columns: 1fr; gap: var(--sp-3); }
+.gate-row { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-1-solid); padding: var(--sp-4); }
+.gate-row.is-done { border-color: var(--success-bd); }
+.gate-row .gr-reason { font-family: var(--font-mono); font-size: .62rem; letter-spacing: .14em; text-transform: uppercase; color: var(--primary-deep); display: block; margin-bottom: 4px; }
+.gate-row h3 { font-size: var(--fs-base); margin-bottom: 2px; }
+.gate-row .gr-def { font-size: var(--fs-sm); color: var(--muted-foreground); margin-bottom: var(--sp-3); }
+.gate-row .gr-test { font-weight: 600; font-size: var(--fs-sm); margin-bottom: var(--sp-2); }
+.gate-row .gr-btns { display: flex; gap: var(--sp-2); }
+.gate-verdict { margin-top: var(--sp-4); }
+
+/* ledger */
+.ledger-grid { display: grid; grid-template-columns: 1.15fr 1fr 1fr 1fr; gap: 1px; background: var(--border); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; font-size: var(--fs-sm); margin-top: var(--sp-5); }
+.ledger-grid > div { background: var(--surface-1-solid); padding: 12px 14px; }
+.lg-h { font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .1em; text-transform: uppercase; color: var(--muted-foreground); }
+.lg-crit { font-weight: 700; font-size: var(--fs-sm); }
+.lg-crit span { display: block; font-weight: 400; font-size: .72rem; color: var(--subtle-foreground); }
+.lg-cell { color: var(--muted-foreground); font-size: var(--fs-xs); }
+.lg-cell.is-empty { color: var(--subtle-foreground); font-family: var(--font-mono); }
+.lg-cell.lg-now { background: hsl(var(--gold) / .07); opacity: 0; transition: opacity var(--dur-slow) var(--ease-out); }
+.ledger-grid.is-inked .lg-cell.lg-now { opacity: 1; }
+.lg-h.lg-now-h { color: var(--primary-deep); }
+
+.closer { text-align: center; padding: clamp(50px, 8vh, 90px) 0 clamp(80px, 10vh, 120px); }
+.closer h2 { font-size: var(--fs-3xl); max-width: 22ch; margin: 0 auto var(--sp-3); }
+.closer p { color: var(--muted-foreground); max-width: 54ch; margin: 0 auto; }
+.closer .tease { font-family: var(--font-mono); font-size: var(--fs-sm); color: var(--primary-deep); margin-top: var(--sp-5); }
+#callsDone.is-shown, #gateVerdict.is-shown { max-height: 420px; }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="site-header__inner">
+    <a class="brand" href="#top"><span class="brand-ring" aria-hidden="true"></span>IS 311 <span class="brand-label">&middot; UW Oshkosh</span></a>
+    <div class="cluster">
+      <span class="badge">Module 6 &middot; Video 3 of 5</span>
+      <span class="badge" data-tone="danger" id="epBadge">Build pitch &middot; on the table</span>
+    </div>
+  </div>
+  <div class="header-progress" id="progress"></div>
+</header>
+
+<main id="top">
+
+<section class="m05-hero bp">
+  <div class="wrap">
+    <span class="kicker">The Door Factory Decision &middot; Episode 3</span>
+    <h1>The whiteboard is glorious. The costs are quiet.</h1>
+    <p class="lede">The machinist spent two days sketching the in-house system: boxes and arrows that mirror your shop floor exactly. Last episode the package missed by five eighths of an inch — this design misses by zero. The room is in love.</p>
+    <div class="m05-q card" data-reveal>
+      <p>If building gives you <em>everything you want</em>, why is it almost always the <em>wrong answer</em>?</p>
+      <span class="cite">Episode 3's driving question &middot; the gate at the end decides</span>
+    </div>
+    <div class="ep-strip" aria-label="Episode tracker">
+      <span class="ep is-done">Ep 1 &middot; three roads</span>
+      <span class="ep is-done">Ep 2 &middot; buy</span>
+      <span class="ep is-now">Ep 3 &middot; build</span>
+      <span class="ep">Ep 4 &middot; the call</span>
+      <span class="ep">Ep 5 &middot; go-live</span>
+    </div>
+  </div>
+</section>
+
+<section id="pitch">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">The pitch &middot; three real advantages</span>
+      <h2>What the whiteboard gets right.</h2>
+      <p>Building has three genuine advantages, and the pitch leads with all of them. Take them seriously — they're the reason smart people fall for the trap.</p>
+    </div>
+    <div class="spec-list" data-reveal>
+      <div class="spec"><span class="spec-no">Advantage 01</span><h3>Precise content</h3><p>Exactly what you want, no more and no less — your tools, your code, your order of operations. Bespoke, like custom tailoring.</p></div>
+      <div class="spec"><span class="spec-no">Advantage 02</span><h3>Flexibility &amp; control</h3><p>It's entirely yours, so you can change anything — a feature, a tool, the order of processing. Nobody's roadmap constrains you.</p></div>
+      <div class="spec"><span class="spec-no">Advantage 03</span><h3>Proprietary</h3><p>What you build can become competitive advantage — and if you choose, you can sell it to whomever you like.</p></div>
+    </div>
+    <div class="story" data-reveal>
+      <span class="badge story-tag" data-tone="primary">True story &middot; Oshkosh Door Company</span>
+      <p>They bought a machine from Italy — the first of its kind — and asked the manufacturer to make it work with their barcoding system. The I T person wasn't in the room, nobody spoke Italian, and something crucial got lost in translation: the Italians assumed the barcodes <strong>contained</strong> the machine's configuration settings. In reality the barcodes just <strong>pointed</strong> to an order on the main server, where the configuration actually lived.</p>
+      <p>Millions already invested. The Italians wouldn't redesign; a second machine was unaffordable. The way out? An <strong>American competitor</strong> of the Italian firm owned proprietary software that could do the job — and because they owned it outright, they could sell just a configured copy, even after losing the big machine sale. They surely charged far more than it was worth. The machine finally worked.</p>
+      <p><strong>That's what proprietary means:</strong> the owner decides. And if you're not the owner, someone else decides for you.</p>
+    </div>
+  </div>
+</section>
+
+<section id="whocall">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">The quiet costs &middot; disadvantages 1&ndash;3</span>
+      <h2>Two years after launch — who do you call?</h2>
+      <p>Say the factory builds it. Fast-forward past the ribbon cutting and answer three support tickets. Feel where every one of them lands.</p>
+    </div>
+    <div class="stage stage--pad stage--live" data-reveal>
+      <div class="calls">
+        <div class="call-card" data-done="false">
+          <p class="qtext">3:10 a.m. — the order system starts corrupting records mid-shift. Who do you call?</p>
+          <div class="call-opts">
+            <button class="call-opt" data-correct="false" data-why="There is no vendor. Nobody sold you this software — you wrote it. The support department is down the hall, and it's asleep.">The vendor's 24/7 support line</button>
+            <button class="call-opt" data-correct="false" data-why="The consultants finished their contract at launch. They'll gladly come back — at consulting rates, on their schedule, relearning code they've half forgotten.">The consultants who helped launch it</button>
+            <button class="call-opt" data-correct="true">You. It's your software.</button>
+          </div>
+          <div class="feedback" role="status"></div>
+        </div>
+        <div class="call-card" data-done="false">
+          <p class="qtext">The server it runs on dies on a Friday. Who do you call?</p>
+          <div class="call-opts">
+            <button class="call-opt" data-correct="false" data-why="They'll happily sell you a replacement box. Getting your custom software rebuilt, restored, and running on it? That part ships with nobody.">The hardware manufacturer</button>
+            <button class="call-opt" data-correct="true">You. It's your hardware, your infrastructure.</button>
+            <button class="call-opt" data-correct="false" data-why="An off-the-shelf package might have a certified partner network for exactly this. Your homegrown system has a certified partner network of one: you.">A certified support partner</button>
+          </div>
+          <div class="feedback" role="status"></div>
+        </div>
+        <div class="call-card" data-done="false">
+          <p class="qtext">The developer who wrote the scheduling module quits. Who do you call?</p>
+          <div class="call-opts">
+            <button class="call-opt" data-correct="false" data-why="You can hire — but the new person inherits undocumented code with no vendor manual and no user community. The knowledge walked out the door, and rebuilding it is your cost too.">A staffing agency — just hire a replacement</button>
+            <button class="call-opt" data-correct="false" data-why="No such hotline exists for software only your organization has ever run. Stack Overflow has never heard of your scheduling module.">The developer community</button>
+            <button class="call-opt" data-correct="true">You. The knowledge was yours to keep.</button>
+          </div>
+          <div class="feedback" role="status"></div>
+        </div>
+      </div>
+      <div class="feedback" data-tone="danger" id="callsDone" role="status"><span><strong>Every road leads back to your own desk — until end of life.</strong> That's disadvantage one: full responsibility for maintenance and support, forever. Ride along with it: building is <strong>slow</strong> — months, more likely years, no matter the headcount — and <strong>all the infrastructure is yours</strong>, with no vendor sharing any load.</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="costcurve">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Disadvantages 4&ndash;6 &middot; the money</span>
+      <h2>Launch day, the check clears. Draw what happens next.</h2>
+      <p>Building is resource intensive — environments, test space, project managers, testers pulled off their day jobs, meetings, oversight — and teams that don't build regularly always underestimate it. But the real tell is the shape of the spending <em>after</em> launch. Predict it.</p>
+    </div>
+    <div class="stage stage--pad bp" data-reveal>
+      <div class="predict-row" role="group" aria-label="Pick the cost curve shape">
+        <button class="shape-opt" data-correct="false" data-why="That's the shape everyone budgets for — and it's fiction. You now own every upgrade, training session, bug fix, and year of maintenance, alone." aria-pressed="false">
+          <svg viewBox="0 0 150 60" aria-hidden="true"><path d="M5 55 L30 15 L145 15" fill="none" stroke="currentColor" stroke-width="2.5"/></svg>
+          Spike, then flat — the check clears and it's done
+        </button>
+        <button class="shape-opt" data-correct="false" data-why="Declining costs would need someone else absorbing the upkeep — a vendor, a market, other customers. In a build, there is no one else. Nothing defrays." aria-pressed="false">
+          <svg viewBox="0 0 150 60" aria-hidden="true"><path d="M5 55 L30 15 L145 45" fill="none" stroke="currentColor" stroke-width="2.5"/></svg>
+          Spike, then it tapers toward zero
+        </button>
+        <button class="shape-opt" data-correct="true" aria-pressed="false">
+          <svg viewBox="0 0 150 60" aria-hidden="true"><path d="M5 55 L30 25 C60 18 90 14 145 5" fill="none" stroke="currentColor" stroke-width="2.5"/></svg>
+          Spike, then it keeps climbing
+        </button>
+      </div>
+      <div class="feedback" id="curveFeedback" role="status"></div>
+      <div class="curve-stage" id="curveStage">
+        <svg viewBox="0 0 700 240" role="img" aria-label="Total cost of ownership for an in-house build: cost keeps climbing after launch through upgrades, training, bug fixes, and maintenance">
+          <line x1="40" y1="210" x2="680" y2="210" stroke="currentColor" stroke-width="1" opacity=".35"/>
+          <line x1="40" y1="210" x2="40" y2="20" stroke="currentColor" stroke-width="1" opacity=".35"/>
+          <text x="60" y="228" font-family="IBM Plex Mono, monospace" font-size="11" fill="currentColor" opacity=".6">launch</text>
+          <line x1="110" y1="210" x2="110" y2="30" stroke="currentColor" stroke-width="1" opacity=".2" stroke-dasharray="4 4"/>
+          <text x="672" y="228" font-family="IBM Plex Mono, monospace" font-size="11" fill="currentColor" opacity=".6" text-anchor="end">year 5</text>
+          <path id="tcoPath" d="M40 205 L110 120 C200 100 260 92 330 84 C420 72 520 56 680 30" fill="none" stroke="#ac8300" stroke-width="3"/>
+          <text x="150" y="105" font-family="IBM Plex Mono, monospace" font-size="10" fill="currentColor" opacity=".7">upgrades</text>
+          <text x="300" y="78" font-family="IBM Plex Mono, monospace" font-size="10" fill="currentColor" opacity=".7">training</text>
+          <text x="430" y="62" font-family="IBM Plex Mono, monospace" font-size="10" fill="currentColor" opacity=".7">bug fixes</text>
+          <text x="560" y="44" font-family="IBM Plex Mono, monospace" font-size="10" fill="currentColor" opacity=".7">maintenance</text>
+          <text x="115" y="140" font-family="IBM Plex Mono, monospace" font-size="10" fill="#b0532f">the check you wrote</text>
+        </svg>
+        <p class="text-muted" style="margin-top:var(--sp-3); font-size:var(--fs-sm)"><strong>High total cost of ownership</strong> is disadvantage six, and it swallows the other five: you own every aspect, so nobody helps defray a dime. The check you write to build it is only the beginning.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="gate">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">The signature test &middot; four reasons to build</span>
+      <h2>Run the machinist's pitch through the gate.</h2>
+      <p>There are exactly four reasons building ever makes economic sense. Test the factory's order-tracking pitch against each one — honestly.</p>
+    </div>
+    <div class="stage stage--pad" data-reveal>
+      <div class="gate" id="gateRows">
+        <div class="gate-row" data-answer="no" data-yes-why="You watched a packaged system take a standard order flawlessly at demo day. Solutions exist — the gap was fit, not existence. Most business problems are universal; look before you build.">
+          <span class="gr-reason">Reason 01 &middot; It doesn't exist</span>
+          <h3>No solution on the market meets the minimum requirements.</h3>
+          <p class="gr-def">If nobody has solved your problem, you have to build. But look hard first — a solution almost certainly exists for less than the cost of yours.</p>
+          <p class="gr-test">Does this hold for the factory's order tracking?</p>
+          <div class="gr-btns"><button class="btn" data-size="sm" data-pick="yes">Yes — it holds</button><button class="btn" data-size="sm" data-pick="no">No — it fails</button></div>
+          <div class="feedback" role="status"></div>
+        </div>
+        <div class="gate-row" data-answer="no" data-yes-why="Custom doors are special; tracking orders about them isn't. 'Contextual' means a genuine business-case need — a language, an operating system — not 'our shop likes doing it this way.' That's the exact trap the rule exists to catch.">
+          <span class="gr-reason">Reason 02 &middot; Context</span>
+          <h3>Existing solutions miss a genuine business-case context.</h3>
+          <p class="gr-def">Rare: products meet functional needs but miss a real non-functional or technical one. Not "we've always done it this way."</p>
+          <p class="gr-test">Is a door factory's order desk a context no vendor covers?</p>
+          <div class="gr-btns"><button class="btn" data-size="sm" data-pick="yes">Yes — it holds</button><button class="btn" data-size="sm" data-pick="no">No — it fails</button></div>
+          <div class="feedback" role="status"></div>
+        </div>
+        <div class="gate-row" data-answer="no" data-yes-why="Would a customer buy one more door because the order software is homegrown? The factory wins on craftsmanship. 'Competitive advantage' means market share gained or costs cut by magnitudes — and the generalized products already captured most of those gains for everyone.">
+          <span class="gr-reason">Reason 03 &middot; Competitive advantage</span>
+          <h3>The build will drive strategy — share gained or costs slashed.</h3>
+          <p class="gr-def">Rarer still. A real advantage, by magnitudes — not a nicer screen.</p>
+          <p class="gr-test">Will homegrown code sell more doors than craftsmanship does?</p>
+          <div class="gr-btns"><button class="btn" data-size="sm" data-pick="yes">Yes — it holds</button><button class="btn" data-size="sm" data-pick="no">No — it fails</button></div>
+          <div class="feedback" role="status"></div>
+        </div>
+        <div class="gate-row" data-answer="no" data-yes-why="Practice only counts when a high-stakes build that passes one of the first three tests is on the near horizon — say, within two years. The factory has no such project coming. Practice for nothing is just spending.">
+          <span class="gr-reason">Reason 04 &middot; Team practice</span>
+          <h3>A low-stakes rehearsal for a high-stakes build on the near horizon.</h3>
+          <p class="gr-def">Rare and deliberate: practice cheap now so the team is ready when the real project arrives, within about two years.</p>
+          <p class="gr-test">Is there a high-stakes build on the factory's horizon?</p>
+          <div class="gr-btns"><button class="btn" data-size="sm" data-pick="yes">Yes — it holds</button><button class="btn" data-size="sm" data-pick="no">No — it fails</button></div>
+          <div class="feedback" role="status"></div>
+        </div>
+      </div>
+      <div class="feedback gate-verdict" data-tone="danger" id="gateVerdict" role="status"><span><strong>Zero of four reasons hold.</strong> And the rule is absolute: meet one, and building can be justified; fail all four, and you don't build — it will cost too much, take too long, and be a bad decision for the business. Keep your verdict quiet for now. Next episode, the committee runs this gate for real.</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="ledger">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">The decision ledger &middot; entry three</span>
+      <h2>Ink the Build column.</h2>
+      <p>Three advantages the pitch got right, six quiet costs it left off the whiteboard — recorded next to Buy.</p>
+    </div>
+    <div class="stage stage--pad" data-reveal>
+      <button class="btn" data-variant="primary" id="inkBtn">Ink the Build column &#8594;</button>
+      <div class="ledger-grid" id="ledgerGrid" role="table" aria-label="Decision ledger with Build column being added">
+        <div class="lg-h" role="columnheader">Criterion</div><div class="lg-h" role="columnheader">Buy</div><div class="lg-h lg-now-h" role="columnheader">Build &middot; today</div><div class="lg-h" role="columnheader">Rent</div>
+        <div class="lg-crit" role="rowheader">Control<span>who decides how it works</span></div><div class="lg-cell">Medium — your copy, their design</div><div class="lg-cell lg-now">Total — every line is yours</div><div class="lg-cell is-empty">&mdash;</div>
+        <div class="lg-crit" role="rowheader">Responsibility<span>who carries it when it breaks</span></div><div class="lg-cell">High — your hardware, your support</div><div class="lg-cell lg-now">Total — to end of life, no one to call</div><div class="lg-cell is-empty">&mdash;</div>
+        <div class="lg-crit" role="rowheader">Speed to deploy<span>how fast the floor gets help</span></div><div class="lg-cell">Fast — install and go</div><div class="lg-cell lg-now">Slow — months, more likely years</div><div class="lg-cell is-empty">&mdash;</div>
+        <div class="lg-crit" role="rowheader">Cost shape<span>how the money leaves</span></div><div class="lg-cell">Big check + hidden workaround costs</div><div class="lg-cell lg-now">Climbing curve, always underestimated</div><div class="lg-cell is-empty">&mdash;</div>
+      </div>
+      <div class="feedback" data-tone="info" id="ledgerNote" role="status">Build: inked. One column left — and it's the road nobody in the room has walked.</div>
+    </div>
+  </div>
+</section>
+
+<section id="recall">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Before you go &middot; the episode in one breath</span>
+      <h2>Say each answer out loud. Then check.</h2>
+      <p>Four lines, in the video's own words. If one stalls, that's the section to replay.</p>
+    </div>
+    <ol class="recall" id="recallList" data-reveal>
+      <li>
+        <button type="button"><span class="recall__q">Building's three real advantages:&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;<strong>precise content</strong> (exactly what you want, no more, no less — bespoke); <strong>complete flexibility and control</strong> (nobody's roadmap constrains you); and it's <strong>proprietary</strong> — a possible competitive advantage you can even sell. The Italian-machine story turns on that: <em>the owner decides</em>.</div>
+      </li>
+      <li>
+        <button type="button"><span class="recall__q">The six quiet costs nobody sketches:&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;<strong>all maintenance and support are yours</strong> to end of life; it's <strong>slow</strong> (months, more likely years); <strong>you provide all infrastructure</strong>; it's <strong>resource-intensive</strong> far beyond developers; it's <strong>expensive</strong> and your team will underestimate it; and the <strong>total cost of ownership keeps climbing after launch</strong>. The check you write to build it is only the beginning.</div>
+      </li>
+      <li>
+        <button type="button"><span class="recall__q">The only four reasons building ever makes sense:&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;the solution <strong>does not exist</strong>; existing solutions <strong>don't apply to your context</strong> (a genuine non-functional/technical miss — not "we've always done it this way"); it delivers <strong>real competitive advantage</strong> by magnitudes; or your team needs <strong>deliberate development practice</strong> for a high-stakes build on the near horizon. Fail all four → do not build.</div>
+      </li>
+      <li>
+        <button type="button"><span class="recall__q">Run the machinist's whiteboard through the gate:&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;order-tracking software <strong>exists</strong> (you watched the demo); a door factory's order desk is <strong>not an uncovered context</strong>; homegrown code <strong>won't sell more doors than craftsmanship</strong>; and there's <strong>no high-stakes build</strong> this would rehearse. Zero of four — the gate stays shut.</div>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section class="closer">
+  <div class="wrap">
+    <h2>Next: the committee room, an iceberg, and a signature.</h2>
+    <p>The C F O will open Episode 4 claiming that buying is obviously cheaper in the long run. He'll have the numbers to prove it — and the numbers will be lying. The third road gets walked, the gate gets run for real, and the factory makes its call.</p>
+    <p class="tease">Bring an iceberg.</p>
+  </div>
+</section>
+
+</main>
+
+<script src="_system/interactions.js"></script>
+<script>
+(function(){
+  "use strict";
+  IS311.reveal("[data-reveal]");
+
+  var progress = document.getElementById("progress");
+  document.addEventListener("scroll", function(){
+    var h = document.documentElement;
+    progress.style.width = (h.scrollTop / (h.scrollHeight - h.clientHeight) * 100) + "%";
+  }, { passive: true });
+
+  var epBadge = document.getElementById("epBadge");
+
+  /* ---- who do you call ---- */
+  var callCards = Array.prototype.slice.call(document.querySelectorAll(".call-card"));
+  var callsSolved = 0;
+  var callsDone = document.getElementById("callsDone");
+  callCards.forEach(function(card){
+    var fb = card.querySelector(".feedback");
+    var opts = card.querySelectorAll(".call-opt");
+    opts.forEach(function(opt){
+      opt.setAttribute("aria-pressed", "false");
+      opt.addEventListener("click", function(){
+        if (card.classList.contains("is-done")) return;
+        opts.forEach(function(o){ o.setAttribute("aria-pressed", o === opt ? "true" : "false"); });
+        if (opt.getAttribute("data-correct") === "true") {
+          card.classList.add("is-done");
+          callsSolved++;
+          fb.setAttribute("data-tone", "success");
+          fb.textContent = "You. Always you. There is no someone else in a build.";
+          fb.classList.add("is-shown");
+          IS311.announce("Correct — the answer is you. " + callsSolved + " of 3.");
+          if (callsSolved === callCards.length) {
+            callsDone.classList.add("is-shown");
+            IS311.pulseOnce(callsDone);
+            IS311.announce("All three tickets land on your desk. Full responsibility to end of life.");
+          }
+        } else {
+          fb.setAttribute("data-tone", "danger");
+          fb.textContent = opt.getAttribute("data-why");
+          fb.classList.add("is-shown");
+          IS311.announce("Not quite — try again.");
+        }
+      });
+    });
+  });
+
+  /* ---- cost curve predict ---- */
+  var shapeBtns = document.querySelectorAll(".shape-opt");
+  var curveFeedback = document.getElementById("curveFeedback");
+  var curveStage = document.getElementById("curveStage");
+  var curveSolved = false;
+  shapeBtns.forEach(function(btn){
+    btn.addEventListener("click", function(){
+      if (curveSolved) return;
+      shapeBtns.forEach(function(b){ b.setAttribute("aria-pressed", b === btn ? "true" : "false"); });
+      if (btn.getAttribute("data-correct") === "true") {
+        curveSolved = true;
+        curveFeedback.setAttribute("data-tone", "success");
+        curveFeedback.innerHTML = "<strong>It keeps climbing.</strong> Watch it drawn out — and read the bumps.";
+        curveFeedback.classList.add("is-shown");
+        curveStage.classList.add("is-shown");
+        window.setTimeout(function(){ curveStage.classList.add("is-drawn"); }, 150);
+        IS311.announce("Correct. Build cost keeps climbing after launch: upgrades, training, bug fixes, maintenance.");
+      } else {
+        curveFeedback.setAttribute("data-tone", "danger");
+        curveFeedback.textContent = btn.getAttribute("data-why");
+        curveFeedback.classList.add("is-shown");
+        IS311.announce("Not that shape — try again.");
+      }
+    });
+  });
+
+  /* ---- four-reason gate ---- */
+  var gateRows = Array.prototype.slice.call(document.querySelectorAll("#gateRows .gate-row"));
+  var gateDone = 0;
+  var gateVerdict = document.getElementById("gateVerdict");
+  gateRows.forEach(function(row){
+    var fb = row.querySelector(".feedback");
+    row.querySelectorAll("[data-pick]").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        if (row.classList.contains("is-done")) return;
+        if (btn.getAttribute("data-pick") === row.getAttribute("data-answer")) {
+          row.classList.add("is-done");
+          gateDone++;
+          fb.setAttribute("data-tone", "success");
+          fb.textContent = "Fails. Gate stays shut. " + gateDone + " of 4 tested.";
+          fb.classList.add("is-shown");
+          IS311.announce("Correct — this reason fails. " + gateDone + " of 4 tested.");
+          if (gateDone === gateRows.length) {
+            gateVerdict.classList.add("is-shown");
+            IS311.pulseOnce(gateVerdict);
+            epBadge.textContent = "Gate run · 0 of 4 hold";
+            epBadge.setAttribute("data-tone", "success");
+            IS311.announce("Zero of four reasons hold. Fail all four: do not build.");
+          }
+        } else {
+          fb.setAttribute("data-tone", "danger");
+          fb.textContent = row.getAttribute("data-yes-why");
+          fb.classList.add("is-shown");
+          IS311.announce("Look harder at the test — try again.");
+        }
+      });
+    });
+  });
+
+  /* ---- ledger ---- */
+  var inkBtn = document.getElementById("inkBtn");
+  var ledgerGrid = document.getElementById("ledgerGrid");
+  inkBtn.addEventListener("click", function(){
+    ledgerGrid.classList.add("is-inked");
+    document.getElementById("ledgerNote").classList.add("is-shown");
+    inkBtn.disabled = true;
+    inkBtn.textContent = "Build column inked";
+    IS311.pulseOnce(ledgerGrid);
+    IS311.announce("Build column inked in the decision ledger.");
+  });
+
+  /* ---------------- Recall: the video in one breath ---------------- */
+  IS311.recall(document.getElementById("recallList"));
+})();
+</script>
+<!-- IS311_TUTOR_START -->
+<style>
+  .ist311-fab{position:fixed;right:24px;bottom:24px;z-index:2147482000;display:inline-flex;align-items:center;gap:10px;
+    padding:12px 18px 12px 15px;border:0;cursor:pointer;border-radius:var(--radius-full,999px);
+    font-family:var(--font-display,system-ui);font-weight:700;font-size:15px;color:hsl(var(--ink,240 6% 10%));
+    background:linear-gradient(135deg,hsl(var(--gold,48 100% 51%)),hsl(var(--gold-deep,44 100% 44%)));
+    box-shadow:var(--shadow-lg,0 16px 40px -12px rgba(20,20,24,.22));
+    transition:transform var(--dur-fast,200ms) var(--ease-out,ease),box-shadow var(--dur-fast,200ms) var(--ease-out,ease)}
+  .ist311-fab:hover{transform:translateY(-2px);box-shadow:var(--shadow-lg),var(--shadow-gold,0 8px 24px -8px rgba(196,158,0,.45))}
+  .ist311-fab:focus-visible{outline:3px solid var(--ring,rgba(196,158,0,.55));outline-offset:3px}
+  .ist311-fab svg{width:22px;height:22px;display:block}
+  .ist311-fab .ist311-dot{width:9px;height:9px;border-radius:50%;background:hsl(var(--ink,240 6% 10%));animation:ist311pulse 2.6s infinite}
+  @keyframes ist311pulse{0%{box-shadow:0 0 0 0 hsl(var(--ink,240 6% 10%) / .45)}70%{box-shadow:0 0 0 10px transparent}100%{box-shadow:0 0 0 0 transparent}}
+  .ist311-scrim{position:fixed;inset:0;z-index:2147482050;background:hsl(var(--ink,240 6% 10%) / .34);
+    -webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity var(--dur-base,320ms)}
+  .ist311-panel{position:fixed;right:0;top:0;height:100dvh;height:100vh;width:min(440px,100vw);z-index:2147482100;
+    display:flex;flex-direction:column;transform:translateX(104%);transition:transform var(--dur-slow,520ms) var(--ease-out,ease);
+    background:hsl(var(--bone,42 45% 97%) / .88);-webkit-backdrop-filter:blur(22px) saturate(1.4);backdrop-filter:blur(22px) saturate(1.4);
+    border-left:1px solid var(--border,rgba(20,20,24,.12));box-shadow:-24px 0 60px hsl(var(--ink,240 6% 10%) / .28)}
+  .ist311-panel[hidden],.ist311-scrim[hidden]{display:none}
+  .ist311-open .ist311-panel{transform:translateX(0)}
+  .ist311-open .ist311-scrim{opacity:1;pointer-events:auto}
+  .ist311-head{display:flex;align-items:center;gap:12px;padding:15px 15px 13px;border-bottom:1px solid var(--border,rgba(20,20,24,.12));
+    font-family:var(--font-display,system-ui)}
+  .ist311-ring{width:34px;height:34px;flex:0 0 auto;border-radius:50%;border:3px solid hsl(var(--gold,48 100% 51%));display:grid;place-items:center;
+    font-weight:800;font-size:11px;color:hsl(var(--ink,240 6% 10%));background:var(--surface-2,rgba(255,255,255,.86))}
+  .ist311-title{font-weight:800;font-size:15px;color:hsl(var(--ink,240 6% 10%));line-height:1.15}
+  .ist311-sub{font-size:11.5px;color:var(--muted-foreground,#5A5A62);font-family:var(--font-mono,monospace);letter-spacing:.01em;margin-top:1px}
+  .ist311-x{margin-left:auto;width:34px;height:34px;border:0;border-radius:var(--radius-sm,8px);cursor:pointer;background:hsl(var(--ink,240 6% 10%) / .06);
+    color:hsl(var(--ink,240 6% 10%));font-size:21px;line-height:1;display:grid;place-items:center;transition:background var(--dur-instant,120ms)}
+  .ist311-x:hover{background:hsl(var(--ink,240 6% 10%) / .13)}
+  .ist311-x:focus-visible{outline:3px solid var(--ring,rgba(196,158,0,.55));outline-offset:2px}
+  .ist311-body{flex:1;min-height:0;position:relative;background:#fff}
+  .ist311-body iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+  .ist311-load{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;
+    color:var(--muted-foreground,#5A5A62);font-family:var(--font-mono,monospace);font-size:13px}
+  @media (prefers-reduced-motion:reduce){.ist311-fab,.ist311-panel,.ist311-scrim{transition:none}.ist311-fab .ist311-dot{animation:none}}
+</style>
+<button class="ist311-fab" type="button" id="ist311-fab" aria-haspopup="dialog" aria-expanded="false" aria-controls="ist311-panel">
+  <span class="ist311-dot" aria-hidden="true"></span>
+  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4.2 5.6A2.4 2.4 0 0 1 6.6 3.2h10.8A2.4 2.4 0 0 1 19.8 5.6v6.6a2.4 2.4 0 0 1-2.4 2.4H10l-4.1 3.3a.55.55 0 0 1-.9-.43V14.6a2.4 2.4 0 0 1-.6-1.6z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="9" cy="9" r="1" fill="currentColor"/><circle cx="12.4" cy="9" r="1" fill="currentColor"/><circle cx="15.8" cy="9" r="1" fill="currentColor"/></svg>
+  Ask the AI Tutor
+</button>
+<div class="ist311-scrim" id="ist311-scrim" hidden></div>
+<aside class="ist311-panel" id="ist311-panel" role="dialog" aria-modal="true" aria-label="IS 311 AI Tutor" hidden>
+  <div class="ist311-head">
+    <span class="ist311-ring" aria-hidden="true">311</span>
+    <div>
+      <div class="ist311-title">IS 311 AI Tutor</div>
+      <div class="ist311-sub">Module 6 &middot; ask about this lesson</div>
+    </div>
+    <button class="ist311-x" type="button" id="ist311-close" aria-label="Close AI Tutor">&times;</button>
+  </div>
+  <div class="ist311-body">
+    <div class="ist311-load" id="ist311-load">Loading the tutor&hellip;</div>
+    <iframe id="ist311-frame" title="IS 311 AI Tutor" data-src="https://www.playlab.ai/embedded/cmt33u8fa1jz7m50x1e9ayc7e" allow="clipboard-write" loading="lazy"></iframe>
+  </div>
+</aside>
+<script>
+(function(){
+  // b-roll capture guard: the capture fitter loads pages with ?cap=N and only
+  // hides sections inside <main>; a fixed pill would land in every frame.
+  if (new URLSearchParams(location.search).has('cap')) {
+    ['ist311-fab','ist311-panel','ist311-scrim'].forEach(function(id){
+      var n=document.getElementById(id); if(n&&n.parentNode){n.parentNode.removeChild(n);}
+    });
+    return;
+  }
+  var root=document.documentElement,
+      fab=document.getElementById('ist311-fab'),
+      panel=document.getElementById('ist311-panel'),
+      scrim=document.getElementById('ist311-scrim'),
+      closeBtn=document.getElementById('ist311-close'),
+      frame=document.getElementById('ist311-frame'),
+      load=document.getElementById('ist311-load'),
+      lastFocus=null, loaded=false;
+  function openPanel(){
+    if(!loaded){ loaded=true; frame.src=frame.getAttribute('data-src');
+      frame.addEventListener('load',function(){ load.style.display='none'; }); }
+    lastFocus=document.activeElement;
+    panel.hidden=false; scrim.hidden=false;
+    requestAnimationFrame(function(){ root.classList.add('ist311-open'); });
+    fab.setAttribute('aria-expanded','true');
+    closeBtn.focus();
+    document.addEventListener('keydown',onKey);
+  }
+  function closePanel(){
+    root.classList.remove('ist311-open');
+    fab.setAttribute('aria-expanded','false');
+    document.removeEventListener('keydown',onKey);
+    setTimeout(function(){ panel.hidden=true; scrim.hidden=true; },400);
+    if(lastFocus&&lastFocus.focus){lastFocus.focus();}else{fab.focus();}
+  }
+  function onKey(e){ if(e.key==='Escape'||e.key==='Esc'){ closePanel(); } }
+  fab.addEventListener('click',openPanel);
+  closeBtn.addEventListener('click',closePanel);
+  scrim.addEventListener('click',closePanel);
+})();
+</script>
+<!-- IS311_TUTOR_END -->
+</body>
+</html>

@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>IS 311 · Module 08 · Video 4 — Documents That Don't Lie</title>
+<meta name="description" content="Interactive companion to UW Oshkosh IS 311 Module 8, Video 4: map documents to phases, build a WBS that refuses dates, run the backward plan against the printed festival date, and triage three status reports." />
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="_system/theme.css" />
+<link rel="stylesheet" href="_system/components.css" />
+
+<style>
+/* Page-specific styling only — namespace: fest- (Module 8 "Festival"). */
+
+.fest-chip { display: inline-flex; align-items: center; gap: 8px; font-family: var(--font-mono); font-size: var(--fs-2xs); font-weight: 600; letter-spacing: .08em; text-transform: uppercase; padding: 5px 12px 5px 8px; border-radius: var(--radius-sm); background: var(--surface-1-solid); border: 1px solid hsl(var(--gold-deep) / .45); color: var(--foreground); box-shadow: var(--shadow-sm); }
+.fest-chip::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: hsl(var(--ink) / .14); box-shadow: inset 0 0 0 2px hsl(var(--ink) / .3); }
+.fest-chip strong { color: var(--primary-deep); font-weight: 600; }
+.fest-chip[data-open="true"] { border-color: var(--success-bd); }
+.fest-chip[data-open="true"] strong { color: var(--success-fg); }
+
+.fest-note { border-left: 3px solid var(--primary-deep); background: hsl(var(--gold) / .06); padding: var(--sp-3) var(--sp-4); border-radius: 0 var(--radius) var(--radius) 0; font-size: var(--fs-sm); color: var(--muted-foreground); opacity: 0; max-height: 0; overflow: hidden; margin-top: 0; transition: opacity var(--dur-base), max-height var(--dur-base) var(--ease-out), margin-top var(--dur-base); }
+.fest-note.is-shown { opacity: 1; max-height: 240px; margin-top: var(--sp-5); }
+.fest-note .fest-tag { display: block; font-family: var(--font-mono); font-size: .62rem; letter-spacing: .14em; text-transform: uppercase; color: var(--primary-deep); margin-bottom: 4px; }
+
+.hero { padding: clamp(96px, 14vh, 150px) 0 clamp(50px, 7vh, 80px); }
+.hero h1 { font-size: var(--fs-4xl); line-height: .98; max-width: 16ch; margin: .6rem 0 1rem; }
+.hero p.lede { font-size: var(--fs-lg); color: var(--muted-foreground); max-width: 48ch; margin-bottom: var(--sp-6); }
+.fest-predict { display: flex; gap: var(--sp-3); margin: var(--sp-4) 0 0; flex-wrap: wrap; }
+.fest-predict .btn[aria-pressed="true"] { background: var(--primary); border-color: hsl(var(--gold-deep)); }
+.fest-q { border-left: 3px solid var(--primary-deep); padding: var(--sp-4) var(--sp-5); background: var(--surface-1); border-radius: 0 var(--radius-lg) var(--radius-lg) 0; }
+.fest-q p { font-size: var(--fs-lg); font-weight: 500; }
+.fest-q .cite { display: block; margin-top: var(--sp-2); font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .1em; text-transform: uppercase; color: var(--muted-foreground); }
+
+/* doc map */
+.fest-pool { display: flex; flex-wrap: wrap; gap: var(--sp-2); min-height: 54px; padding: var(--sp-3); border: 1px dashed var(--border); border-radius: var(--radius); margin-bottom: var(--sp-4); }
+.fest-zones { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--sp-2); }
+@media (max-width: 860px) { .fest-zones { grid-template-columns: 1fr 1fr; } }
+.fest-zone { border: 1px dashed var(--border); border-radius: var(--radius); padding: var(--sp-3); min-height: 110px; background: var(--surface-1); display: flex; flex-direction: column; gap: var(--sp-2); }
+.fest-zone.is-drop-hover { border-color: var(--primary-deep); background: hsl(var(--gold) / .08); }
+.fest-zone__name { font-family: var(--font-mono); font-size: .62rem; letter-spacing: .1em; text-transform: uppercase; color: var(--muted-foreground); }
+.fest-zone.is-fed .fest-zone__name { color: var(--success-fg); }
+.fest-zone .chip { cursor: default; font-size: var(--fs-2xs); padding: 6px 10px; }
+
+/* binder pages */
+.fest-pages { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-3); }
+@media (max-width: 780px) { .fest-pages { grid-template-columns: 1fr; } }
+.fest-page { padding: clamp(18px, 2.6vw, 26px); }
+.fest-page h3 { font-size: var(--fs-lg); margin-bottom: 4px; }
+.fest-page .sub { font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .08em; text-transform: uppercase; color: var(--primary-deep); margin-bottom: var(--sp-3); display: block; }
+.fest-page ul { margin: 0; padding-left: 1.1em; color: var(--muted-foreground); font-size: var(--fs-sm); display: flex; flex-direction: column; gap: 5px; }
+.fest-page .punch { margin-top: var(--sp-3); font-size: var(--fs-sm); border-left: 3px solid var(--border); padding-left: var(--sp-3); font-style: italic; color: var(--muted-foreground); }
+
+/* WBS builder */
+.fest-wbs { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-3); }
+@media (max-width: 780px) { .fest-wbs { grid-template-columns: 1fr; } }
+.fest-super { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-1); padding: var(--sp-3); display: flex; flex-direction: column; gap: var(--sp-2); min-height: 150px; }
+.fest-super.is-drop-hover { border-color: var(--primary-deep); background: hsl(var(--gold) / .08); }
+.fest-super__head { display: flex; justify-content: space-between; align-items: baseline; }
+.fest-super__name { font-weight: 700; font-size: var(--fs-sm); }
+.fest-super__dur { font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--primary-deep); }
+.fest-super .chip { cursor: default; font-size: var(--fs-2xs); padding: 6px 10px; }
+.fest-datefield { display: flex; align-items: center; gap: var(--sp-3); margin-top: var(--sp-4); flex-wrap: wrap; }
+.fest-datefield label { font-size: var(--fs-sm); font-weight: 600; }
+.fest-datefield input { font: inherit; font-size: var(--fs-sm); padding: 9px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-1-solid); color: var(--foreground); width: 180px; }
+@keyframes fest-shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+.fest-datefield input.is-shaking { animation: fest-shake 240ms var(--ease-out) 2; }
+.fest-total { display: flex; align-items: center; gap: var(--sp-4); margin-top: var(--sp-4); }
+
+/* Gantt */
+.fest-gantt { position: relative; margin-top: var(--sp-4); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-1-solid); padding: var(--sp-5) var(--sp-4) var(--sp-4); overflow: hidden; }
+.fest-track { position: relative; height: 168px; }
+.fest-gline { position: absolute; top: 0; bottom: 0; right: 0; width: 3px; background: var(--danger-fg); }
+.fest-gline::after { content: "GATES"; position: absolute; top: -20px; right: 0; font-family: var(--font-mono); font-size: .6rem; letter-spacing: .1em; color: var(--danger-fg); }
+.fest-startline { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--primary-deep); opacity: 0; transition: opacity var(--dur-base), left var(--dur-slow) var(--ease-out); }
+.fest-startline::after { content: "START · MON"; position: absolute; top: -20px; left: -8px; font-family: var(--font-mono); font-size: .6rem; letter-spacing: .1em; color: var(--primary-deep); white-space: nowrap; }
+.fest-bar { position: absolute; height: 30px; border-radius: var(--radius-sm); background: hsl(var(--gold) / .35); border: 1px solid hsl(var(--gold-deep) / .6); font-family: var(--font-mono); font-size: .62rem; display: flex; align-items: center; padding: 0 8px; white-space: nowrap; overflow: hidden; opacity: 0; transition: left var(--dur-slow) var(--ease-out), width var(--dur-slow) var(--ease-out), opacity var(--dur-base), background var(--dur-base); }
+.fest-bar.is-on { opacity: 1; }
+.fest-bar[data-late="true"] { background: var(--danger-bg); border-color: var(--danger-bd); color: var(--danger-fg); }
+.fest-days { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: .6rem; color: var(--subtle-foreground); margin-top: 6px; }
+.fest-gantt-controls { display: flex; gap: var(--sp-3); margin-top: var(--sp-4); flex-wrap: wrap; align-items: center; }
+
+/* status triage */
+.fest-reports { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-3); }
+@media (max-width: 860px) { .fest-reports { grid-template-columns: 1fr; } }
+.fest-report { text-align: left; font: inherit; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-1-solid); padding: var(--sp-4); cursor: pointer; display: flex; flex-direction: column; gap: var(--sp-2); }
+.fest-report:hover { border-color: hsl(var(--gold-deep) / .5); }
+.fest-report[aria-pressed="true"][data-correct="true"] { border-color: var(--success-fg); background: var(--success-bg); }
+.fest-report[aria-pressed="true"][data-correct="false"] { border-color: var(--danger-fg); background: var(--danger-bg); }
+.fest-report h3 { font-size: var(--fs-base); }
+.fest-report .from { font-family: var(--font-mono); font-size: .62rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted-foreground); }
+.fest-line { display: flex; align-items: center; gap: 8px; font-size: var(--fs-xs); color: var(--muted-foreground); }
+.fest-dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.fest-dot[data-c="g"] { background: var(--success-fg); }
+.fest-dot[data-c="y"] { background: hsl(var(--gold-deep)); }
+.fest-dot[data-c="r"] { background: var(--danger-fg); }
+.fest-line b { font-weight: 600; color: var(--foreground); }
+
+.fest-closelist { display: flex; flex-wrap: wrap; gap: var(--sp-2); justify-content: center; margin-top: var(--sp-5); }
+.fest-closelist .badge { font-size: var(--fs-2xs); }
+
+.closer { text-align: center; padding: clamp(50px, 8vh, 90px) 0 clamp(80px, 10vh, 120px); }
+.closer h2 { font-size: var(--fs-3xl); max-width: 22ch; margin: 0 auto var(--sp-3); }
+.closer p { color: var(--muted-foreground); max-width: 54ch; margin: 0 auto; }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="site-header__inner">
+    <a class="brand" href="#top"><span class="brand-ring" aria-hidden="true"></span>IS 311 <span class="brand-label">&middot; UW Oshkosh</span></a>
+    <div class="cluster">
+      <span class="badge">Module 8 &middot; Video 4 of 4 &middot; Finale</span>
+      <span class="fest-chip" id="gatesChip"><strong>14</strong> days to gates</span>
+    </div>
+  </div>
+  <div class="header-progress" id="progress"></div>
+</header>
+
+<main id="top">
+
+<section class="hero">
+  <div class="wrap">
+    <span class="kicker">The Festival &middot; Episode 4 &middot; Finale</span>
+    <h1>The binder has to tell you the truth.</h1>
+    <p class="lede">Fourteen days out, the whole festival lives in a three-ring binder. Two questions before we open it — and the first is the trick question from last episode. Commit before you scroll.</p>
+    <div class="fest-q card" data-reveal>
+      <p>Between the W B S, the Gantt chart, and the status report — where does a calendar date <em>first</em> appear?</p>
+      <span class="cite">Lock in your answer. The binder will check it.</span>
+      <div class="fest-predict" role="group" aria-label="Your prediction">
+        <button class="btn" data-guess="wbs" aria-pressed="false">The W B S</button>
+        <button class="btn" data-guess="gantt" aria-pressed="false">The Gantt chart</button>
+        <button class="btn" data-guess="status" aria-pressed="false">The status report</button>
+      </div>
+    </div>
+    <p class="text-muted" style="margin-top:var(--sp-4)">Question two rides along: your stage manager just handed you a report where every line is green. Good news? Hold that thought until the end.</p>
+  </div>
+</section>
+
+<section id="map">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Table of contents &middot; every document has a home</span>
+      <h2>File the binder: which phase owns each document?</h2>
+      <p>Drag each tab to its phase (or Enter to pick up, Enter on a phase to file). Wrong filings get corrected.</p>
+    </div>
+    <div class="stage stage--pad stage--live" data-reveal>
+      <div class="fest-pool" id="docPool" aria-label="Unfiled documents"></div>
+      <div class="fest-zones" id="docZones">
+        <div class="fest-zone" data-dropzone data-phase="initiating" tabindex="0" role="button" aria-label="Phase: Initiating"><span class="fest-zone__name">Initiating</span></div>
+        <div class="fest-zone" data-dropzone data-phase="planning" tabindex="0" role="button" aria-label="Phase: Planning"><span class="fest-zone__name">Planning</span></div>
+        <div class="fest-zone" data-dropzone data-phase="execmon" tabindex="0" role="button" aria-label="Phase: Executing plus Monitoring and Controlling"><span class="fest-zone__name">Executing + Mon &amp; Ctrl</span></div>
+        <div class="fest-zone" data-dropzone data-phase="closing" tabindex="0" role="button" aria-label="Phase: Closing"><span class="fest-zone__name">Closing</span></div>
+      </div>
+      <div class="feedback" data-tone="info" id="mapFeedback" role="status"></div>
+      <div class="fest-note" id="mapNote"><span class="fest-tag">&#10227; production note</span>Binder filed. Charter from initiating; team contract, W B S, and Gantt from planning; status through executing and monitoring &amp; controlling; deliverables and archives at the close.</div>
+    </div>
+  </div>
+</section>
+
+<section id="pages">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Binder pages 1 &amp; 2</span>
+      <h2>Two documents that referee every future argument.</h2>
+      <p>Both exist for the same moment: six weeks in, under pressure, when memories conveniently diverge.</p>
+    </div>
+    <div class="fest-pages" data-reveal>
+      <div class="card fest-page">
+        <h3>The team contract</h3>
+        <span class="sub">planning &middot; signed by every member</span>
+        <ul>
+          <li>Project name, team members — and signatures (they make the agreement real)</li>
+          <li>Code of conduct: how the team behaves</li>
+          <li>Participation: how members take part</li>
+          <li>Communication, problem solving, and meeting conduct</li>
+        </ul>
+        <p class="punch">"You promised you'd email the group every week, and I'm not seeing that." That conversation goes very differently when the promise has a signature on it.</p>
+      </div>
+      <div class="card fest-page">
+        <h3>The project charter</h3>
+        <span class="sub">initiating &middot; a one-page business plan</span>
+        <ul>
+          <li>Need for the project, name, start and end dates</li>
+          <li>Project manager, sponsor, team membership, external stakeholders</li>
+          <li>Scope, deliverables, assumed risks and issues</li>
+          <li>Assumptions, dependencies, budget, milestone dates</li>
+        </ul>
+        <p class="punch">Yes — the charter holds the finish line, the printed date. But a finish line is not a plan. Turning one date into a plan takes the next two documents.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="wbs">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Binder page 3 &middot; the W B S</span>
+      <h2>Build the tree. Watch the durations roll up. Try to add a date.</h2>
+      <p>A family tree of tasks: super-tasks, subtasks, numbers. Drag each work package under its super-task — the numbering tells you where it belongs.</p>
+    </div>
+    <div class="stage stage--pad stage--live" data-reveal>
+      <div class="fest-pool" id="wbsPool" aria-label="Unplaced work packages"></div>
+      <div class="fest-wbs" id="wbsZones">
+        <div class="fest-super" data-dropzone data-super="1" tabindex="0" role="button" aria-label="Super-task 1: Build the site">
+          <div class="fest-super__head"><span class="fest-super__name">1 &middot; Build the site</span><span class="fest-super__dur" id="dur1">&mdash;</span></div>
+        </div>
+        <div class="fest-super" data-dropzone data-super="2" tabindex="0" role="button" aria-label="Super-task 2: Book the show">
+          <div class="fest-super__head"><span class="fest-super__name">2 &middot; Book the show</span><span class="fest-super__dur" id="dur2">&mdash;</span></div>
+        </div>
+      </div>
+      <div class="fest-total">
+        <div class="metric"><span class="metric__label">Project duration</span><span class="metric__value" data-tone="primary" id="wbsTotal">0 days</span></div>
+        <div class="fest-datefield">
+          <label for="dateTrap">Start date</label>
+          <input type="text" id="dateTrap" placeholder="Add a date&hellip;" aria-describedby="wbsVerdict" />
+        </div>
+      </div>
+      <div class="feedback" data-tone="info" id="wbsFeedback" role="status"></div>
+      <div class="feedback" data-tone="success" id="wbsVerdict" role="status"></div>
+    </div>
+  </div>
+</section>
+
+<section id="gantt">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Binder page 4 &middot; the Gantt chart</span>
+      <h2>The calendar finally enters. Backward, from the printed date.</h2>
+      <p>Durations plus dependencies, planned backward from gates: fence &rarr; stage &rarr; power &amp; sound, then three days of inspections and sound checks that must end at gates. It's fourteen days out. When must the fence crew start?</p>
+    </div>
+    <div class="stage stage--pad stage--live" data-reveal>
+      <div class="fest-predict" role="group" aria-label="Your prediction: when must work start">
+        <button class="btn" data-start="slack" aria-pressed="false">Relax &mdash; next Thursday works</button>
+        <button class="btn" data-start="monday" aria-pressed="false">Monday &mdash; twelve days out</button>
+        <button class="btn" data-start="late" aria-pressed="false">It's already too late</button>
+      </div>
+      <div class="fest-gantt">
+        <div class="fest-track" id="ganttTrack">
+          <div class="fest-gline" aria-hidden="true"></div>
+          <div class="fest-startline" id="startLine" aria-hidden="true"></div>
+          <div class="fest-bar" id="bar-fence" style="top:8px">1.1 Fence &middot; 1d</div>
+          <div class="fest-bar" id="bar-stage" style="top:48px">1.2 Stage &middot; 3d</div>
+          <div class="fest-bar" id="bar-power" style="top:88px">1.3 Power &amp; sound &middot; 5d</div>
+          <div class="fest-bar" id="bar-inspect" style="top:128px">Inspections &amp; checks &middot; 3d</div>
+        </div>
+        <div class="fest-days" aria-hidden="true"><span>14 days out</span><span>10</span><span>7</span><span>3</span><span>gates</span></div>
+      </div>
+      <div class="fest-gantt-controls">
+        <button class="btn" data-variant="primary" id="runBackward" disabled>Plan backward from gates</button>
+        <button class="btn" data-variant="outline" id="runLate" disabled>What if we start Thursday instead?</button>
+        <span class="text-subtle mono" style="font-size:var(--fs-2xs)" id="ganttHint">Predict first</span>
+      </div>
+      <div class="feedback" data-tone="info" id="ganttFeedback" role="status"></div>
+      <div class="callout callout--quote" style="margin-top:var(--sp-4)" data-reveal>
+        <p>"You say we need to be done by the thirty-first of July, you give each task its duration and its relationships, you plan backward from the finish&hellip; and you discover you needed to start three weeks ago." &mdash; the tool refusing to lie</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="status">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Binder page 5 &middot; the status report</span>
+      <h2>Three reports on your desk. Which one worries you most?</h2>
+      <p>Completed, in progress, upcoming, immediate attention &mdash; each area self-assessed green, yellow, red. Read all three before you choose.</p>
+    </div>
+    <div class="stage stage--pad stage--live" data-reveal>
+      <div class="fest-reports" id="reportRow">
+        <button class="fest-report" data-correct="false" aria-pressed="false"
+          data-why="That's what truth looks like. Something yellow being watched, something red being handled, the urgent thing flagged for immediate attention. This report is doing its job — it's the one you can trust.">
+          <span class="from">Site crew &middot; week 10</span>
+          <h3>The honest mix</h3>
+          <span class="fest-line"><span class="fest-dot" data-c="g"></span>Fencing &amp; staging on plan</span>
+          <span class="fest-line"><span class="fest-dot" data-c="y"></span>Parking: volunteer count short — watching</span>
+          <span class="fest-line"><span class="fest-dot" data-c="r"></span><b>Immediate attention:</b> signage vendor needs a decision today</span>
+        </button>
+        <button class="fest-report" data-correct="false" aria-pressed="false"
+          data-why="A terrible week — but an honest one. Nothing is hiding: you know exactly where to send help, and bad news that arrives early is bad news you can still fix. Worrying? Yes. Most worrying? No.">
+          <span class="from">Merch team &middot; week 10</span>
+          <h3>The all-red</h3>
+          <span class="fest-line"><span class="fest-dot" data-c="r"></span>Shirts stuck in customs</span>
+          <span class="fest-line"><span class="fest-dot" data-c="r"></span>Booth staffing unfilled</span>
+          <span class="fest-line"><span class="fest-dot" data-c="r"></span><b>Immediate attention:</b> card readers not ordered</span>
+        </button>
+        <button class="fest-report" data-correct="true" aria-pressed="false">
+          <span class="from">Stage manager &middot; week 10</span>
+          <h3>The all-green</h3>
+          <span class="fest-line"><span class="fest-dot" data-c="g"></span>Stage build on plan</span>
+          <span class="fest-line"><span class="fest-dot" data-c="g"></span>Sound checks scheduled</span>
+          <span class="fest-line"><span class="fest-dot" data-c="g"></span>Power distribution&hellip; green</span>
+        </button>
+      </div>
+      <div class="feedback" data-tone="info" id="statusFeedback" role="status"></div>
+      <div class="fest-note" id="statusNote"><span class="fest-tag">&#10227; production note</span>Three questions later: the generator order was never confirmed. Found on paper, with twelve days to fix it — not at seven in the morning on festival day. Check the header.</div>
+    </div>
+  </div>
+</section>
+
+<section id="recall">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Before you go &middot; the video in one breath</span>
+      <h2>Say each answer out loud. Then check.</h2>
+      <p>Four lines, in the video's own words. If one stalls, that's the section to replay.</p>
+    </div>
+    <ol class="recall" id="recallList" data-reveal>
+      <li>
+        <button type="button"><span class="recall__q">The trick question: where does a calendar date first appear?&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;<strong>the Gantt chart — never the WBS.</strong> The WBS is a family tree of tasks with <strong>durations that roll up</strong> (1+3+5 = nine days), built by asking "what do I need to do?" over and over. No calendar dates anywhere in it. The Gantt adds resources, budgets, real dates, and <strong>dependencies</strong>.</div>
+      </li>
+      <li>
+        <button type="button"><span class="recall__q">Backward planning is&hellip; and what it usually reveals:&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;setting the <strong>end date first</strong> and letting durations + dependencies backfill the start — how most real projects are planned. And it usually reveals <strong>you needed to start three weeks ago</strong>. That's not the tool being cruel; that's <strong>the tool refusing to lie</strong>.</div>
+      </li>
+      <li>
+        <button type="button"><span class="recall__q">An all-green status report two weeks out means&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;<strong>somebody is probably lying to me.</strong> It is never all going great — there's always yellow to watch or red to fix, and that's normal and beatable. The all-rosy report is the red flag: three questions found the unconfirmed generator order with twelve days to fix it.</div>
+      </li>
+      <li>
+        <button type="button"><span class="recall__q">The binder's table of contents, by phase:&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;<strong>charter</strong> in initiating; <strong>team contract, WBS, Gantt</strong> in planning; <strong>status reports</strong> in executing and monitoring &amp; controlling; <strong>final deliverables + archives</strong> in closing. The team contract's signatures turn week-six conflict into a page you point at.</div>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section class="closer">
+  <div class="wrap">
+    <h2>Gates open. Then you close it properly.</h2>
+    <p>The lawn fills, the sponsor's acoustic stage sounds great, and the day runs on the binder you built. Then the part most projects skip:</p>
+    <div class="fest-closelist">
+      <span class="badge" data-tone="success">Formal acceptance &middot; city site walkthrough</span>
+      <span class="badge" data-tone="success">Archive the binder</span>
+      <span class="badge" data-tone="success">Lessons learned &middot; at the after-party</span>
+      <span class="badge" data-tone="success">Celebrate</span>
+      <span class="badge" data-tone="success">Release the team</span>
+    </div>
+    <p style="margin-top:var(--sp-6)">And now these documents stop being hypothetical: your semester project needs a team contract, a charter, a W B S, a Gantt chart, and status reports of its own. Start thinking about how your group will build them &mdash; and about the only staffing question that matters. Who's going to be your project manager?</p>
+  </div>
+</section>
+
+</main>
+
+<script src="_system/interactions.js"></script>
+<script>
+(function(){
+  "use strict";
+  IS311.reveal("[data-reveal]");
+
+  var progress = document.getElementById("progress");
+  document.addEventListener("scroll", function(){
+    var h = document.documentElement;
+    progress.style.width = (h.scrollTop / (h.scrollHeight - h.clientHeight) * 100) + "%";
+  }, { passive: true });
+
+  /* ---------------- hero prediction ---------------- */
+  var guessButtons = document.querySelectorAll("[data-guess]");
+  var userGuess = null;
+  var verdictDelivered = false;
+  guessButtons.forEach(function(btn){
+    btn.addEventListener("click", function(){
+      guessButtons.forEach(function(b){ b.setAttribute("aria-pressed", "false"); });
+      btn.setAttribute("aria-pressed", "true");
+      if (!verdictDelivered) userGuess = btn.getAttribute("data-guess");
+      IS311.announce("Locked in. The W B S builder below will check it.");
+    });
+  });
+
+  /* ---------------- generic drag glue ---------------- */
+  function wireZoneKeys(zoneSelector, poolEl, handler){
+    document.querySelectorAll(zoneSelector).forEach(function(zone){
+      zone.addEventListener("keydown", function(e){
+        if (e.key !== "Enter" && e.key !== " ") return;
+        e.preventDefault();
+        var armed = document.querySelector('[data-armed="true"]');
+        if (!armed) { IS311.announce("Pick up a chip first: Tab to it and press Enter."); return; }
+        armed.removeAttribute("data-armed");
+        handler(zone, armed);
+      });
+    });
+  }
+
+  /* ---------------- document-to-phase map ---------------- */
+  var docs = [
+    { text: "Project charter", phase: "initiating",
+      right: "Created in initiating — the one-pager that authorizes everything after it.",
+      why: { planning: "The charter comes before the planning stack — it's what authorizes the planning to happen. Initiating.",
+             execmon: "By the time work is running, the charter is months old. It's created in initiating and referenced ever after.",
+             closing: "It gets archived at the end, but it's born at the beginning. Initiating." } },
+    { text: "Team contract", phase: "planning",
+      right: "Planning — signed alongside the W B S and Gantt, before the pressure starts.",
+      why: { initiating: "Close — but the team contract is part of the planning stack, built with the W B S and Gantt. Planning.",
+             execmon: "During executing you POINT at the team contract; you don't write it then. Planning.",
+             closing: "Its whole job is heading off conflict before the work. Planning." } },
+    { text: "Work breakdown structure", phase: "planning",
+      right: "Planning — progressive elaboration turned into a numbered tree of tasks and durations.",
+      why: { initiating: "Initiating sets the initial scope; the W B S is that scope progressively elaborated. Planning.",
+             execmon: "The W B S defines work before anyone does it. Planning.",
+             closing: "Tasks and durations look forward, not back. Planning." } },
+    { text: "Gantt chart", phase: "planning",
+      right: "Planning — the W B S's tasks placed on a real calendar with resources and dependencies.",
+      why: { initiating: "Too detailed for initiating — the Gantt needs the W B S's tasks to place on the calendar. Planning.",
+             execmon: "You follow the Gantt while executing, but you build it in planning.",
+             closing: "The calendar is set long before the close. Planning." } },
+    { text: "Status report", phase: "execmon",
+      right: "Executing AND monitoring & controlling — first flowing up to you, then written by you and sent up the stream.",
+      why: { initiating: "There's no status to report before any work exists. Executing and monitoring & controlling.",
+             planning: "Planning produces the plan; status reports track reality against it once work begins. Executing and monitoring & controlling.",
+             closing: "The final status feeds the close, but the report is the heartbeat of executing and monitoring & controlling." } },
+    { text: "Final deliverables & archives", phase: "closing",
+      right: "Closing — formal acceptance, archives, lessons learned. The ending most projects skip.",
+      why: { initiating: "The mirror image — this is how a project ends, not how it starts. Closing.",
+             planning: "You plan FOR it, but deliverables and archives land in closing.",
+             execmon: "Once monitoring stops finding drift, this is what's left: the close." } }
+  ];
+  var docPool = document.getElementById("docPool");
+  var mapFeedback = document.getElementById("mapFeedback");
+  var mapNote = document.getElementById("mapNote");
+  var docsPlaced = 0;
+
+  function fileDoc(zone, chip){
+    var data = docs[parseInt(chip.getAttribute("data-idx"), 10)];
+    if (!zone || chip.getAttribute("data-done")) return;
+    var target = zone.getAttribute("data-phase");
+    if (target === data.phase) {
+      zone.appendChild(chip);
+      zone.classList.add("is-fed");
+      chip.setAttribute("data-done", "true");
+      chip.setAttribute("tabindex", "-1");
+      mapFeedback.setAttribute("data-tone", "success");
+      mapFeedback.textContent = data.right;
+      mapFeedback.classList.add("is-shown");
+      docsPlaced++;
+      IS311.announce("Filed. " + data.right);
+      if (docsPlaced === docs.length) {
+        mapNote.classList.add("is-shown");
+        IS311.pulseOnce(mapNote);
+      }
+    } else {
+      mapFeedback.setAttribute("data-tone", "danger");
+      mapFeedback.textContent = data.why[target];
+      mapFeedback.classList.add("is-shown");
+      IS311.announce("Wrong shelf. " + data.why[target]);
+    }
+  }
+  docs.forEach(function(d, i){
+    var chip = document.createElement("button");
+    chip.className = "chip";
+    chip.textContent = d.text;
+    chip.setAttribute("data-idx", String(i));
+    chip.setAttribute("aria-label", d.text + ". Press Enter to pick up, then Enter on a phase to file.");
+    docPool.appendChild(chip);
+    IS311.dragDrop(chip, { dropZoneSelector: "#docZones .fest-zone", onDrop: function(zone, item){ fileDoc(zone, item); } });
+  });
+  wireZoneKeys("#docZones .fest-zone", docPool, fileDoc);
+
+  /* ---------------- WBS builder ---------------- */
+  var packages = [
+    { text: "1.1 Fence the grounds — 1 day", super: "1", days: 1 },
+    { text: "1.2 Build the stage — 3 days", super: "1", days: 3 },
+    { text: "1.3 Power & sound — 5 days", super: "1", days: 5 },
+    { text: "2.1 Sign the acts — 4 days", super: "2", days: 4 },
+    { text: "2.2 Advance the shows — 3 days", super: "2", days: 3 }
+  ];
+  var wbsPool = document.getElementById("wbsPool");
+  var wbsFeedback = document.getElementById("wbsFeedback");
+  var wbsVerdict = document.getElementById("wbsVerdict");
+  var totals = { "1": 0, "2": 0 };
+  var totalShown = 0;
+  var wbsPlaced = 0;
+
+  function verdictText(){
+    var lead;
+    if (userGuess === "wbs") lead = "Your answer was the W B S — the most popular answer, and the reason this document refuses your date. The W B S has durations only.";
+    else if (userGuess === "gantt") lead = "You said the Gantt — correct. The W B S you just built holds durations only.";
+    else if (userGuess === "status") lead = "You said the status report — dates do appear there, but the calendar enters the PLAN one page earlier. Not here, though.";
+    else lead = "No prediction locked, but here's the answer anyway.";
+    return lead + " The date first appears on the Gantt chart — the next page of the binder.";
+  }
+  function deliverVerdict(){
+    if (verdictDelivered) return;
+    verdictDelivered = true;
+    wbsVerdict.textContent = verdictText();
+    wbsVerdict.classList.add("is-shown");
+    IS311.announce("No dates in a W B S. The calendar enters with the Gantt chart.");
+  }
+  function placePkg(zone, chip){
+    var data = packages[parseInt(chip.getAttribute("data-idx"), 10)];
+    if (!zone || chip.getAttribute("data-done")) return;
+    var target = zone.getAttribute("data-super");
+    if (target === data.super) {
+      zone.appendChild(chip);
+      chip.setAttribute("data-done", "true");
+      chip.setAttribute("tabindex", "-1");
+      totals[target] += data.days;
+      document.getElementById("dur" + target).textContent = totals[target] + " days";
+      var newTotal = totals["1"] + totals["2"];
+      IS311.countUp(document.getElementById("wbsTotal"), newTotal, { from: totalShown, format: function(n){ return Math.round(n) + " days"; } });
+      totalShown = newTotal;
+      wbsPlaced++;
+      wbsFeedback.setAttribute("data-tone", "success");
+      if (totals["1"] === 9 && data.super === "1" && wbsPlaced >= 3) {
+        wbsFeedback.textContent = "One plus three plus five — nine days rolls up into super-task 1, exactly like the moon-landing example. No dates involved.";
+      } else {
+        wbsFeedback.textContent = "Placed. The duration rolls up into its parent — that's all a W B S ever does with time.";
+      }
+      wbsFeedback.classList.add("is-shown");
+      IS311.announce("Placed. Durations rolling up.");
+      if (wbsPlaced === packages.length) {
+        wbsFeedback.textContent = "Sixteen days of work, fully rolled up — and not a single date anywhere. Try the start-date field if you don't believe it.";
+        deliverVerdict();
+      }
+    } else {
+      wbsFeedback.setAttribute("data-tone", "danger");
+      wbsFeedback.textContent = "Check the numbering — " + data.text.split(" ")[0] + " rolls up under super-task " + data.super + ". In a W B S, the numbers ARE the structure.";
+      wbsFeedback.classList.add("is-shown");
+      IS311.announce("Wrong parent — the numbering says super-task " + data.super + ".");
+    }
+  }
+  packages.forEach(function(p, i){
+    var chip = document.createElement("button");
+    chip.className = "chip";
+    chip.textContent = p.text;
+    chip.setAttribute("data-idx", String(i));
+    chip.setAttribute("aria-label", p.text + ". Press Enter to pick up, then Enter on a super-task to place.");
+    wbsPool.appendChild(chip);
+    IS311.dragDrop(chip, { dropZoneSelector: "#wbsZones .fest-super", onDrop: function(zone, item){ placePkg(zone, item); } });
+  });
+  wireZoneKeys("#wbsZones .fest-super", wbsPool, placePkg);
+
+  var dateTrap = document.getElementById("dateTrap");
+  dateTrap.addEventListener("focus", function(){
+    dateTrap.blur();
+    dateTrap.classList.remove("is-shaking");
+    void dateTrap.offsetWidth;
+    dateTrap.classList.add("is-shaking");
+    wbsFeedback.setAttribute("data-tone", "danger");
+    wbsFeedback.textContent = "No dates here — that's the Gantt's job. A W B S holds tasks and durations, rolling up. Nothing else.";
+    wbsFeedback.classList.add("is-shown");
+    deliverVerdict();
+  });
+
+  /* ---------------- Gantt strip ---------------- */
+  var startButtons = document.querySelectorAll("[data-start]");
+  var runBackward = document.getElementById("runBackward");
+  var runLate = document.getElementById("runLate");
+  var ganttHint = document.getElementById("ganttHint");
+  var ganttFeedback = document.getElementById("ganttFeedback");
+  var startLine = document.getElementById("startLine");
+  var startGuess = null;
+  var backwardRun = false;
+  var HORIZON = 14;
+  var bars = [
+    { el: "bar-fence", dur: 1 },
+    { el: "bar-stage", dur: 3 },
+    { el: "bar-power", dur: 5 },
+    { el: "bar-inspect", dur: 3 }
+  ];
+
+  function layoutBars(endAt){
+    // Chain ends `endAt` days before gates-line overflow allowed (negative = late)
+    var e = endAt;
+    for (var i = bars.length - 1; i >= 0; i--) {
+      var b = bars[i];
+      var s = e + b.dur;
+      var el = document.getElementById(b.el);
+      var left = Math.min(96, Math.max(0, (HORIZON - s) / HORIZON * 100));
+      var right = (HORIZON - Math.max(e, 0)) / HORIZON * 100;
+      el.style.left = left + "%";
+      el.style.width = Math.max(4, right - left) + "%";
+      el.classList.add("is-on");
+      el.setAttribute("data-late", e < 0 ? "true" : "false");
+      e = s; // next task (moving backward) ends where this one starts
+    }
+  }
+  var startLeads = {
+    monday: "Right — and notice HOW you got there: durations plus dependencies, walked backward from the printed date. That's backward planning, and it's how most real projects are planned.",
+    slack: "“Next Thursday” leaves the chain ending after gates. Twelve days of dependent work against fourteen days of calendar isn't slack — it's one rain delay from disaster.",
+    late: "It feels that way — on most of Ryan's projects the backward plan says you needed to start three weeks ago. This one is kinder: exactly two days of slack. Start Monday."
+  };
+  startButtons.forEach(function(btn){
+    btn.addEventListener("click", function(){
+      startButtons.forEach(function(b){ b.setAttribute("aria-pressed", "false"); });
+      btn.setAttribute("aria-pressed", "true");
+      if (!backwardRun) startGuess = btn.getAttribute("data-start");
+      runBackward.disabled = false;
+      ganttHint.textContent = "Now run the plan";
+      IS311.announce("Prediction locked. Run the backward plan.");
+    });
+  });
+  runBackward.addEventListener("click", function(){
+    layoutBars(0);
+    startLine.style.left = ((HORIZON - 12) / HORIZON * 100) + "%";
+    startLine.style.opacity = "1";
+    runLate.disabled = false;
+    ganttHint.textContent = "Required start: Monday, 12 days out";
+    if (!backwardRun) {
+      backwardRun = true;
+      ganttFeedback.setAttribute("data-tone", startGuess === "monday" ? "success" : "info");
+      ganttFeedback.textContent = startLeads[startGuess || "monday"];
+      ganttFeedback.classList.add("is-shown");
+    }
+    IS311.announce("Backward plan run. The chain must start Monday, twelve days out.");
+  });
+  runLate.addEventListener("click", function(){
+    layoutBars(-3);
+    startLine.style.left = ((HORIZON - 9) / HORIZON * 100) + "%";
+    ganttHint.textContent = "Thursday start: 3 days late";
+    ganttFeedback.setAttribute("data-tone", "danger");
+    ganttFeedback.textContent = "Start Thursday and the forward plan is honest too: inspections and sound checks finish three days AFTER gates. The tool won't let you argue the tape on after the paint. Replan backward — start Monday.";
+    ganttFeedback.classList.add("is-shown");
+    IS311.announce("Starting Thursday ends three days after gates. Too late.");
+  });
+
+  /* ---------------- status triage ---------------- */
+  var reports = document.querySelectorAll("#reportRow .fest-report");
+  var statusFeedback = document.getElementById("statusFeedback");
+  var statusNote = document.getElementById("statusNote");
+  var gatesChip = document.getElementById("gatesChip");
+  var SOLVED = "The all-green. It's never all going great — somebody gets sick, something runs over budget, the prototype doesn't work the first time. There's always a yellow to watch or a red to fix, and that's normal and survivable. A report that's all unicorns and rainbows usually means somebody is lying to me. Sit down with the stage manager. Ask three questions.";
+  reports.forEach(function(rep){
+    rep.addEventListener("click", function(){
+      reports.forEach(function(r){ r.setAttribute("aria-pressed", r === rep ? "true" : "false"); });
+      var correct = rep.getAttribute("data-correct") === "true";
+      statusFeedback.setAttribute("data-tone", correct ? "success" : "danger");
+      statusFeedback.textContent = correct ? SOLVED : rep.getAttribute("data-why");
+      statusFeedback.classList.add("is-shown");
+      if (correct) {
+        statusNote.classList.add("is-shown");
+        IS311.pulseOnce(statusNote);
+        gatesChip.innerHTML = "<strong>0</strong> &middot; gates open";
+        gatesChip.setAttribute("data-open", "true");
+        IS311.pulseOnce(gatesChip);
+        IS311.announce("Correct — the all-green report is the red flag. And the countdown just hit zero.");
+      } else {
+        IS311.announce("Worrying, but not the most worrying — look for the report that hides things.");
+      }
+    });
+  });
+
+  /* ---------------- Recall: the video in one breath ---------------- */
+  IS311.recall(document.getElementById("recallList"));
+})();
+</script>
+<!-- IS311_TUTOR_START -->
+<style>
+  .ist311-fab{position:fixed;right:24px;bottom:24px;z-index:2147482000;display:inline-flex;align-items:center;gap:10px;
+    padding:12px 18px 12px 15px;border:0;cursor:pointer;border-radius:var(--radius-full,999px);
+    font-family:var(--font-display,system-ui);font-weight:700;font-size:15px;color:hsl(var(--ink,240 6% 10%));
+    background:linear-gradient(135deg,hsl(var(--gold,48 100% 51%)),hsl(var(--gold-deep,44 100% 44%)));
+    box-shadow:var(--shadow-lg,0 16px 40px -12px rgba(20,20,24,.22));
+    transition:transform var(--dur-fast,200ms) var(--ease-out,ease),box-shadow var(--dur-fast,200ms) var(--ease-out,ease)}
+  .ist311-fab:hover{transform:translateY(-2px);box-shadow:var(--shadow-lg),var(--shadow-gold,0 8px 24px -8px rgba(196,158,0,.45))}
+  .ist311-fab:focus-visible{outline:3px solid var(--ring,rgba(196,158,0,.55));outline-offset:3px}
+  .ist311-fab svg{width:22px;height:22px;display:block}
+  .ist311-fab .ist311-dot{width:9px;height:9px;border-radius:50%;background:hsl(var(--ink,240 6% 10%));animation:ist311pulse 2.6s infinite}
+  @keyframes ist311pulse{0%{box-shadow:0 0 0 0 hsl(var(--ink,240 6% 10%) / .45)}70%{box-shadow:0 0 0 10px transparent}100%{box-shadow:0 0 0 0 transparent}}
+  .ist311-scrim{position:fixed;inset:0;z-index:2147482050;background:hsl(var(--ink,240 6% 10%) / .34);
+    -webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity var(--dur-base,320ms)}
+  .ist311-panel{position:fixed;right:0;top:0;height:100dvh;height:100vh;width:min(440px,100vw);z-index:2147482100;
+    display:flex;flex-direction:column;transform:translateX(104%);transition:transform var(--dur-slow,520ms) var(--ease-out,ease);
+    background:hsl(var(--bone,42 45% 97%) / .88);-webkit-backdrop-filter:blur(22px) saturate(1.4);backdrop-filter:blur(22px) saturate(1.4);
+    border-left:1px solid var(--border,rgba(20,20,24,.12));box-shadow:-24px 0 60px hsl(var(--ink,240 6% 10%) / .28)}
+  .ist311-panel[hidden],.ist311-scrim[hidden]{display:none}
+  .ist311-open .ist311-panel{transform:translateX(0)}
+  .ist311-open .ist311-scrim{opacity:1;pointer-events:auto}
+  .ist311-head{display:flex;align-items:center;gap:12px;padding:15px 15px 13px;border-bottom:1px solid var(--border,rgba(20,20,24,.12));
+    font-family:var(--font-display,system-ui)}
+  .ist311-ring{width:34px;height:34px;flex:0 0 auto;border-radius:50%;border:3px solid hsl(var(--gold,48 100% 51%));display:grid;place-items:center;
+    font-weight:800;font-size:11px;color:hsl(var(--ink,240 6% 10%));background:var(--surface-2,rgba(255,255,255,.86))}
+  .ist311-title{font-weight:800;font-size:15px;color:hsl(var(--ink,240 6% 10%));line-height:1.15}
+  .ist311-sub{font-size:11.5px;color:var(--muted-foreground,#5A5A62);font-family:var(--font-mono,monospace);letter-spacing:.01em;margin-top:1px}
+  .ist311-x{margin-left:auto;width:34px;height:34px;border:0;border-radius:var(--radius-sm,8px);cursor:pointer;background:hsl(var(--ink,240 6% 10%) / .06);
+    color:hsl(var(--ink,240 6% 10%));font-size:21px;line-height:1;display:grid;place-items:center;transition:background var(--dur-instant,120ms)}
+  .ist311-x:hover{background:hsl(var(--ink,240 6% 10%) / .13)}
+  .ist311-x:focus-visible{outline:3px solid var(--ring,rgba(196,158,0,.55));outline-offset:2px}
+  .ist311-body{flex:1;min-height:0;position:relative;background:#fff}
+  .ist311-body iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+  .ist311-load{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;
+    color:var(--muted-foreground,#5A5A62);font-family:var(--font-mono,monospace);font-size:13px}
+  @media (prefers-reduced-motion:reduce){.ist311-fab,.ist311-panel,.ist311-scrim{transition:none}.ist311-fab .ist311-dot{animation:none}}
+</style>
+<button class="ist311-fab" type="button" id="ist311-fab" aria-haspopup="dialog" aria-expanded="false" aria-controls="ist311-panel">
+  <span class="ist311-dot" aria-hidden="true"></span>
+  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4.2 5.6A2.4 2.4 0 0 1 6.6 3.2h10.8A2.4 2.4 0 0 1 19.8 5.6v6.6a2.4 2.4 0 0 1-2.4 2.4H10l-4.1 3.3a.55.55 0 0 1-.9-.43V14.6a2.4 2.4 0 0 1-.6-1.6z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="9" cy="9" r="1" fill="currentColor"/><circle cx="12.4" cy="9" r="1" fill="currentColor"/><circle cx="15.8" cy="9" r="1" fill="currentColor"/></svg>
+  Ask the AI Tutor
+</button>
+<div class="ist311-scrim" id="ist311-scrim" hidden></div>
+<aside class="ist311-panel" id="ist311-panel" role="dialog" aria-modal="true" aria-label="IS 311 AI Tutor" hidden>
+  <div class="ist311-head">
+    <span class="ist311-ring" aria-hidden="true">311</span>
+    <div>
+      <div class="ist311-title">IS 311 AI Tutor</div>
+      <div class="ist311-sub">Module 8 &middot; ask about this lesson</div>
+    </div>
+    <button class="ist311-x" type="button" id="ist311-close" aria-label="Close AI Tutor">&times;</button>
+  </div>
+  <div class="ist311-body">
+    <div class="ist311-load" id="ist311-load">Loading the tutor&hellip;</div>
+    <iframe id="ist311-frame" title="IS 311 AI Tutor" data-src="https://www.playlab.ai/embedded/cmt33u8fa1jz7m50x1e9ayc7e" allow="clipboard-write" loading="lazy"></iframe>
+  </div>
+</aside>
+<script>
+(function(){
+  // b-roll capture guard: the capture fitter loads pages with ?cap=N and only
+  // hides sections inside <main>; a fixed pill would land in every frame.
+  if (new URLSearchParams(location.search).has('cap')) {
+    ['ist311-fab','ist311-panel','ist311-scrim'].forEach(function(id){
+      var n=document.getElementById(id); if(n&&n.parentNode){n.parentNode.removeChild(n);}
+    });
+    return;
+  }
+  var root=document.documentElement,
+      fab=document.getElementById('ist311-fab'),
+      panel=document.getElementById('ist311-panel'),
+      scrim=document.getElementById('ist311-scrim'),
+      closeBtn=document.getElementById('ist311-close'),
+      frame=document.getElementById('ist311-frame'),
+      load=document.getElementById('ist311-load'),
+      lastFocus=null, loaded=false;
+  function openPanel(){
+    if(!loaded){ loaded=true; frame.src=frame.getAttribute('data-src');
+      frame.addEventListener('load',function(){ load.style.display='none'; }); }
+    lastFocus=document.activeElement;
+    panel.hidden=false; scrim.hidden=false;
+    requestAnimationFrame(function(){ root.classList.add('ist311-open'); });
+    fab.setAttribute('aria-expanded','true');
+    closeBtn.focus();
+    document.addEventListener('keydown',onKey);
+  }
+  function closePanel(){
+    root.classList.remove('ist311-open');
+    fab.setAttribute('aria-expanded','false');
+    document.removeEventListener('keydown',onKey);
+    setTimeout(function(){ panel.hidden=true; scrim.hidden=true; },400);
+    if(lastFocus&&lastFocus.focus){lastFocus.focus();}else{fab.focus();}
+  }
+  function onKey(e){ if(e.key==='Escape'||e.key==='Esc'){ closePanel(); } }
+  fab.addEventListener('click',openPanel);
+  closeBtn.addEventListener('click',closePanel);
+  scrim.addEventListener('click',closePanel);
+})();
+</script>
+<!-- IS311_TUTOR_END -->
+</body>
+</html>

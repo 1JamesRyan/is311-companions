@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>IS 311 · Module 05 · Video 2 — Watch the Pilot, Not the Interview: Requirements &amp; User Stories</title>
+<meta name="description" content="Interactive companion to UW Oshkosh IS 311 Module 5, Video 2: spot what an interview missed and observation caught, sort functional vs non-functional requirements, forge a real user story, and hunt the missing acceptance criterion on a bank deposit screen." />
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="_system/theme.css" />
+<link rel="stylesheet" href="_system/components.css" />
+
+<style>
+/* Page-specific styling only — everything else comes from _system. */
+
+.hero { padding: clamp(96px, 14vh, 150px) 0 clamp(50px, 7vh, 80px); }
+.hero h1 { font-size: var(--fs-4xl); line-height: .98; max-width: 17ch; margin: .6rem 0 1rem; }
+.hero p.lede { font-size: var(--fs-lg); color: var(--muted-foreground); max-width: 48ch; margin-bottom: var(--sp-6); }
+.interview-quote { border-left: 3px solid var(--primary-deep); padding: var(--sp-5) var(--sp-6); background: var(--surface-1); border-radius: 0 var(--radius-lg) var(--radius-lg) 0; }
+.interview-quote p { font-size: var(--fs-xl); font-weight: 500; line-height: 1.5; letter-spacing: -.01em; }
+.interview-quote em { font-style: normal; color: var(--primary-deep); font-weight: 700; }
+.interview-quote .cite { display: block; margin-top: var(--sp-3); font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .1em; text-transform: uppercase; color: var(--muted-foreground); }
+
+.log-note { border-left: 3px solid var(--primary-deep); background: hsl(var(--gold) / .06); padding: var(--sp-3) var(--sp-4); border-radius: 0 var(--radius) var(--radius) 0; font-size: var(--fs-sm); color: var(--muted-foreground); opacity: 0; max-height: 0; overflow: hidden; margin-top: 0; transition: opacity var(--dur-base), max-height var(--dur-base) var(--ease-out), margin-top var(--dur-base); }
+.log-note.is-shown { opacity: 1; max-height: 220px; margin-top: var(--sp-5); }
+.log-note .log-tag { display: block; font-family: var(--font-mono); font-size: .62rem; letter-spacing: .14em; text-transform: uppercase; color: var(--primary-deep); margin-bottom: 4px; }
+
+/* ---- Act 1: say vs do ---- */
+.sd-grid { display: grid; grid-template-columns: .9fr 1.1fr; gap: clamp(20px, 3vw, 40px); align-items: start; }
+@media (max-width: 860px) { .sd-grid { grid-template-columns: 1fr; } }
+.sd-transcript { padding: clamp(18px, 2.6vw, 28px); }
+.sd-transcript h3, .sd-notes h3 { font-size: var(--fs-base); margin-bottom: var(--sp-2); }
+.sd-transcript .src, .sd-notes .src { font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .12em; text-transform: uppercase; color: var(--primary-deep); display: block; margin-bottom: var(--sp-2); }
+.sd-transcript blockquote { margin: 0; font-size: var(--fs-base); font-style: italic; color: var(--muted-foreground); border-left: 2px solid var(--border); padding-left: var(--sp-3); }
+.sd-notes { padding: clamp(18px, 2.6vw, 28px); margin-top: var(--sp-4); }
+.sd-notes[hidden] { display: none; }
+.sd-notes ul { margin: 0; padding-left: 1.1em; font-size: var(--fs-sm); color: var(--muted-foreground); display: flex; flex-direction: column; gap: 6px; }
+.sd-items { display: flex; flex-direction: column; gap: var(--sp-2); }
+.sd-item { text-align: left; font: inherit; font-size: var(--fs-sm); font-weight: 600; padding: var(--sp-3) var(--sp-4); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-1-solid); cursor: pointer; display: flex; align-items: center; gap: var(--sp-3); transition: border-color var(--dur-fast), background var(--dur-fast); }
+.sd-item:hover { border-color: hsl(var(--gold-deep) / .5); }
+.sd-item .box { width: 20px; height: 20px; border-radius: 6px; border: 2px solid var(--border); flex: none; display: grid; place-items: center; transition: background var(--dur-fast), border-color var(--dur-fast); }
+.sd-item[aria-pressed="true"] .box { background: var(--primary-deep); border-color: var(--primary-deep); }
+.sd-item[aria-pressed="true"] .box::after { content: "\2713"; color: #fff; font-size: 12px; font-weight: 700; }
+.sd-item.is-right { border-color: var(--success-bd); background: var(--success-bg); }
+.sd-item.is-wrong { border-color: var(--danger-bd); background: var(--danger-bg); }
+.sd-item .why { display: none; font-weight: 400; font-size: var(--fs-xs); color: var(--danger-fg); }
+.sd-item.is-wrong .why { display: block; }
+.sd-check { margin-top: var(--sp-4); display: flex; align-items: center; gap: var(--sp-3); }
+
+/* ---- warm-up sorter ---- */
+.fs-rows { display: flex; flex-direction: column; gap: var(--sp-2); }
+.fs-row { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-4); padding: var(--sp-3) var(--sp-4); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-1-solid); flex-wrap: wrap; }
+.fs-row.is-done { border-color: var(--success-bd); background: var(--success-bg); }
+.fs-row .req { font-weight: 600; font-size: var(--fs-sm); }
+.fs-row .req small { display: block; font-weight: 400; color: var(--muted-foreground); }
+.fs-row .fs-btns { display: flex; gap: var(--sp-2); }
+.fs-row.is-done .fs-btns .btn[aria-pressed="true"] { background: var(--success-bg); border-color: var(--success-bd); color: var(--success-fg); }
+.fs-verdict { margin-top: var(--sp-4); }
+
+/* ---- models tabs ---- */
+.mod-panel { padding: clamp(18px, 2.6vw, 28px); margin-top: var(--sp-3); display: grid; grid-template-columns: auto 1fr; gap: clamp(16px, 2.4vw, 32px); align-items: center; }
+@media (max-width: 640px) { .mod-panel { grid-template-columns: 1fr; } }
+.mod-panel svg { width: 190px; max-width: 100%; height: auto; stroke: var(--foreground); }
+.mod-panel .kills { font-size: var(--fs-sm); color: var(--muted-foreground); max-width: 46ch; }
+.mod-panel .kills strong { color: var(--foreground); }
+
+/* ---- Act 3: user-story forge ---- */
+.uf-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-4); }
+@media (max-width: 860px) { .uf-grid { grid-template-columns: 1fr; } }
+.uf-col h3 { font-size: var(--fs-sm); font-family: var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--primary-deep); margin-bottom: var(--sp-2); }
+.uf-col .stack .choice { width: 100%; }
+.choice { text-align: left; padding: var(--sp-3) var(--sp-4); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-1-solid); cursor: pointer; font: inherit; font-size: var(--fs-sm); transition: border-color var(--dur-fast), background var(--dur-fast); }
+.choice:hover { border-color: hsl(var(--gold-deep) / .5); }
+.choice[aria-pressed="true"] { border-color: var(--primary-deep); background: hsl(var(--gold) / .1); }
+.choice.is-right[aria-pressed="true"] { border-color: var(--success-bd); background: var(--success-bg); }
+.choice.is-wrong[aria-pressed="true"] { border-color: var(--danger-bd); background: var(--danger-bg); }
+.uf-story { margin-top: var(--sp-5); padding: var(--sp-5) var(--sp-6); border-left: 3px solid var(--success-fg); background: var(--success-bg); border-radius: 0 var(--radius-lg) var(--radius-lg) 0; font-size: var(--fs-lg); font-weight: 600; display: none; }
+.uf-story.is-shown { display: block; }
+.uf-actions { margin-top: var(--sp-4); display: flex; gap: var(--sp-3); align-items: center; flex-wrap: wrap; }
+
+/* ---- Act 4: acceptance hunt ---- */
+.ah-grid { display: grid; grid-template-columns: 1.1fr .9fr; gap: clamp(20px, 3vw, 40px); align-items: start; }
+@media (max-width: 860px) { .ah-grid { grid-template-columns: 1fr; } }
+.teller { border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; background: var(--surface-1-solid); font-family: var(--font-mono); font-size: var(--fs-xs); }
+.teller__bar { background: var(--surface-inverse); color: var(--foreground-inverse); padding: 8px 14px; letter-spacing: .1em; text-transform: uppercase; font-size: var(--fs-2xs); display: flex; justify-content: space-between; }
+.teller__body { padding: var(--sp-4); display: flex; flex-direction: column; gap: var(--sp-3); }
+.teller__row { display: flex; justify-content: space-between; gap: var(--sp-3); border-bottom: 1px dashed var(--border-soft); padding-bottom: 8px; }
+.teller__row .lbl { color: var(--muted-foreground); }
+.teller__idbox { display: flex; gap: var(--sp-3); }
+.teller__photo { width: 62px; height: 74px; border: 1px solid var(--border); border-radius: var(--radius-sm); display: grid; place-items: center; color: var(--subtle-foreground); font-size: var(--fs-2xs); text-align: center; }
+.teller__sig { flex: 1; border: 1px solid var(--border); border-radius: var(--radius-sm); display: grid; place-items: center; color: var(--subtle-foreground); font-style: italic; font-family: var(--font-display); }
+.teller__flag { margin: 0 var(--sp-4) var(--sp-4); padding: 10px 12px; border-radius: var(--radius); background: var(--danger-bg); border: 1px solid var(--danger-bd); color: var(--danger-fg); font-weight: 600; display: none; }
+.teller__flag.is-shown { display: block; }
+.ah-verdict { margin-top: var(--sp-4); }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="site-header__inner">
+    <a class="brand" href="#top"><span class="brand-ring" aria-hidden="true"></span>IS 311 <span class="brand-label">&middot; UW Oshkosh</span></a>
+    <div class="cluster">
+      <span class="badge">Module 5 &middot; Video 2 of 3</span>
+      <span class="badge" data-tone="danger" id="buildBadge">Panel v1 &middot; from the interview</span>
+    </div>
+  </div>
+  <div class="header-progress" id="progress"></div>
+</header>
+
+<main id="top">
+
+<section class="hero">
+  <div class="wrap">
+    <span class="kicker">Module 5 &middot; The Garage Airplane</span>
+    <h1>She built exactly what the pilot asked for. It was wrong.</h1>
+    <p class="lede">The pilot was herself. The interview lasted hours. The panel still failed &mdash; because what people <em>say</em> and what people <em>do</em> are different things. This is the discovery phase: requirements, stories, and the criteria that keep banks from handing out uncleared cash.</p>
+    <div class="interview-quote card" data-reveal>
+      <p>&ldquo;I want <em>everything visible</em>, at all times. And a big tachometer, front and center &mdash; like the panels in the magazines.&rdquo;</p>
+      <span class="cite">The builder, interviewing her own future pilot: herself</span>
+    </div>
+  </div>
+</section>
+
+<section id="saydo">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Act 1 &middot; Say vs. do</span>
+      <h2>Then she flew along &mdash; and watched.</h2>
+      <p>Below is her final panel requirement list. Some items came straight from the interview. Three of them only exist because she observed a real flight. Mark the three the interview missed, then check your call against the fly-along notes.</p>
+    </div>
+    <div class="stage stage--pad stage--live sd-grid" data-reveal>
+      <div>
+        <div class="card sd-transcript">
+          <span class="src">Source A &middot; interview transcript</span>
+          <h3>What she said</h3>
+          <blockquote>&ldquo;Everything visible at all times. Airspeed and altitude right in front of me, obviously. And a big tachometer in the middle, like the magazine panels.&rdquo;</blockquote>
+        </div>
+        <div class="card sd-notes" id="sdNotes" hidden>
+          <span class="src">Source B &middot; fly-along notes</span>
+          <h3>What she did</h3>
+          <ul>
+            <li>Eyes land three places: airspeed, altitude, out the window.</li>
+            <li>Fuel: two squinting glances an hour; misread once in chop.</li>
+            <li>Amber warning light: never noticed it.</li>
+            <li>Sun over the nose: lower panel unreadable for twenty minutes.</li>
+            <li>Tachometer: not one single look.</li>
+          </ul>
+        </div>
+      </div>
+      <div>
+        <div class="sd-items" role="group" aria-label="Final panel requirements — mark the ones the interview missed">
+          <button class="sd-item" aria-pressed="false" data-missed="false" data-why="She said this one out loud — airspeed, right in front of me. The interview caught it."><span class="box" aria-hidden="true"></span><span>Airspeed indicator front and center<span class="why"></span></span></button>
+          <button class="sd-item" aria-pressed="false" data-missed="true"><span class="box" aria-hidden="true"></span><span>Fuel readable without moving your head<span class="why"></span></span></button>
+          <button class="sd-item" aria-pressed="false" data-missed="false" data-why="Straight from the transcript — altitude was practically the second word out of her mouth."><span class="box" aria-hidden="true"></span><span>Altimeter beside the airspeed<span class="why"></span></span></button>
+          <button class="sd-item" aria-pressed="false" data-missed="true"><span class="box" aria-hidden="true"></span><span>Legible in direct July sunlight<span class="why"></span></span></button>
+          <button class="sd-item" aria-pressed="false" data-missed="false" data-why="The interview didn't miss this — it demanded it. The fly-along is what exposed it: her eyes never once landed on the tachometer she swore she needed."><span class="box" aria-hidden="true"></span><span>Big tachometer in the middle<span class="why"></span></span></button>
+          <button class="sd-item" aria-pressed="false" data-missed="true"><span class="box" aria-hidden="true"></span><span>Warnings in the natural line of sight<span class="why"></span></span></button>
+        </div>
+        <div class="sd-check">
+          <button class="btn" data-variant="primary" id="sdCheckBtn">Check against the fly-along</button>
+          <span class="text-subtle mono" style="font-size:var(--fs-2xs)" id="sdCount">0 of 3 marked</span>
+        </div>
+        <div class="feedback" role="status" id="sdFb"></div>
+      </div>
+    </div>
+    <div class="log-note" id="log1"><span class="log-tag">&#9992; build log &middot; entry 1</span>Interviews give depth, questionnaires give breadth, document review gives history &mdash; and observation catches the workarounds nobody mentions. That's why analysts <strong>triangulate</strong> across techniques instead of trusting any single one.</div>
+  </div>
+</section>
+
+<section id="sorter">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Warm-up &middot; Two buckets</span>
+      <h2>What it must do &mdash; or how well it must do it?</h2>
+      <p>Functional requirements describe what the system does. Non-functional requirements describe how it performs. A system that works but is slow, confusing, or unreadable still fails &mdash; so sort all six.</p>
+    </div>
+    <div class="stage stage--pad" data-reveal>
+      <div class="fs-rows" id="fsRows">
+        <div class="fs-row" data-type="f" data-whyf="Yes — a concrete action the system performs. Functional." data-whynf="Look again: showing fuel is a thing the system does, not a quality of how it does it. Functional.">
+          <span class="req">Show fuel remaining<small>The builder's panel</small></span>
+          <div class="fs-btns"><button class="btn" data-size="sm" aria-pressed="false" data-pick="f">Functional</button><button class="btn" data-size="sm" aria-pressed="false" data-pick="nf">Non-functional</button></div>
+        </div>
+        <div class="fs-row" data-type="nf" data-whyf="What would the system do here? Nothing — this is about the quality of the display under conditions. Non-functional." data-whynf="Right — sunlight legibility is how well the panel performs, not a function it executes.">
+          <span class="req">Readable in direct sunlight<small>The builder's panel</small></span>
+          <div class="fs-btns"><button class="btn" data-size="sm" aria-pressed="false" data-pick="f">Functional</button><button class="btn" data-size="sm" aria-pressed="false" data-pick="nf">Non-functional</button></div>
+        </div>
+        <div class="fs-row" data-type="f" data-whyf="Yes — processing an order is the textbook example of a functional requirement." data-whynf="Processing an order is something the system does — an action with inputs and outputs. Functional.">
+          <span class="req">Process a customer order<small>Online banking &amp; retail</small></span>
+          <div class="fs-btns"><button class="btn" data-size="sm" aria-pressed="false" data-pick="f">Functional</button><button class="btn" data-size="sm" aria-pressed="false" data-pick="nf">Non-functional</button></div>
+        </div>
+        <div class="fs-row" data-type="nf" data-whyf="Security isn't one action — it's a standard every action must meet. Non-functional." data-whynf="Right — secure describes how the whole system must behave, not one thing it does.">
+          <span class="req">Secure against fraud<small>Online banking</small></span>
+          <div class="fs-btns"><button class="btn" data-size="sm" aria-pressed="false" data-pick="f">Functional</button><button class="btn" data-size="sm" aria-pressed="false" data-pick="nf">Non-functional</button></div>
+        </div>
+        <div class="fs-row" data-type="f" data-whyf="Yes — generating a report is a concrete function you could point to in a demo." data-whynf="You could watch the system do this — that makes it functional, not a performance quality.">
+          <span class="req">Generate the monthly report<small>Any business system</small></span>
+          <div class="fs-btns"><button class="btn" data-size="sm" aria-pressed="false" data-pick="f">Functional</button><button class="btn" data-size="sm" aria-pressed="false" data-pick="nf">Non-functional</button></div>
+        </div>
+        <div class="fs-row" data-type="nf" data-whyf="Speed is not a function — it's a quality bar every function has to clear. Non-functional." data-whynf="Right — fast is how well, not what. And users abandon systems over exactly this.">
+          <span class="req">Respond in under two seconds<small>Online banking</small></span>
+          <div class="fs-btns"><button class="btn" data-size="sm" aria-pressed="false" data-pick="f">Functional</button><button class="btn" data-size="sm" aria-pressed="false" data-pick="nf">Non-functional</button></div>
+        </div>
+      </div>
+      <div class="feedback fs-verdict" data-tone="success" id="fsVerdict" role="status">Six for six. Both buckets matter: users reject systems over the <strong>how</strong> — slow, confusing, unreadable — just as surely as over a missing <strong>what</strong>.</div>
+    </div>
+  </div>
+</section>
+
+<section id="models">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">The analyst's shelf</span>
+      <h2>Many models, one goal: reduce ambiguity.</h2>
+      <p>A diagram three people can argue about beats a paragraph three people silently misread. Flip through four of the models analysts reach for &mdash; you'll meet the rest later in the course.</p>
+    </div>
+    <div class="stage stage--pad" data-reveal id="modelTabs">
+      <div class="tablist" role="tablist" aria-label="Requirement models">
+        <button class="tab" role="tab" aria-selected="true" aria-controls="modPanel0" id="modTab0">E R D</button>
+        <button class="tab" role="tab" aria-selected="false" aria-controls="modPanel1" id="modTab1">Activity diagram</button>
+        <button class="tab" role="tab" aria-selected="false" aria-controls="modPanel2" id="modTab2">Use case</button>
+        <button class="tab" role="tab" aria-selected="false" aria-controls="modPanel3" id="modTab3">User story</button>
+      </div>
+      <div class="card mod-panel tabpanel" id="modPanel0" role="tabpanel" aria-labelledby="modTab0">
+        <svg viewBox="0 0 190 110" aria-hidden="true" fill="none" stroke-width="1.6">
+          <rect x="8" y="10" width="52" height="26" rx="4"/><text x="34" y="27" text-anchor="middle" font-size="9" stroke="none" fill="currentColor">Customer</text>
+          <rect x="130" y="10" width="52" height="26" rx="4"/><text x="156" y="27" text-anchor="middle" font-size="9" stroke="none" fill="currentColor">Order</text>
+          <rect x="70" y="72" width="52" height="26" rx="4"/><text x="96" y="89" text-anchor="middle" font-size="9" stroke="none" fill="currentColor">Product</text>
+          <line x1="60" y1="23" x2="130" y2="23"/><line x1="96" y1="72" x2="150" y2="36"/><line x1="60" y1="30" x2="80" y2="72"/>
+        </svg>
+        <p class="kills"><strong>Entity-relationship diagram.</strong> Clarifies how customer, order, and product data relate. Kills the ambiguity: <em>&ldquo;wait &mdash; can one order have two customers?&rdquo;</em></p>
+      </div>
+      <div class="card mod-panel tabpanel" id="modPanel1" role="tabpanel" aria-labelledby="modTab1" hidden>
+        <svg viewBox="0 0 190 110" aria-hidden="true" fill="none" stroke-width="1.6">
+          <circle cx="20" cy="55" r="7" fill="currentColor" stroke="none"/>
+          <rect x="42" y="42" width="40" height="26" rx="13"/><rect x="100" y="42" width="40" height="26" rx="13"/>
+          <line x1="27" y1="55" x2="42" y2="55"/><line x1="82" y1="55" x2="100" y2="55"/><line x1="140" y1="55" x2="160" y2="55"/>
+          <circle cx="168" cy="55" r="7"/><circle cx="168" cy="55" r="3.5" fill="currentColor" stroke="none"/>
+        </svg>
+        <p class="kills"><strong>Process / activity diagram.</strong> Shows how work actually flows through the organization. Kills the ambiguity: <em>&ldquo;who approves this before it moves on?&rdquo;</em></p>
+      </div>
+      <div class="card mod-panel tabpanel" id="modPanel2" role="tabpanel" aria-labelledby="modTab2" hidden>
+        <svg viewBox="0 0 190 110" aria-hidden="true" fill="none" stroke-width="1.6">
+          <circle cx="24" cy="38" r="9"/><line x1="24" y1="47" x2="24" y2="72"/><line x1="10" y1="58" x2="38" y2="58"/><line x1="24" y1="72" x2="12" y2="92"/><line x1="24" y1="72" x2="36" y2="92"/>
+          <ellipse cx="120" cy="40" rx="42" ry="16"/><text x="120" y="44" text-anchor="middle" font-size="9" stroke="none" fill="currentColor">Make deposit</text>
+          <ellipse cx="120" cy="82" rx="42" ry="16"/><text x="120" y="86" text-anchor="middle" font-size="9" stroke="none" fill="currentColor">Look up account</text>
+          <line x1="38" y1="52" x2="78" y2="42"/><line x1="38" y1="66" x2="78" y2="80"/>
+        </svg>
+        <p class="kills"><strong>Use case.</strong> Names who interacts with the system and what they accomplish. Kills the ambiguity: <em>&ldquo;which of these six roles actually touches this screen?&rdquo;</em></p>
+      </div>
+      <div class="card mod-panel tabpanel" id="modPanel3" role="tabpanel" aria-labelledby="modTab3" hidden>
+        <svg viewBox="0 0 190 110" aria-hidden="true" fill="none" stroke-width="1.6">
+          <rect x="14" y="16" width="162" height="78" rx="6"/>
+          <line x1="28" y1="40" x2="120" y2="40"/><line x1="28" y1="56" x2="160" y2="56"/><line x1="28" y1="72" x2="140" y2="72"/>
+          <text x="28" y="32" font-size="9" stroke="none" fill="currentColor">As a &lt;role&gt;, I want &lt;goal&gt;,</text>
+        </svg>
+        <p class="kills"><strong>User story.</strong> One sentence of everyday language: who, what, why. Kills the ambiguity: <em>&ldquo;why are we even building this?&rdquo;</em> &mdash; and it's the star of the next act.</p>
+      </div>
+      <p class="text-subtle" style="margin-top:var(--sp-3); font-size:var(--fs-xs)">Also on the shelf: class diagrams, system sequence diagrams, data flow diagrams, state machine diagrams. Different audiences, same job &mdash; fewer misunderstandings, caught earlier, fixed cheaper.</p>
+    </div>
+  </div>
+</section>
+
+<section id="forge">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Act 2 &middot; The story forge</span>
+      <h2>Build the story her panel actually needs.</h2>
+      <p>A user story describes one elemental business process in a strict form: <span class="mono">as a ROLE, I want GOAL, so that BENEFIT</span>. Pick one piece from each column &mdash; then check whether a team could build it.</p>
+    </div>
+    <div class="stage stage--pad stage--live" data-reveal>
+      <div class="uf-grid">
+        <div class="uf-col">
+          <h3>As a&hellip;</h3>
+          <div class="stack" data-slot="role">
+            <button class="choice" aria-pressed="false" data-good="false" data-why="A panel isn't a user. Roles are people doing a job — a pilot reads a panel very differently than a mechanic does.">&hellip;an instrument panel</button>
+            <button class="choice" aria-pressed="false" data-good="true">&hellip;a pilot</button>
+            <button class="choice" aria-pressed="false" data-good="false" data-why="'Anyone' hides the job. Whose work are we improving? Vague roles produce vague panels.">&hellip;anyone in the plane</button>
+          </div>
+        </div>
+        <div class="uf-col">
+          <h3>I want&hellip;</h3>
+          <div class="stack" data-slot="goal">
+            <button class="choice" aria-pressed="false" data-good="false" data-why="That's a solution, not a goal — it jumps to a design choice before the need is stated. Maybe a head-up readout beats a big gauge.">&hellip;a bigger fuel gauge</button>
+            <button class="choice" aria-pressed="false" data-good="false" data-why="Can't build it, can't test it. This is the vague requirement this whole video exists to retire.">&hellip;the panel to be user-friendly</button>
+            <button class="choice" aria-pressed="false" data-good="true">&hellip;fuel remaining visible without moving my head</button>
+          </div>
+        </div>
+        <div class="uf-col">
+          <h3>So that&hellip;</h3>
+          <div class="stack" data-slot="benefit">
+            <button class="choice" aria-pressed="false" data-good="true">&hellip;I never burn into my reserve</button>
+            <button class="choice" aria-pressed="false" data-good="false" data-why="That's a feature, not a benefit. Features belong in design — the benefit says why the goal matters to the mission.">&hellip;the panel has a digital display</button>
+            <button class="choice" aria-pressed="false" data-good="false" data-why="Modern for whom? A benefit ties to the user's job or safety, not to the technology's image.">&hellip;the system is modern</button>
+          </div>
+        </div>
+      </div>
+      <div class="uf-actions">
+        <button class="btn" data-variant="primary" id="ufCheck">Forge the story</button>
+        <span class="text-subtle mono" style="font-size:var(--fs-2xs)">who &middot; what &middot; why &mdash; in that order</span>
+      </div>
+      <div class="feedback" role="status" id="ufFb"></div>
+      <div class="uf-story" id="ufStory" aria-hidden="true">&ldquo;As a pilot, I want fuel remaining visible without moving my head, so that I never burn into my reserve.&rdquo;</div>
+    </div>
+    <div class="log-note" id="log2"><span class="log-tag">&#9992; build log &middot; entry 2</span>Compare that sentence to &ldquo;I want everything visible.&rdquo; The story is concrete, buildable, and testable &mdash; one activity, one person, one place, real value. The interview quote was none of those. The classic form works anywhere: <em>as a bank teller, I want to make a deposit as quickly as possible, so that I can serve as many customers as possible.</em></div>
+  </div>
+</section>
+
+<section id="hunt">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Act 3 &middot; The bridge to testing</span>
+      <h2>This deposit screen passed every test. Find what's missing.</h2>
+      <p>Each story carries acceptance criteria &mdash; the conditions that must be true for it to count as done. The teller's deposit story has five. The screen below implements four. Which criterion never made the list?</p>
+    </div>
+    <div class="stage stage--pad stage--live ah-grid" data-reveal>
+      <div>
+        <div class="teller" role="img" aria-label="Mock bank teller deposit screen showing customer lookup, photo and signature, balances, and funds availability date — with no account flags area">
+          <div class="teller__bar"><span>Teller 04 &middot; Deposit</span><span>FoxRiver Bank</span></div>
+          <div class="teller__body">
+            <div class="teller__row"><span class="lbl">Customer</span><span>WEIR, MARGARET &middot; #40-118-2</span></div>
+            <div class="teller__idbox">
+              <div class="teller__photo">PHOTO<br/>ON FILE</div>
+              <div class="teller__sig">Margaret Weir</div>
+            </div>
+            <div class="teller__row"><span class="lbl">Current balance</span><span>$2,140.50</span></div>
+            <div class="teller__row"><span class="lbl">This deposit (check)</span><span>$500.00</span></div>
+            <div class="teller__row"><span class="lbl">New balance</span><span>$2,640.50</span></div>
+            <div class="teller__row"><span class="lbl">Funds available</span><span>Jul 21</span></div>
+          </div>
+          <div class="teller__flag" id="tellerFlag">&#9873; ACCOUNT FLAG &middot; CHECK HOLD &mdash; funds unavailable until cleared</div>
+        </div>
+      </div>
+      <div>
+        <p class="text-muted" style="margin-bottom:var(--sp-3); font-size:var(--fs-sm)">The story: <em>as a bank teller, I want to make a deposit as quickly as possible, so that I can serve as many customers as possible.</em> Its acceptance criteria:</p>
+        <div class="choice-list stack" id="ahList">
+          <button class="choice" data-correct="false" aria-pressed="false" data-why="Look again — the top row does exactly this. Name and account number, both on screen.">Teller can look up a customer by name or account number</button>
+          <button class="choice" data-correct="false" aria-pressed="false" data-why="Both are on the screen — photo on file, signature beside it. Implemented.">Customer's photo and signature are displayed</button>
+          <button class="choice" data-correct="true" aria-pressed="false" data-why="">Account flags, like a check hold, are indicated</button>
+          <button class="choice" data-correct="false" aria-pressed="false" data-why="Current balance and new balance are both right there in the middle rows. Implemented.">Correct current balance and new balance are displayed</button>
+          <button class="choice" data-correct="false" aria-pressed="false" data-why="Bottom row: funds available July 21. Implemented — the date isn't the problem.">Funds availability date is shown</button>
+        </div>
+        <div class="feedback" role="status" id="ahFb"></div>
+      </div>
+    </div>
+    <div class="log-note" id="log3"><span class="log-tag">&#9992; build log &middot; entry 3</span>The screen works. Every test passes. And the bank hands cash to a customer whose deposit hasn't cleared. That's not a coding bug &mdash; that's a <strong>missing acceptance criterion</strong>. The boring little list is doing more work than it looks.</div>
+  </div>
+</section>
+
+<section id="recall">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Before you go &middot; the video in one breath</span>
+      <h2>Say each answer out loud. Then check.</h2>
+      <p>Four lines, in the video's own words. If one stalls, that's the act to replay.</p>
+    </div>
+    <ol class="recall" id="recallList" data-reveal>
+      <li>
+        <button type="button"><span class="recall__q">Functional requirements say&hellip; non-functional requirements say&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;<strong>what the system must do</strong> (process an order, show fuel remaining) versus <strong>how it must perform</strong> (secure, fast, readable in July sun). Users reject systems over the <em>how</em>, not just the <em>what</em> — both kinds matter.</div>
+      </li>
+      <li>
+        <button type="button"><span class="recall__q">The most important lesson of discovery:&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;<strong>what people say and what people do are not the same thing.</strong> So analysts never trust one technique — interview, survey, review documents, <strong>observe the real work</strong>, research the market, consult outside — then <strong>triangulate</strong>. (She never once looked at the tachometer she swore she needed.)</div>
+      </li>
+      <li>
+        <button type="button"><span class="recall__q">A user story follows the strict form:&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;<strong>As a &lt;role&gt;, I want &lt;goal&gt;, so that &lt;benefit&gt;</strong> — who, what, why. One elemental business process: concrete, buildable, testable. "The system must be user friendly" is none of those — you can't build it and you can't test it.</div>
+      </li>
+      <li>
+        <button type="button"><span class="recall__q">Acceptance criteria are&hellip; and a missing one costs&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;the <strong>conditions that must be true for the story to count as complete</strong> — the bridge between business need and system testing. Miss one (the check-hold flag) and every test passes while the bank hands out cash it shouldn't. Not a coding bug — <strong>a missing acceptance criterion</strong>.</div>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section class="closer">
+  <div class="wrap">
+    <h2>Observation catches what interviews miss.</h2>
+    <p>Functional says what, non-functional says how well. Models reduce ambiguity. Triangulate your techniques. And a story plus its criteria turns a wish into something a team can build and test. Next: her panel is a stack of story cards &mdash; and a methodology named after rugby decides which card gets built first.</p>
+  </div>
+</section>
+
+</main>
+
+<script src="_system/interactions.js"></script>
+<script>
+(function(){
+  "use strict";
+  IS311.reveal("[data-reveal]");
+
+  var progress = document.getElementById("progress");
+  document.addEventListener("scroll", function(){
+    var h = document.documentElement;
+    progress.style.width = (h.scrollTop / (h.scrollHeight - h.clientHeight) * 100) + "%";
+  }, { passive: true });
+
+  /* ---------------- Act 1: say vs do ---------------- */
+  var sdItems = Array.prototype.slice.call(document.querySelectorAll(".sd-item"));
+  var sdCheckBtn = document.getElementById("sdCheckBtn");
+  var sdCount = document.getElementById("sdCount");
+  var sdFb = document.getElementById("sdFb");
+  var sdNotes = document.getElementById("sdNotes");
+  var sdSolved = false;
+
+  function selectedCount(){ return sdItems.filter(function(i){ return i.getAttribute("aria-pressed") === "true"; }).length; }
+
+  sdItems.forEach(function(item){
+    item.addEventListener("click", function(){
+      if (sdSolved) return;
+      var now = item.getAttribute("aria-pressed") !== "true";
+      item.setAttribute("aria-pressed", String(now));
+      item.classList.remove("is-wrong", "is-right");
+      item.querySelector(".why").textContent = "";
+      sdCount.textContent = selectedCount() + " of 3 marked";
+    });
+  });
+
+  sdCheckBtn.addEventListener("click", function(){
+    if (sdSolved) return;
+    var chosen = sdItems.filter(function(i){ return i.getAttribute("aria-pressed") === "true"; });
+    if (chosen.length === 0) {
+      sdFb.setAttribute("data-tone", "info");
+      sdFb.textContent = "Mark the requirements you think only observation caught — then check.";
+      sdFb.classList.add("is-shown");
+      return;
+    }
+    var allRight = true;
+    var missedFound = 0;
+    sdItems.forEach(function(i){
+      var missed = i.getAttribute("data-missed") === "true";
+      var picked = i.getAttribute("aria-pressed") === "true";
+      i.classList.remove("is-wrong", "is-right");
+      i.querySelector(".why").textContent = "";
+      if (picked && missed) { i.classList.add("is-right"); missedFound++; }
+      if (picked && !missed) { i.classList.add("is-wrong"); i.querySelector(".why").textContent = i.getAttribute("data-why"); allRight = false; }
+      if (!picked && missed) { allRight = false; }
+    });
+    if (allRight) {
+      sdSolved = true;
+      sdNotes.hidden = false;
+      IS311.reveal(sdNotes);
+      sdFb.setAttribute("data-tone", "success");
+      sdFb.innerHTML = "All three. Fuel, sunlight, warnings &mdash; none of them ever came up in the interview, and one thing she <em>demanded</em> (the tachometer) turned out to be wasted panel. The fly-along notes are now open on the left: what people say and what people do are not the same thing.";
+      sdFb.classList.add("is-shown");
+      document.getElementById("log1").classList.add("is-shown");
+      IS311.announce("Correct. The fly-along notes are revealed.");
+    } else {
+      sdFb.setAttribute("data-tone", "danger");
+      sdFb.textContent = missedFound < 3
+        ? "You've confirmed " + missedFound + " of the 3 observation-only requirements. Anything marked red came from the interview — read its note, adjust, and check again."
+        : "The three are in there — but so is an interview item. Read the red note, adjust, and check again.";
+      sdFb.classList.add("is-shown");
+      IS311.announce("Not yet. Adjust your marks and check again.");
+    }
+  });
+
+  /* ---------------- warm-up sorter ---------------- */
+  var fsRows = Array.prototype.slice.call(document.querySelectorAll(".fs-row"));
+  var fsDone = 0;
+  fsRows.forEach(function(row){
+    var answer = row.getAttribute("data-type");
+    var solved = false;
+    row.querySelectorAll(".fs-btns .btn").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        if (solved) return;
+        row.querySelectorAll(".fs-btns .btn").forEach(function(b){ b.setAttribute("aria-pressed", b === btn ? "true" : "false"); });
+        var pick = btn.getAttribute("data-pick");
+        var correct = pick === answer;
+        if (correct) {
+          solved = true;
+          fsDone++;
+          row.classList.add("is-done");
+          IS311.announce(pick === "f" ? "Correct — functional." : "Correct — non-functional.");
+          if (fsDone === fsRows.length) {
+            document.getElementById("fsVerdict").classList.add("is-shown");
+            IS311.announce("All six sorted.");
+          }
+        } else {
+          IS311.announce(row.getAttribute(pick === "f" ? "data-whyf" : "data-whynf"));
+          var fb = row.querySelector(".row-fb");
+          if (!fb) {
+            fb = document.createElement("div");
+            fb.className = "feedback row-fb";
+            fb.setAttribute("role", "status");
+            fb.style.flexBasis = "100%";
+            row.appendChild(fb);
+          }
+          fb.setAttribute("data-tone", "danger");
+          fb.textContent = row.getAttribute(pick === "f" ? "data-whyf" : "data-whynf");
+          fb.classList.add("is-shown");
+        }
+      });
+    });
+  });
+  // clear row feedback once solved
+  fsRows.forEach(function(row){
+    row.querySelectorAll(".fs-btns .btn").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        if (row.classList.contains("is-done")) {
+          var fb = row.querySelector(".row-fb");
+          if (fb) fb.classList.remove("is-shown");
+        }
+      });
+    });
+  });
+
+  /* ---------------- models tabs ---------------- */
+  IS311.tabs(document.getElementById("modelTabs"));
+
+  /* ---------------- Act 2: story forge ---------------- */
+  var ufSlots = ["role", "goal", "benefit"];
+  var ufCheck = document.getElementById("ufCheck");
+  var ufFb = document.getElementById("ufFb");
+  var ufStory = document.getElementById("ufStory");
+  var ufSolved = false;
+  ufSlots.forEach(function(slot){
+    var col = document.querySelector('[data-slot="' + slot + '"]');
+    col.querySelectorAll(".choice").forEach(function(choice){
+      choice.addEventListener("click", function(){
+        if (ufSolved) return;
+        col.querySelectorAll(".choice").forEach(function(c){ c.setAttribute("aria-pressed", c === choice ? "true" : "false"); c.classList.remove("is-right", "is-wrong"); });
+      });
+    });
+  });
+  ufCheck.addEventListener("click", function(){
+    if (ufSolved) return;
+    var problems = [];
+    var allPicked = true;
+    ufSlots.forEach(function(slot){
+      var col = document.querySelector('[data-slot="' + slot + '"]');
+      var picked = col.querySelector('.choice[aria-pressed="true"]');
+      if (!picked) { allPicked = false; return; }
+      if (picked.getAttribute("data-good") === "true") {
+        picked.classList.add("is-right");
+      } else {
+        picked.classList.add("is-wrong");
+        problems.push(picked.getAttribute("data-why"));
+      }
+    });
+    if (!allPicked) {
+      ufFb.setAttribute("data-tone", "info");
+      ufFb.textContent = "Pick one piece from each column first — who, what, and why.";
+      ufFb.classList.add("is-shown");
+      return;
+    }
+    if (problems.length === 0) {
+      ufSolved = true;
+      ufFb.setAttribute("data-tone", "success");
+      ufFb.textContent = "Buildable and testable: a role doing a job, a goal stated as a need (not a solution), and a benefit tied to the mission. That's a requirement a team can act on.";
+      ufFb.classList.add("is-shown");
+      ufStory.classList.add("is-shown");
+      ufStory.setAttribute("aria-hidden", "false");
+      IS311.pulseOnce(ufStory);
+      document.getElementById("log2").classList.add("is-shown");
+      IS311.announce("Story forged: as a pilot, I want fuel remaining visible without moving my head, so that I never burn into my reserve.");
+    } else {
+      ufFb.setAttribute("data-tone", "danger");
+      ufFb.textContent = problems.join(" ");
+      ufFb.classList.add("is-shown");
+      IS311.announce("Not yet: " + problems[0]);
+    }
+  });
+
+  /* ---------------- Act 3: acceptance hunt ---------------- */
+  var ahFb = document.getElementById("ahFb");
+  var ahSolved = false;
+  document.querySelectorAll("#ahList .choice").forEach(function(choice){
+    choice.addEventListener("click", function(){
+      if (ahSolved) return;
+      document.querySelectorAll("#ahList .choice").forEach(function(c){ c.setAttribute("aria-pressed", c === choice ? "true" : "false"); c.classList.remove("is-right", "is-wrong"); });
+      var correct = choice.getAttribute("data-correct") === "true";
+      choice.classList.add(correct ? "is-right" : "is-wrong");
+      if (correct) {
+        ahSolved = true;
+        var flag = document.getElementById("tellerFlag");
+        flag.classList.add("is-shown");
+        IS311.pulseOnce(flag);
+        ahFb.setAttribute("data-tone", "success");
+        ahFb.innerHTML = "That's the miss. The $500 check hasn't cleared &mdash; and nothing on the screen says so. In a bank, that missing line is a real financial loss waiting for a busy Friday. The criterion is now flagged on the screen.";
+        ahFb.classList.add("is-shown");
+        document.getElementById("log3").classList.add("is-shown");
+        var badge = document.getElementById("buildBadge");
+        badge.textContent = "Panel v2 · built from watching";
+        badge.setAttribute("data-tone", "success");
+        IS311.pulseOnce(badge);
+        IS311.announce("Found it. The check hold flag was the missing acceptance criterion.");
+      } else {
+        ahFb.setAttribute("data-tone", "danger");
+        ahFb.textContent = choice.getAttribute("data-why");
+        ahFb.classList.add("is-shown");
+        IS311.announce("Not that one — it's already on the screen. Look again.");
+      }
+    });
+  });
+
+  /* ---------------- Recall: the video in one breath ---------------- */
+  IS311.recall(document.getElementById("recallList"));
+})();
+</script>
+<!-- IS311_TUTOR_START -->
+<style>
+  .ist311-fab{position:fixed;right:24px;bottom:24px;z-index:2147482000;display:inline-flex;align-items:center;gap:10px;
+    padding:12px 18px 12px 15px;border:0;cursor:pointer;border-radius:var(--radius-full,999px);
+    font-family:var(--font-display,system-ui);font-weight:700;font-size:15px;color:hsl(var(--ink,240 6% 10%));
+    background:linear-gradient(135deg,hsl(var(--gold,48 100% 51%)),hsl(var(--gold-deep,44 100% 44%)));
+    box-shadow:var(--shadow-lg,0 16px 40px -12px rgba(20,20,24,.22));
+    transition:transform var(--dur-fast,200ms) var(--ease-out,ease),box-shadow var(--dur-fast,200ms) var(--ease-out,ease)}
+  .ist311-fab:hover{transform:translateY(-2px);box-shadow:var(--shadow-lg),var(--shadow-gold,0 8px 24px -8px rgba(196,158,0,.45))}
+  .ist311-fab:focus-visible{outline:3px solid var(--ring,rgba(196,158,0,.55));outline-offset:3px}
+  .ist311-fab svg{width:22px;height:22px;display:block}
+  .ist311-fab .ist311-dot{width:9px;height:9px;border-radius:50%;background:hsl(var(--ink,240 6% 10%));animation:ist311pulse 2.6s infinite}
+  @keyframes ist311pulse{0%{box-shadow:0 0 0 0 hsl(var(--ink,240 6% 10%) / .45)}70%{box-shadow:0 0 0 10px transparent}100%{box-shadow:0 0 0 0 transparent}}
+  .ist311-scrim{position:fixed;inset:0;z-index:2147482050;background:hsl(var(--ink,240 6% 10%) / .34);
+    -webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity var(--dur-base,320ms)}
+  .ist311-panel{position:fixed;right:0;top:0;height:100dvh;height:100vh;width:min(440px,100vw);z-index:2147482100;
+    display:flex;flex-direction:column;transform:translateX(104%);transition:transform var(--dur-slow,520ms) var(--ease-out,ease);
+    background:hsl(var(--bone,42 45% 97%) / .88);-webkit-backdrop-filter:blur(22px) saturate(1.4);backdrop-filter:blur(22px) saturate(1.4);
+    border-left:1px solid var(--border,rgba(20,20,24,.12));box-shadow:-24px 0 60px hsl(var(--ink,240 6% 10%) / .28)}
+  .ist311-panel[hidden],.ist311-scrim[hidden]{display:none}
+  .ist311-open .ist311-panel{transform:translateX(0)}
+  .ist311-open .ist311-scrim{opacity:1;pointer-events:auto}
+  .ist311-head{display:flex;align-items:center;gap:12px;padding:15px 15px 13px;border-bottom:1px solid var(--border,rgba(20,20,24,.12));
+    font-family:var(--font-display,system-ui)}
+  .ist311-ring{width:34px;height:34px;flex:0 0 auto;border-radius:50%;border:3px solid hsl(var(--gold,48 100% 51%));display:grid;place-items:center;
+    font-weight:800;font-size:11px;color:hsl(var(--ink,240 6% 10%));background:var(--surface-2,rgba(255,255,255,.86))}
+  .ist311-title{font-weight:800;font-size:15px;color:hsl(var(--ink,240 6% 10%));line-height:1.15}
+  .ist311-sub{font-size:11.5px;color:var(--muted-foreground,#5A5A62);font-family:var(--font-mono,monospace);letter-spacing:.01em;margin-top:1px}
+  .ist311-x{margin-left:auto;width:34px;height:34px;border:0;border-radius:var(--radius-sm,8px);cursor:pointer;background:hsl(var(--ink,240 6% 10%) / .06);
+    color:hsl(var(--ink,240 6% 10%));font-size:21px;line-height:1;display:grid;place-items:center;transition:background var(--dur-instant,120ms)}
+  .ist311-x:hover{background:hsl(var(--ink,240 6% 10%) / .13)}
+  .ist311-x:focus-visible{outline:3px solid var(--ring,rgba(196,158,0,.55));outline-offset:2px}
+  .ist311-body{flex:1;min-height:0;position:relative;background:#fff}
+  .ist311-body iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+  .ist311-load{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;
+    color:var(--muted-foreground,#5A5A62);font-family:var(--font-mono,monospace);font-size:13px}
+  @media (prefers-reduced-motion:reduce){.ist311-fab,.ist311-panel,.ist311-scrim{transition:none}.ist311-fab .ist311-dot{animation:none}}
+</style>
+<button class="ist311-fab" type="button" id="ist311-fab" aria-haspopup="dialog" aria-expanded="false" aria-controls="ist311-panel">
+  <span class="ist311-dot" aria-hidden="true"></span>
+  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4.2 5.6A2.4 2.4 0 0 1 6.6 3.2h10.8A2.4 2.4 0 0 1 19.8 5.6v6.6a2.4 2.4 0 0 1-2.4 2.4H10l-4.1 3.3a.55.55 0 0 1-.9-.43V14.6a2.4 2.4 0 0 1-.6-1.6z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="9" cy="9" r="1" fill="currentColor"/><circle cx="12.4" cy="9" r="1" fill="currentColor"/><circle cx="15.8" cy="9" r="1" fill="currentColor"/></svg>
+  Ask the AI Tutor
+</button>
+<div class="ist311-scrim" id="ist311-scrim" hidden></div>
+<aside class="ist311-panel" id="ist311-panel" role="dialog" aria-modal="true" aria-label="IS 311 AI Tutor" hidden>
+  <div class="ist311-head">
+    <span class="ist311-ring" aria-hidden="true">311</span>
+    <div>
+      <div class="ist311-title">IS 311 AI Tutor</div>
+      <div class="ist311-sub">Module 5 &middot; ask about this lesson</div>
+    </div>
+    <button class="ist311-x" type="button" id="ist311-close" aria-label="Close AI Tutor">&times;</button>
+  </div>
+  <div class="ist311-body">
+    <div class="ist311-load" id="ist311-load">Loading the tutor&hellip;</div>
+    <iframe id="ist311-frame" title="IS 311 AI Tutor" data-src="https://www.playlab.ai/embedded/cmt33u8fa1jz7m50x1e9ayc7e" allow="clipboard-write" loading="lazy"></iframe>
+  </div>
+</aside>
+<script>
+(function(){
+  // b-roll capture guard: the capture fitter loads pages with ?cap=N and only
+  // hides sections inside <main>; a fixed pill would land in every frame.
+  if (new URLSearchParams(location.search).has('cap')) {
+    ['ist311-fab','ist311-panel','ist311-scrim'].forEach(function(id){
+      var n=document.getElementById(id); if(n&&n.parentNode){n.parentNode.removeChild(n);}
+    });
+    return;
+  }
+  var root=document.documentElement,
+      fab=document.getElementById('ist311-fab'),
+      panel=document.getElementById('ist311-panel'),
+      scrim=document.getElementById('ist311-scrim'),
+      closeBtn=document.getElementById('ist311-close'),
+      frame=document.getElementById('ist311-frame'),
+      load=document.getElementById('ist311-load'),
+      lastFocus=null, loaded=false;
+  function openPanel(){
+    if(!loaded){ loaded=true; frame.src=frame.getAttribute('data-src');
+      frame.addEventListener('load',function(){ load.style.display='none'; }); }
+    lastFocus=document.activeElement;
+    panel.hidden=false; scrim.hidden=false;
+    requestAnimationFrame(function(){ root.classList.add('ist311-open'); });
+    fab.setAttribute('aria-expanded','true');
+    closeBtn.focus();
+    document.addEventListener('keydown',onKey);
+  }
+  function closePanel(){
+    root.classList.remove('ist311-open');
+    fab.setAttribute('aria-expanded','false');
+    document.removeEventListener('keydown',onKey);
+    setTimeout(function(){ panel.hidden=true; scrim.hidden=true; },400);
+    if(lastFocus&&lastFocus.focus){lastFocus.focus();}else{fab.focus();}
+  }
+  function onKey(e){ if(e.key==='Escape'||e.key==='Esc'){ closePanel(); } }
+  fab.addEventListener('click',openPanel);
+  closeBtn.addEventListener('click',closePanel);
+  scrim.addEventListener('click',closePanel);
+})();
+</script>
+<!-- IS311_TUTOR_END -->
+</body>
+</html>

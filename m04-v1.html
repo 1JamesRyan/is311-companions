@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>IS 311 · Module 04 · Video 1 — The Milk Run: Why Process Beats Results</title>
+<meta name="description" content="Interactive companion to UW Oshkosh IS 311 Module 4, Video 1: trace a gallon of milk from farm to Kwik Trip cooler, call four mornings good-process-or-lucky (volcano included), and name which property broke — efficiency, effectiveness, or repeatability." />
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="_system/theme.css" />
+<link rel="stylesheet" href="_system/components.css" />
+
+<style>
+/* Page-specific styling only — everything else comes from _system. */
+
+.hero { padding: clamp(96px, 14vh, 150px) 0 clamp(50px, 7vh, 80px); }
+.hero h1 { font-size: var(--fs-4xl); line-height: .98; max-width: 16ch; margin: .6rem 0 1rem; }
+.hero p.lede { font-size: var(--fs-lg); color: var(--muted-foreground); max-width: 48ch; margin-bottom: var(--sp-6); }
+.def-quote { border-left: 3px solid var(--primary-deep); padding: var(--sp-5) var(--sp-6); background: var(--surface-1); border-radius: 0 var(--radius-lg) var(--radius-lg) 0; }
+.def-quote p { font-size: var(--fs-xl); font-weight: 500; line-height: 1.5; letter-spacing: -.01em; }
+.def-quote em { font-style: normal; color: var(--primary-deep); font-weight: 700; }
+.def-quote .cite { display: block; margin-top: var(--sp-3); font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .1em; text-transform: uppercase; color: var(--muted-foreground); }
+.aim-strip { display: flex; gap: var(--sp-8); margin-top: var(--sp-6); flex-wrap: wrap; }
+
+/* Milk-run thread note (this module's callback device) */
+.mr-note { border-left: 3px solid var(--primary-deep); background: hsl(var(--gold) / .06); padding: var(--sp-3) var(--sp-4); border-radius: 0 var(--radius) var(--radius) 0; font-size: var(--fs-sm); color: var(--muted-foreground); opacity: 0; max-height: 0; overflow: hidden; margin-top: 0; transition: opacity var(--dur-base), max-height var(--dur-base) var(--ease-out), margin-top var(--dur-base); }
+.mr-note.is-shown { opacity: 1; max-height: 200px; margin-top: var(--sp-5); }
+.mr-note .mr-tag { display: block; font-family: var(--font-mono); font-size: .62rem; letter-spacing: .14em; text-transform: uppercase; color: var(--primary-deep); margin-bottom: 4px; }
+
+/* ---- The milk-run strip (returns restyled in v2 and v3) ---- */
+.mr-strip { display: grid; grid-template-columns: repeat(5, 1fr); gap: var(--sp-2); position: relative; margin-bottom: var(--sp-6); }
+.mr-strip::before { content: ""; position: absolute; left: 6%; right: 6%; top: 40px; height: 2px; background: var(--border); z-index: 0; }
+.mr-stop { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: var(--sp-2); background: none; border: none; font: inherit; color: var(--foreground); cursor: pointer; padding: 0; }
+.mr-stop__dot { width: 80px; height: 80px; border-radius: 50%; background: var(--surface-1-solid); border: 1px solid var(--border); display: grid; place-items: center; transition: border-color var(--dur-fast), background var(--dur-fast), transform var(--dur-fast) var(--ease-out); }
+.mr-stop__dot svg { width: 30px; height: 30px; stroke: var(--foreground); stroke-width: 1.7; fill: none; }
+.mr-stop__time { font-family: var(--font-mono); font-size: .62rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted-foreground); }
+.mr-stop__name { font-weight: 700; font-size: var(--fs-xs); text-align: center; }
+.mr-stop.is-active .mr-stop__dot { border-color: var(--primary-deep); background: hsl(var(--gold) / .14); transform: translateY(-3px); }
+.mr-stop.is-visited .mr-stop__time { color: var(--primary-deep); }
+.mr-stop.is-visited .mr-stop__dot { border-color: hsl(var(--gold-deep) / .55); }
+@media (max-width: 760px) { .mr-strip { grid-template-columns: repeat(2, 1fr); } .mr-strip::before { display: none; } }
+
+.mr-readout h3 { font-size: var(--fs-lg); margin-bottom: 2px; }
+.mr-readout .mr-desc { color: var(--muted-foreground); margin-bottom: var(--sp-4); max-width: 62ch; }
+.iro { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-3); }
+@media (max-width: 700px) { .iro { grid-template-columns: 1fr; } }
+.iro__cell { background: var(--surface-1-solid); border: 1px solid var(--border); border-radius: var(--radius); padding: var(--sp-3) var(--sp-4); }
+.iro__k { font-family: var(--font-mono); font-size: .62rem; letter-spacing: .14em; text-transform: uppercase; color: var(--primary-deep); display: block; margin-bottom: 3px; }
+.iro__cell p { font-size: var(--fs-sm); color: var(--muted-foreground); }
+.mr-progress { margin-top: var(--sp-4); font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .1em; text-transform: uppercase; color: var(--muted-foreground); }
+
+/* ---- Act 2: good-or-lucky deck ---- */
+.luck-card .setup { font-size: var(--fs-xl); font-weight: 600; letter-spacing: -.01em; max-width: 50ch; margin-bottom: var(--sp-2); }
+.luck-card .morning { font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .12em; text-transform: uppercase; color: var(--primary-deep); }
+.luck-row { display: flex; gap: var(--sp-3); margin: var(--sp-5) 0 0; flex-wrap: wrap; }
+.luck-row .btn[aria-pressed="true"] { background: var(--primary); border-color: hsl(var(--gold-deep)); }
+.luck-next { margin-top: var(--sp-4); }
+.luck-verdict { margin-top: var(--sp-5); }
+.luck-final { border-left: 3px solid var(--success-fg); background: var(--success-bg); border-radius: 0 var(--radius) var(--radius) 0; padding: var(--sp-4) var(--sp-5); font-size: var(--fs-base); display: none; }
+.luck-final.is-shown { display: block; }
+.luck-final strong { color: var(--success-fg); }
+
+/* ---- Act 3: E/E/R discriminator ---- */
+.eer-card { border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface-1-solid); padding: clamp(18px, 2.6vw, 28px); }
+.eer-card + .eer-card { margin-top: var(--sp-4); }
+.eer-card .claim { font-size: var(--fs-lg); font-weight: 600; letter-spacing: -.01em; max-width: 56ch; }
+.eer-tags { display: flex; gap: var(--sp-2); margin-top: var(--sp-4); flex-wrap: wrap; }
+.eer-tags .btn[aria-pressed="true"] { border-color: var(--primary-deep); }
+.eer-tags .btn.is-right { background: var(--success-bg); border-color: var(--success-bd); color: var(--success-fg); }
+.eer-card.is-solved .eer-tags .btn { pointer-events: none; opacity: .55; }
+.eer-card.is-solved .eer-tags .btn.is-right { opacity: 1; }
+.eer-count { margin-top: var(--sp-5); font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .1em; text-transform: uppercase; color: var(--muted-foreground); }
+
+.closer { text-align: center; padding: clamp(50px, 8vh, 90px) 0 clamp(80px, 10vh, 120px); }
+.closer h2 { font-size: var(--fs-3xl); max-width: 22ch; margin: 0 auto var(--sp-3); }
+.closer p { color: var(--muted-foreground); max-width: 52ch; margin: 0 auto; }
+.closer .cluster { justify-content: center; margin-top: var(--sp-6); }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="site-header__inner">
+    <a class="brand" href="#top"><span class="brand-ring" aria-hidden="true"></span>IS 311 <span class="brand-label">&middot; UW Oshkosh</span></a>
+    <div class="cluster">
+      <span class="badge">Module 4 &middot; Video 1 of 3</span>
+      <span class="badge" data-tone="danger" id="runBadge">Good, or lucky? &middot; open</span>
+    </div>
+  </div>
+  <div class="header-progress" id="progress"></div>
+</header>
+
+<main id="top">
+
+<section class="hero" id="hero">
+  <div class="wrap">
+    <span class="kicker">Business processes</span>
+    <h1>Yesterday, this milk was inside a cow.</h1>
+    <p class="lede">Roughly twenty-four hours from a Wisconsin farm to the Kwik Trip cooler in your hand. That doesn't happen because somebody cares about results. It happens because somebody obsessed over steps.</p>
+    <div class="def-quote card" data-reveal>
+      <p>A business process is an <em>ongoing set of tasks or activities</em> which create a product or service — with <em>inputs</em>, <em>resources</em>, and <em>outputs</em>. In plain English: the recurring steps you take to run a business.</p>
+      <span class="cite">The definition — and the reason a gas station chain owns a dairy</span>
+    </div>
+    <div class="aim-strip">
+      <div class="metric"><span class="metric__label">Farm to shelf</span><span class="metric__value" style="font-size:var(--fs-xl)">~24 hrs</span></div>
+      <div class="metric"><span class="metric__label">Tests of a good process</span><span class="metric__value" style="font-size:var(--fs-xl)">3</span></div>
+      <div class="metric"><span class="metric__label">The question</span><span class="metric__value" style="font-size:var(--fs-base)">Good — or lucky?</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="run">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Act 1 &middot; The milk run, hour by hour</span>
+      <h2>Where was your gallon at five a.m.?</h2>
+      <p>Trace one hypothetical day, patterned on Kwik Trip's real farm-to-shelf run. Every stage is the same shape: inputs go in, resources transform them, outputs come out. Click each stop and check the labels.</p>
+    </div>
+    <div class="stage stage--pad stage--live" data-reveal>
+      <div class="mr-strip" role="group" aria-label="Five stages of the milk run">
+        <button class="mr-stop" data-stage="0"><span class="mr-stop__dot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M9 20v-6h6v6"/></svg></span><span class="mr-stop__time">5:00 am</span><span class="mr-stop__name">The farm</span></button>
+        <button class="mr-stop" data-stage="1"><span class="mr-stop__dot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v5l-5 9a3 3 0 0 0 2.6 4.5h8.8A3 3 0 0 0 19 17l-5-9V3"/><path d="M7.5 14h9"/></svg></span><span class="mr-stop__time">Late morning</span><span class="mr-stop__name">The dairy</span></button>
+        <button class="mr-stop" data-stage="2"><span class="mr-stop__dot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 2h4M10 2v4l-2 3v11a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2V9l-2-3V2"/><path d="M8 14h8"/></svg></span><span class="mr-stop__time">Afternoon</span><span class="mr-stop__name">Bottling line</span></button>
+        <button class="mr-stop" data-stage="3"><span class="mr-stop__dot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 8h13v9H1zM14 11h5l3 3v3h-8"/><circle cx="6" cy="18.5" r="1.8"/><circle cx="17.5" cy="18.5" r="1.8"/></svg></span><span class="mr-stop__time">Overnight</span><span class="mr-stop__name">Distribution</span></button>
+        <button class="mr-stop" data-stage="4"><span class="mr-stop__dot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M4 6l16 12M20 6L4 18M8 4l4 3 4-3M8 20l4-3 4 3"/></svg></span><span class="mr-stop__time">6:00 am +1</span><span class="mr-stop__name">The cooler</span></button>
+      </div>
+      <div class="mr-readout" id="mrReadout" aria-live="polite">
+        <h3>The farm</h3>
+        <p class="mr-desc">A tanker pulls up to the bulk tank while it's still dark. The clock starts here.</p>
+        <div class="iro">
+          <div class="iro__cell"><span class="iro__k">Input</span><p>Raw milk, chilled in the farm's bulk tank.</p></div>
+          <div class="iro__cell"><span class="iro__k">Resources</span><p>Tanker truck, driver, a pickup schedule that never sleeps.</p></div>
+          <div class="iro__cell"><span class="iro__k">Output</span><p>A logged, chilled load on the road to the dairy.</p></div>
+        </div>
+      </div>
+      <p class="mr-progress" id="mrProgress">Traced 1 of 5 stages</p>
+    </div>
+    <div class="mr-note" id="note1"><span class="mr-tag">&#8618; the milk run</span>Five stages, every one designed on purpose. But careful — everything you just saw is what the process <em>looks</em> like. This morning's on-time gallon hasn't proven anything yet.</div>
+  </div>
+</section>
+
+<section id="luck">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Act 2 &middot; Predict, then verify</span>
+      <h2>Four mornings. The milk arrived on time in all four. Call each one.</h2>
+      <p>A results world can't tell these mornings apart — the outcome is identical. Commit to a call before you see the verdict: was the process sound, or did they get lucky?</p>
+    </div>
+    <div class="stage stage--pad" data-reveal>
+      <div class="luck-card" id="luckCard">
+        <span class="morning" id="luckMorning">Morning 1 of 4</span>
+        <p class="setup" id="luckSetup"></p>
+        <div class="luck-row" role="group" aria-label="Your call for this morning">
+          <button class="btn" data-size="lg" data-call="sound" aria-pressed="false">Sound process</button>
+          <button class="btn" data-size="lg" data-call="lucky" aria-pressed="false">Got lucky</button>
+        </div>
+        <div class="feedback luck-verdict" id="luckFeedback" role="status"></div>
+        <button class="btn luck-next" data-variant="outline" id="luckNext" hidden>Next morning &rarr;</button>
+      </div>
+      <div class="luck-final" id="luckFinal">
+        <strong>The tell was never the result — all four mornings ended with cold milk on the shelf.</strong> The tell is predictability: can you trace the outcome back through steps you designed, and would the same inputs give it to you again tomorrow? A desired result from a flawed process is the most dangerous kind, because when the bad morning finally comes, you can't account for it and you can't correct it.
+      </div>
+    </div>
+    <div class="mr-note" id="note2"><span class="mr-tag">&#8618; the milk run</span>This is why the steps get the obsession. Kwik Trip can't run a lucky milk run — twenty-four hours, every day, across hundreds of stores only works if the result is <em>predictable</em>.</div>
+  </div>
+</section>
+
+<section id="eer">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Act 3 &middot; Name what broke</span>
+      <h2>Efficient, effective, repeatable. One property broke — which?</h2>
+      <p>A good process has all three. Each mini-case below is failing exactly one of them. Tag it. Wrong tags get told exactly why they're wrong.</p>
+    </div>
+    <div data-reveal>
+
+      <div class="eer-card" data-correct="efficiency"
+        data-truth="Efficiency is the ability to do something well — useful output for the resources burned. Faster bottling that doubles spoilage and triggers re-runs is doing it worse, not better."
+        data-why-effectiveness="Bottling milk is absolutely worth doing — the activity's worth isn't in question. What's in question is how WELL it's being done: more speed, more waste, more rework."
+        data-why-repeatability="It may even be depressingly consistent — consistently wasteful. The broken thing is the ratio of good output to resources burned, and that's efficiency.">
+        <p class="claim">&ldquo;The line bottles ten percent faster than last year — but spoilage doubled, and a third of the batches have to be re-run.&rdquo;</p>
+        <div class="eer-tags" role="group" aria-label="Tag which property broke">
+          <button class="btn" data-tag="efficiency" aria-pressed="false">Efficiency broke</button>
+          <button class="btn" data-tag="effectiveness" aria-pressed="false">Effectiveness broke</button>
+          <button class="btn" data-tag="repeatability" aria-pressed="false">Repeatability broke</button>
+        </div>
+        <div class="feedback" role="status"></div>
+      </div>
+
+      <div class="eer-card" data-correct="effectiveness"
+        data-truth="Effectiveness asks: is it worth doing at all? Flawless execution of something no customer values is still zero. This is the trap — you can be brilliantly efficient at something that isn't worth doing."
+        data-why-efficiency="They're doing it extremely well — zero errors, beautiful caps. That's exactly what makes this sneaky: efficiency is fine. The activity itself has no worth."
+        data-why-repeatability="Same painted sunrise, every cap, every time — repeatability is actually perfect here. The question nobody asked is whether the activity was worth doing.">
+        <p class="claim">&ldquo;A dairy perfects hand-painting a tiny sunrise on every milk cap. Flawless work, zero errors — and not one customer will pay a cent more for it.&rdquo;</p>
+        <div class="eer-tags" role="group" aria-label="Tag which property broke">
+          <button class="btn" data-tag="efficiency" aria-pressed="false">Efficiency broke</button>
+          <button class="btn" data-tag="effectiveness" aria-pressed="false">Effectiveness broke</button>
+          <button class="btn" data-tag="repeatability" aria-pressed="false">Repeatability broke</button>
+        </div>
+        <div class="feedback" role="status"></div>
+      </div>
+
+      <div class="eer-card" data-correct="repeatability"
+        data-truth="Repeatability means the same inputs give the same results, every time. Identical farms, trucks, and schedule producing wildly different delivery times — and nobody can say why — is the definition of a non-repeatable process."
+        data-why-efficiency="On the eighteen-hour days this process looks great, and that's the trap. The problem isn't how well it runs on average — it's that identical inputs produce wildly different outputs."
+        data-why-effectiveness="Getting milk to stores is clearly worth doing — worth isn't in doubt. What's broken is that the same inputs keep producing different results, and no one can explain it.">
+        <p class="claim">&ldquo;Same farms, same trucks, same schedule — but the milk lands at the store anywhere between eighteen and forty hours later, and nobody can say why.&rdquo;</p>
+        <div class="eer-tags" role="group" aria-label="Tag which property broke">
+          <button class="btn" data-tag="efficiency" aria-pressed="false">Efficiency broke</button>
+          <button class="btn" data-tag="effectiveness" aria-pressed="false">Effectiveness broke</button>
+          <button class="btn" data-tag="repeatability" aria-pressed="false">Repeatability broke</button>
+        </div>
+        <div class="feedback" role="status"></div>
+      </div>
+
+      <div class="eer-card" data-correct="repeatability"
+        data-truth="Two people, one documented job, two different outcomes: the process depends on WHO runs it, which means the same inputs don't give the same results. That's a repeatability failure — the process lives in one stocker's head instead of in the process itself."
+        data-why-efficiency="Both stockers are quick and cheap — efficiency isn't the issue. The issue is that the outcome changes depending on who's working, and a process shouldn't care who runs it."
+        data-why-effectiveness="Rotating stock absolutely matters — old milk in front means spoiled gallons and refunds. The worth is real; what's missing is the same result every shift.">
+        <p class="claim">&ldquo;The weekday stocker rotates the cooler perfectly — oldest gallons up front. The weekend stocker shelves new gallons in front of old ones. Same job, different mornings, different results.&rdquo;</p>
+        <div class="eer-tags" role="group" aria-label="Tag which property broke">
+          <button class="btn" data-tag="efficiency" aria-pressed="false">Efficiency broke</button>
+          <button class="btn" data-tag="effectiveness" aria-pressed="false">Effectiveness broke</button>
+          <button class="btn" data-tag="repeatability" aria-pressed="false">Repeatability broke</button>
+        </div>
+        <div class="feedback" role="status"></div>
+      </div>
+
+      <p class="eer-count" id="eerCount">Named 0 of 4</p>
+    </div>
+    <div class="mr-note" id="note3"><span class="mr-tag">&#8618; the milk run</span>Run the real milk run through all three tests: efficient enough that a low-margin gallon is worth selling, effective because fresh milk pulls people into the store, repeatable every single morning. All three, or it isn't a good process.</div>
+  </div>
+</section>
+
+<section id="recall">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Before you go &middot; the video in one breath</span>
+      <h2>Say each answer out loud. Then check.</h2>
+      <p>Four lines, in the video's own words. If one stalls, that's the act to replay.</p>
+    </div>
+    <ol class="recall" id="recallList" data-reveal>
+      <li>
+        <button type="button"><span class="recall__q">A business process is&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;an <strong>ongoing set of tasks or activities</strong> which create a product or service — with <strong>inputs, resources, and outputs</strong>. In plain English: the recurring steps you take to run a business. (Which is why a gas station chain owns a dairy.)</div>
+      </li>
+      <li>
+        <button type="button"><span class="recall__q">A desired result from a flawed process is dangerous because&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;when the undesired result eventually shows up — and it will — <strong>you can't account for it and you can't correct it</strong>. A flawed process cannot accurately anticipate outcomes. The volcano didn't erupt: result achieved, process garbage.</div>
+      </li>
+      <li>
+        <button type="button"><span class="recall__q">Managers focus on process rather than outcome because&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;<strong>predictability is even more important than results</strong>. Follow a specific process, get the same outcome the same way every time — and you can only predict a result you can trace back through <strong>steps you designed</strong>.</div>
+      </li>
+      <li>
+        <button type="button"><span class="recall__q">The three tests of a good process:&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;<strong>efficiency</strong> — the ability to do something well (not just faster); <strong>effectiveness</strong> — the worth of the activity, is it worth doing at all; <strong>repeatability</strong> — same inputs, same results, every time.</div>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section class="closer" id="payoff">
+  <div class="wrap">
+    <h2>The steps get the obsession. The result just falls out.</h2>
+    <p>The steps are the only part you can design, measure, and repeat — the result is whatever they produce. Next video: if the steps matter this much, which ones should a human even be doing? Some of the milk run belongs to machines. At least one step you should never hand over.</p>
+    <div class="cluster">
+      <span class="badge" data-tone="primary">Efficiency &middot; do it well</span>
+      <span class="badge" data-tone="primary">Effectiveness &middot; worth doing</span>
+      <span class="badge" data-tone="primary">Repeatability &middot; same in, same out</span>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<script src="_system/interactions.js"></script>
+<script>
+(function(){
+  "use strict";
+  IS311.reveal("[data-reveal]");
+
+  // header progress
+  var progress = document.getElementById("progress");
+  document.addEventListener("scroll", function(){
+    var h = document.documentElement;
+    progress.style.width = (h.scrollTop / (h.scrollHeight - h.clientHeight) * 100) + "%";
+  }, { passive: true });
+
+  /* ---------------- Act 1: milk-run strip ---------------- */
+  var STAGES = [
+    { name: "The farm", desc: "A tanker pulls up to the bulk tank while it's still dark. The clock starts here.",
+      input: "Raw milk, chilled in the farm's bulk tank.",
+      res: "Tanker truck, driver, a pickup schedule that never sleeps.",
+      out: "A logged, chilled load on the road to the dairy." },
+    { name: "The dairy", desc: "By late morning the load is at a dairy — picture one like Kwik Trip's own — being tested and pasteurized.",
+      input: "The tanker's load, plus its quality and temperature data.",
+      res: "Lab tests, pasteurizer, technicians who know what the numbers mean.",
+      out: "Pasteurized milk, cleared for bottling." },
+    { name: "Bottling line", desc: "Thousands of identical gallons get filled, capped, and dated — the most machine-shaped work on the route.",
+      input: "Cleared milk, empty jugs, caps, and labels.",
+      res: "Filling and capping machines, line workers, quality checks.",
+      out: "Sealed, dated gallons stacked for the warehouse." },
+    { name: "Distribution", desc: "Overnight, the day's orders decide exactly which store gets how many gallons — and the trucks roll.",
+      input: "Sealed gallons, plus every store's order for tomorrow.",
+      res: "Warehouse, routing plan, drivers, refrigerated trucks.",
+      out: "The right count at the right dock before sunrise." },
+    { name: "The cooler", desc: "A stocker rotates the shelf — oldest in front — and the run ends where it started: about twenty-four hours after the cow.",
+      input: "Delivered crates at the back door.",
+      res: "Stocker, rotation rules, a cooler that holds its temperature.",
+      out: "A cold gallon in your hand. The product." }
+  ];
+  var stops = Array.prototype.slice.call(document.querySelectorAll(".mr-stop"));
+  var readout = document.getElementById("mrReadout");
+  var mrProgress = document.getElementById("mrProgress");
+  var visited = {};
+  function showStage(i){
+    stops.forEach(function(el, idx){ el.classList.toggle("is-active", idx === i); });
+    stops[i].classList.add("is-visited");
+    visited[i] = true;
+    var s = STAGES[i];
+    readout.querySelector("h3").textContent = s.name;
+    readout.querySelector(".mr-desc").textContent = s.desc;
+    var cells = readout.querySelectorAll(".iro__cell p");
+    cells[0].textContent = s.input; cells[1].textContent = s.res; cells[2].textContent = s.out;
+    var n = Object.keys(visited).length;
+    mrProgress.textContent = "Traced " + n + " of 5 stages";
+    if (n === 5 && !showStage.done) {
+      showStage.done = true;
+      document.getElementById("note1").classList.add("is-shown");
+      IS311.announce("All five stages traced. Inputs, resources, outputs — every stage is the same shape.");
+    }
+  }
+  stops.forEach(function(el, idx){ el.addEventListener("click", function(){ showStage(idx); }); });
+  showStage(0);
+
+  /* ---------------- Act 2: good-or-lucky deck ---------------- */
+  var MORNINGS = [
+    { text: "The milk arrived on time because the tanker, the dairy, and the trucks all ran the same schedule they run every single day.",
+      answer: "sound",
+      truth: "This outcome is traceable: every step ran as designed, and the same inputs will produce the same on-time gallon tomorrow. That's what a sound process looks like — boring, and boring is the goal.",
+      whyWrong: "Look again — nothing here was improvised. Every step ran exactly as designed, which means tomorrow will look like today. Predictable isn't luck; it's the whole point." },
+    { text: "The milk arrived on time because the tanker left forty minutes late, and the driver made it up by skipping the temperature log and taking a shortcut.",
+      answer: "lucky",
+      truth: "The result was fine — and that's exactly when a broken process is most dangerous. The skipped log means there's now a blind spot nobody can account for, and tomorrow's driver may not find forty spare minutes.",
+      whyWrong: "The gallon was on time, sure — but trace it back. A skipped safety log and an improvised route produced this result. Same inputs tomorrow will NOT reliably produce the same outcome. Good result, flawed process." },
+    { text: "A cooler sensor died overnight — but it happened to be a freezing Wisconsin night, so the milk stayed cold anyway.",
+      answer: "lucky",
+      truth: "The weather did the process's job for it. In July, that same dead sensor is a cooler full of spoiled milk. When a result depends on something outside your designed steps, you didn't succeed — you got away with it.",
+      whyWrong: "The milk stayed cold, but not because of anything the process did — a dead sensor got bailed out by a cold night. A process that needs the weather's cooperation isn't a process. It's a bet." },
+    { text: "A volcanic island's volcano starts rumbling. The islanders throw a virgin in. The volcano doesn't erupt.",
+      answer: "lucky",
+      truth: "Ryan's signature example, and now you know why it opens every conversation about process: they got exactly the result they wanted, and the process still explains nothing, predicts nothing, and will fail them at random. Result achieved. Process: garbage.",
+      whyWrong: "The volcano really didn't erupt — result achieved! But would you schedule next quarter around it? No causal chain connects the action to the outcome, so the same inputs guarantee nothing. That's the purest lucky there is." }
+  ];
+  var li = 0, luckSolved = false;
+  var luckSetup = document.getElementById("luckSetup");
+  var luckMorning = document.getElementById("luckMorning");
+  var luckButtons = document.querySelectorAll("#luckCard [data-call]");
+  var luckFeedback = document.getElementById("luckFeedback");
+  var luckNext = document.getElementById("luckNext");
+  var missedThis = false;
+  function loadMorning(i){
+    li = i; luckSolved = false; missedThis = false;
+    luckMorning.textContent = "Morning " + (i + 1) + " of 4";
+    luckSetup.textContent = "“" + MORNINGS[i].text + "”";
+    luckButtons.forEach(function(b){ b.setAttribute("aria-pressed", "false"); b.disabled = false; });
+    luckFeedback.classList.remove("is-shown");
+    luckNext.hidden = true;
+  }
+  luckButtons.forEach(function(btn){
+    btn.addEventListener("click", function(){
+      if (luckSolved) return;
+      luckButtons.forEach(function(b){ b.setAttribute("aria-pressed", b === btn ? "true" : "false"); });
+      var m = MORNINGS[li];
+      var correct = btn.getAttribute("data-call") === m.answer;
+      if (correct) {
+        luckSolved = true;
+        var lead = missedThis ? "Now you've got it. " : "Called it. ";
+        luckFeedback.setAttribute("data-tone", "success");
+        luckFeedback.textContent = lead + m.truth;
+        luckFeedback.classList.add("is-shown");
+        luckButtons.forEach(function(b){ b.disabled = true; });
+        if (li < MORNINGS.length - 1) {
+          luckNext.hidden = false;
+        } else {
+          document.getElementById("luckFinal").classList.add("is-shown");
+          document.getElementById("note2").classList.add("is-shown");
+          var badge = document.getElementById("runBadge");
+          badge.textContent = "Process, not luck";
+          badge.setAttribute("data-tone", "success");
+          IS311.pulseOnce(badge);
+        }
+        IS311.announce("Correct. " + lead);
+      } else {
+        missedThis = true;
+        luckFeedback.setAttribute("data-tone", "danger");
+        luckFeedback.textContent = m.whyWrong;
+        luckFeedback.classList.add("is-shown");
+        IS311.announce("Not quite — trace the result back through the steps, then call it again.");
+      }
+    });
+  });
+  luckNext.addEventListener("click", function(){ loadMorning(li + 1); });
+  loadMorning(0);
+
+  /* ---------------- Act 3: E/E/R discriminator ---------------- */
+  var cards = document.querySelectorAll(".eer-card");
+  var eerCount = document.getElementById("eerCount");
+  var named = 0;
+  cards.forEach(function(card){
+    var correct = card.getAttribute("data-correct");
+    var fb = card.querySelector(".feedback");
+    card.querySelectorAll(".eer-tags .btn").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        if (card.classList.contains("is-solved")) return;
+        card.querySelectorAll(".eer-tags .btn").forEach(function(b){ b.setAttribute("aria-pressed", b === btn ? "true" : "false"); });
+        var tag = btn.getAttribute("data-tag");
+        if (tag === correct) {
+          card.classList.add("is-solved");
+          btn.classList.add("is-right");
+          fb.setAttribute("data-tone", "success");
+          fb.textContent = card.getAttribute("data-truth");
+          fb.classList.add("is-shown");
+          named++;
+          eerCount.textContent = "Named " + named + " of 4";
+          if (named === cards.length) {
+            document.getElementById("note3").classList.add("is-shown");
+            IS311.announce("All four named. Efficiency, effectiveness, repeatability — you can now tell them apart.");
+          } else {
+            IS311.announce("Correct.");
+          }
+        } else {
+          fb.setAttribute("data-tone", "danger");
+          fb.textContent = card.getAttribute("data-why-" + tag);
+          fb.classList.add("is-shown");
+          IS311.announce("Not that one — read why, then tag it again.");
+        }
+      });
+    });
+  });
+
+  /* ---------------- Recall: the video in one breath ---------------- */
+  IS311.recall(document.getElementById("recallList"));
+})();
+</script>
+<!-- IS311_TUTOR_START -->
+<style>
+  .ist311-fab{position:fixed;right:24px;bottom:24px;z-index:2147482000;display:inline-flex;align-items:center;gap:10px;
+    padding:12px 18px 12px 15px;border:0;cursor:pointer;border-radius:var(--radius-full,999px);
+    font-family:var(--font-display,system-ui);font-weight:700;font-size:15px;color:hsl(var(--ink,240 6% 10%));
+    background:linear-gradient(135deg,hsl(var(--gold,48 100% 51%)),hsl(var(--gold-deep,44 100% 44%)));
+    box-shadow:var(--shadow-lg,0 16px 40px -12px rgba(20,20,24,.22));
+    transition:transform var(--dur-fast,200ms) var(--ease-out,ease),box-shadow var(--dur-fast,200ms) var(--ease-out,ease)}
+  .ist311-fab:hover{transform:translateY(-2px);box-shadow:var(--shadow-lg),var(--shadow-gold,0 8px 24px -8px rgba(196,158,0,.45))}
+  .ist311-fab:focus-visible{outline:3px solid var(--ring,rgba(196,158,0,.55));outline-offset:3px}
+  .ist311-fab svg{width:22px;height:22px;display:block}
+  .ist311-fab .ist311-dot{width:9px;height:9px;border-radius:50%;background:hsl(var(--ink,240 6% 10%));animation:ist311pulse 2.6s infinite}
+  @keyframes ist311pulse{0%{box-shadow:0 0 0 0 hsl(var(--ink,240 6% 10%) / .45)}70%{box-shadow:0 0 0 10px transparent}100%{box-shadow:0 0 0 0 transparent}}
+  .ist311-scrim{position:fixed;inset:0;z-index:2147482050;background:hsl(var(--ink,240 6% 10%) / .34);
+    -webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity var(--dur-base,320ms)}
+  .ist311-panel{position:fixed;right:0;top:0;height:100dvh;height:100vh;width:min(440px,100vw);z-index:2147482100;
+    display:flex;flex-direction:column;transform:translateX(104%);transition:transform var(--dur-slow,520ms) var(--ease-out,ease);
+    background:hsl(var(--bone,42 45% 97%) / .88);-webkit-backdrop-filter:blur(22px) saturate(1.4);backdrop-filter:blur(22px) saturate(1.4);
+    border-left:1px solid var(--border,rgba(20,20,24,.12));box-shadow:-24px 0 60px hsl(var(--ink,240 6% 10%) / .28)}
+  .ist311-panel[hidden],.ist311-scrim[hidden]{display:none}
+  .ist311-open .ist311-panel{transform:translateX(0)}
+  .ist311-open .ist311-scrim{opacity:1;pointer-events:auto}
+  .ist311-head{display:flex;align-items:center;gap:12px;padding:15px 15px 13px;border-bottom:1px solid var(--border,rgba(20,20,24,.12));
+    font-family:var(--font-display,system-ui)}
+  .ist311-ring{width:34px;height:34px;flex:0 0 auto;border-radius:50%;border:3px solid hsl(var(--gold,48 100% 51%));display:grid;place-items:center;
+    font-weight:800;font-size:11px;color:hsl(var(--ink,240 6% 10%));background:var(--surface-2,rgba(255,255,255,.86))}
+  .ist311-title{font-weight:800;font-size:15px;color:hsl(var(--ink,240 6% 10%));line-height:1.15}
+  .ist311-sub{font-size:11.5px;color:var(--muted-foreground,#5A5A62);font-family:var(--font-mono,monospace);letter-spacing:.01em;margin-top:1px}
+  .ist311-x{margin-left:auto;width:34px;height:34px;border:0;border-radius:var(--radius-sm,8px);cursor:pointer;background:hsl(var(--ink,240 6% 10%) / .06);
+    color:hsl(var(--ink,240 6% 10%));font-size:21px;line-height:1;display:grid;place-items:center;transition:background var(--dur-instant,120ms)}
+  .ist311-x:hover{background:hsl(var(--ink,240 6% 10%) / .13)}
+  .ist311-x:focus-visible{outline:3px solid var(--ring,rgba(196,158,0,.55));outline-offset:2px}
+  .ist311-body{flex:1;min-height:0;position:relative;background:#fff}
+  .ist311-body iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+  .ist311-load{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;
+    color:var(--muted-foreground,#5A5A62);font-family:var(--font-mono,monospace);font-size:13px}
+  @media (prefers-reduced-motion:reduce){.ist311-fab,.ist311-panel,.ist311-scrim{transition:none}.ist311-fab .ist311-dot{animation:none}}
+</style>
+<button class="ist311-fab" type="button" id="ist311-fab" aria-haspopup="dialog" aria-expanded="false" aria-controls="ist311-panel">
+  <span class="ist311-dot" aria-hidden="true"></span>
+  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4.2 5.6A2.4 2.4 0 0 1 6.6 3.2h10.8A2.4 2.4 0 0 1 19.8 5.6v6.6a2.4 2.4 0 0 1-2.4 2.4H10l-4.1 3.3a.55.55 0 0 1-.9-.43V14.6a2.4 2.4 0 0 1-.6-1.6z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="9" cy="9" r="1" fill="currentColor"/><circle cx="12.4" cy="9" r="1" fill="currentColor"/><circle cx="15.8" cy="9" r="1" fill="currentColor"/></svg>
+  Ask the AI Tutor
+</button>
+<div class="ist311-scrim" id="ist311-scrim" hidden></div>
+<aside class="ist311-panel" id="ist311-panel" role="dialog" aria-modal="true" aria-label="IS 311 AI Tutor" hidden>
+  <div class="ist311-head">
+    <span class="ist311-ring" aria-hidden="true">311</span>
+    <div>
+      <div class="ist311-title">IS 311 AI Tutor</div>
+      <div class="ist311-sub">Module 4 &middot; ask about this lesson</div>
+    </div>
+    <button class="ist311-x" type="button" id="ist311-close" aria-label="Close AI Tutor">&times;</button>
+  </div>
+  <div class="ist311-body">
+    <div class="ist311-load" id="ist311-load">Loading the tutor&hellip;</div>
+    <iframe id="ist311-frame" title="IS 311 AI Tutor" data-src="https://www.playlab.ai/embedded/cmt33u8fa1jz7m50x1e9ayc7e" allow="clipboard-write" loading="lazy"></iframe>
+  </div>
+</aside>
+<script>
+(function(){
+  // b-roll capture guard: the capture fitter loads pages with ?cap=N and only
+  // hides sections inside <main>; a fixed pill would land in every frame.
+  if (new URLSearchParams(location.search).has('cap')) {
+    ['ist311-fab','ist311-panel','ist311-scrim'].forEach(function(id){
+      var n=document.getElementById(id); if(n&&n.parentNode){n.parentNode.removeChild(n);}
+    });
+    return;
+  }
+  var root=document.documentElement,
+      fab=document.getElementById('ist311-fab'),
+      panel=document.getElementById('ist311-panel'),
+      scrim=document.getElementById('ist311-scrim'),
+      closeBtn=document.getElementById('ist311-close'),
+      frame=document.getElementById('ist311-frame'),
+      load=document.getElementById('ist311-load'),
+      lastFocus=null, loaded=false;
+  function openPanel(){
+    if(!loaded){ loaded=true; frame.src=frame.getAttribute('data-src');
+      frame.addEventListener('load',function(){ load.style.display='none'; }); }
+    lastFocus=document.activeElement;
+    panel.hidden=false; scrim.hidden=false;
+    requestAnimationFrame(function(){ root.classList.add('ist311-open'); });
+    fab.setAttribute('aria-expanded','true');
+    closeBtn.focus();
+    document.addEventListener('keydown',onKey);
+  }
+  function closePanel(){
+    root.classList.remove('ist311-open');
+    fab.setAttribute('aria-expanded','false');
+    document.removeEventListener('keydown',onKey);
+    setTimeout(function(){ panel.hidden=true; scrim.hidden=true; },400);
+    if(lastFocus&&lastFocus.focus){lastFocus.focus();}else{fab.focus();}
+  }
+  function onKey(e){ if(e.key==='Escape'||e.key==='Esc'){ closePanel(); } }
+  fab.addEventListener('click',openPanel);
+  closeBtn.addEventListener('click',closePanel);
+  scrim.addEventListener('click',closePanel);
+})();
+</script>
+<!-- IS311_TUTOR_END -->
+</body>
+</html>

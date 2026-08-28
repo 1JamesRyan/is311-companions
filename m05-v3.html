@@ -1,0 +1,814 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>IS 311 · Module 05 · Video 3 — SCRUM: The Team With No Boss</title>
+<meta name="description" content="Interactive companion to UW Oshkosh IS 311 Module 5, Video 3: place methodologies on the control-adaptability spectrum, route eight sprint situations to the right Scrum role, play a full Planning Poker consensus loop, defend a frozen sprint, and choose the MVP panel for first flight." />
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="_system/theme.css" />
+<link rel="stylesheet" href="_system/components.css" />
+
+<style>
+/* Page-specific styling only — everything else comes from _system. */
+
+.btn[hidden] { display: none; } /* .btn's inline-flex would otherwise defeat the hidden attribute */
+.hero { padding: clamp(96px, 14vh, 150px) 0 clamp(50px, 7vh, 80px); }
+.hero h1 { font-size: var(--fs-4xl); line-height: .98; max-width: 17ch; margin: .6rem 0 1rem; }
+.hero p.lede { font-size: var(--fs-lg); color: var(--muted-foreground); max-width: 48ch; margin-bottom: var(--sp-6); }
+.scene-quote { border-left: 3px solid var(--primary-deep); padding: var(--sp-5) var(--sp-6); background: var(--surface-1); border-radius: 0 var(--radius-lg) var(--radius-lg) 0; }
+.scene-quote p { font-size: var(--fs-xl); font-weight: 500; line-height: 1.5; letter-spacing: -.01em; }
+.scene-quote em { font-style: normal; color: var(--primary-deep); font-weight: 700; }
+.scene-quote .cite { display: block; margin-top: var(--sp-3); font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .1em; text-transform: uppercase; color: var(--muted-foreground); }
+
+.log-note { border-left: 3px solid var(--primary-deep); background: hsl(var(--gold) / .06); padding: var(--sp-3) var(--sp-4); border-radius: 0 var(--radius) var(--radius) 0; font-size: var(--fs-sm); color: var(--muted-foreground); opacity: 0; max-height: 0; overflow: hidden; margin-top: 0; transition: opacity var(--dur-base), max-height var(--dur-base) var(--ease-out), margin-top var(--dur-base); }
+.log-note.is-shown { opacity: 1; max-height: 220px; margin-top: var(--sp-5); }
+.log-note .log-tag { display: block; font-family: var(--font-mono); font-size: .62rem; letter-spacing: .14em; text-transform: uppercase; color: var(--primary-deep); margin-bottom: 4px; }
+
+/* ---- spectrum ---- */
+.spec-rail { position: relative; height: 130px; margin: var(--sp-6) 0 var(--sp-4); }
+.spec-rail__line { position: absolute; left: 2%; right: 2%; top: 64px; height: 4px; border-radius: var(--radius-full); background: linear-gradient(90deg, hsl(var(--ink) / .55), hsl(var(--gold) / .9)); }
+.spec-rail__end { position: absolute; top: 96px; font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .12em; text-transform: uppercase; color: var(--muted-foreground); }
+.spec-pin { position: absolute; top: 22px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 6px; background: none; border: none; cursor: pointer; font: inherit; color: var(--foreground); padding: 4px; }
+.spec-pin__dot { width: 16px; height: 16px; border-radius: 50%; background: var(--surface-1-solid); border: 2px solid hsl(var(--ink) / .4); transition: background var(--dur-fast), border-color var(--dur-fast), transform var(--dur-fast) var(--ease-out); }
+.spec-pin__name { font-weight: 700; font-size: var(--fs-xs); white-space: nowrap; }
+.spec-pin[aria-pressed="true"] .spec-pin__dot { background: var(--primary); border-color: hsl(var(--gold-deep)); transform: scale(1.25); }
+.spec-readout { min-height: 84px; }
+.spec-readout h3 { font-size: var(--fs-lg); margin-bottom: 4px; }
+.spec-readout p { color: var(--muted-foreground); font-size: var(--fs-sm); max-width: 62ch; }
+.rugby-callout { margin-top: var(--sp-5); }
+
+/* ---- roles deck ---- */
+.rl-stage { display: grid; grid-template-columns: 1.15fr .85fr; gap: clamp(20px, 3vw, 40px); align-items: start; }
+@media (max-width: 860px) { .rl-stage { grid-template-columns: 1fr; } }
+.rl-card__num { font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .12em; text-transform: uppercase; color: var(--primary-deep); }
+.rl-card__text { font-size: var(--fs-lg); font-weight: 600; margin: var(--sp-2) 0 var(--sp-4); min-height: 84px; max-width: 46ch; }
+.rl-btns { display: flex; gap: var(--sp-2); flex-wrap: wrap; }
+.rl-btns .btn[aria-pressed="true"][data-good="yes"] { background: var(--success-bg); border-color: var(--success-bd); color: var(--success-fg); }
+.rl-btns .btn[aria-pressed="true"][data-good="no"] { background: var(--danger-bg); border-color: var(--danger-bd); color: var(--danger-fg); }
+.rl-progress { display: flex; align-items: center; justify-content: space-between; margin-top: var(--sp-5); }
+.rl-roles { display: flex; flex-direction: column; gap: var(--sp-3); }
+.rl-role { padding: var(--sp-4); }
+.rl-role h3 { font-size: var(--fs-base); }
+.rl-role p { font-size: var(--fs-xs); color: var(--muted-foreground); margin-top: 4px; }
+.rl-role .tally { font-family: var(--font-mono); font-size: var(--fs-2xs); color: var(--primary-deep); }
+
+/* ---- planning poker ---- */
+.pk-story { padding: var(--sp-4) var(--sp-5); border-left: 3px solid var(--primary-deep); background: var(--surface-1); border-radius: 0 var(--radius) var(--radius) 0; font-size: var(--fs-lg); font-weight: 600; max-width: 60ch; }
+.pk-table { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--sp-3); margin: var(--sp-5) 0; }
+@media (max-width: 720px) { .pk-table { grid-template-columns: repeat(2, 1fr); } }
+.pk-seat { padding: var(--sp-4); text-align: center; display: flex; flex-direction: column; align-items: center; gap: var(--sp-2); }
+.pk-seat__name { font-weight: 700; font-size: var(--fs-sm); }
+.pk-seat__name small { display: block; font-weight: 400; color: var(--muted-foreground); font-family: var(--font-mono); font-size: var(--fs-2xs); text-transform: uppercase; letter-spacing: .1em; }
+.pk-cardface { width: 64px; height: 88px; border-radius: var(--radius); border: 2px solid var(--border); background: var(--surface-1-solid); display: grid; place-items: center; font-family: var(--font-mono); font-size: var(--fs-2xl); font-weight: 600; transition: transform var(--dur-base) var(--ease-spring), border-color var(--dur-fast), background var(--dur-fast); }
+.pk-cardface[data-state="down"] { background: repeating-linear-gradient(45deg, hsl(var(--ink) / .08), hsl(var(--ink) / .08) 6px, transparent 6px, transparent 12px); color: transparent; }
+.pk-cardface[data-state="up"] { border-color: var(--primary-deep); transform: translateY(-4px); }
+.pk-seat__note { font-size: var(--fs-xs); color: var(--muted-foreground); min-height: 48px; max-width: 21ch; }
+.pk-deck { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.pk-card { width: 52px; height: 72px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface-1-solid); font-family: var(--font-mono); font-size: var(--fs-lg); font-weight: 600; cursor: pointer; transition: transform var(--dur-fast) var(--ease-out), border-color var(--dur-fast), background var(--dur-fast); }
+.pk-card:hover { transform: translateY(-3px); border-color: hsl(var(--gold-deep) / .5); }
+.pk-card[aria-pressed="true"] { background: var(--primary); border-color: hsl(var(--gold-deep)); }
+.pk-deck-label { font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .12em; text-transform: uppercase; color: var(--muted-foreground); margin-bottom: var(--sp-2); }
+.pk-actions { margin-top: var(--sp-4); display: flex; gap: var(--sp-3); align-items: center; flex-wrap: wrap; }
+
+/* ---- sprint strip ---- */
+.sp-strip { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; margin: var(--sp-5) 0; }
+.sp-day { height: 34px; border-radius: var(--radius-sm); background: hsl(var(--ink) / .07); border: 1px solid var(--border-soft); display: grid; place-items: center; font-family: var(--font-mono); font-size: var(--fs-2xs); color: var(--subtle-foreground); }
+.sp-day.is-done { background: hsl(var(--gold) / .25); border-color: hsl(var(--gold-deep) / .4); color: var(--foreground); }
+.sp-day.is-event { outline: 2px solid var(--danger-fg); outline-offset: 1px; }
+.sp-grid { display: grid; grid-template-columns: 1.15fr .85fr; gap: clamp(20px, 3vw, 40px); align-items: start; }
+@media (max-width: 860px) { .sp-grid { grid-template-columns: 1fr; } }
+.sp-event { padding: var(--sp-4) var(--sp-5); }
+.sp-event__day { font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .12em; text-transform: uppercase; color: var(--danger-fg); }
+.sp-event__text { font-size: var(--fs-lg); font-weight: 600; margin: var(--sp-2) 0 var(--sp-4); min-height: 60px; }
+.sp-btns { display: flex; gap: var(--sp-2); flex-wrap: wrap; }
+.sp-backlog { padding: var(--sp-4); }
+.sp-backlog h3 { font-size: var(--fs-base); display: flex; align-items: center; gap: 8px; }
+.sp-backlog ul { margin: var(--sp-3) 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: var(--fs-sm); color: var(--muted-foreground); }
+.sp-backlog li { border: 1px dashed var(--border); border-radius: var(--radius-sm); padding: 7px 10px; }
+.sp-backlog li.is-new { border-style: solid; border-color: hsl(var(--gold-deep) / .5); background: hsl(var(--gold) / .08); }
+.sp-loop { margin-top: var(--sp-6); }
+.sp-loop h3 { font-size: var(--fs-lg); margin-bottom: var(--sp-3); }
+.sp-loop table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
+.sp-loop th { text-align: left; font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .1em; text-transform: uppercase; color: var(--muted-foreground); padding: 6px 10px; border-bottom: 1px solid var(--border); }
+.sp-loop td { padding: 8px 10px; border-bottom: 1px solid var(--border-soft); vertical-align: top; }
+.sp-loop td:first-child { font-weight: 600; white-space: nowrap; }
+.sp-loop td:last-child { color: var(--muted-foreground); }
+
+/* ---- MVP panel ---- */
+.mv-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-3); }
+@media (max-width: 720px) { .mv-grid { grid-template-columns: 1fr; } }
+.mv-row { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); padding: var(--sp-3) var(--sp-4); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-1-solid); }
+.mv-row .lbl { font-weight: 600; font-size: var(--fs-sm); }
+.mv-row .lbl small { display: block; font-weight: 400; color: var(--muted-foreground); font-size: var(--fs-2xs); font-family: var(--font-mono); text-transform: uppercase; letter-spacing: .08em; }
+.mv-actions { margin-top: var(--sp-5); display: flex; gap: var(--sp-3); align-items: center; flex-wrap: wrap; }
+
+.closer { text-align: center; padding: clamp(50px, 8vh, 90px) 0 clamp(80px, 10vh, 120px); }
+.closer h2 { font-size: var(--fs-3xl); max-width: 22ch; margin: 0 auto var(--sp-3); }
+.closer p { color: var(--muted-foreground); max-width: 54ch; margin: 0 auto; }
+.closer .qs { margin: var(--sp-5) auto 0; max-width: 620px; text-align: left; }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="site-header__inner">
+    <a class="brand" href="#top"><span class="brand-ring" aria-hidden="true"></span>IS 311 <span class="brand-label">&middot; UW Oshkosh</span></a>
+    <div class="cluster">
+      <span class="badge">Module 5 &middot; Video 3 of 3</span>
+      <span class="badge" data-tone="danger" id="flightBadge">First flight &middot; not yet</span>
+    </div>
+  </div>
+  <div class="header-progress" id="progress"></div>
+</header>
+
+<main id="top">
+
+<section class="hero">
+  <div class="wrap">
+    <span class="kicker">Module 5 &middot; The Garage Airplane</span>
+    <h1>How does a team ship every two weeks &mdash; with no boss?</h1>
+    <p class="lede">Saturday morning, a garage outside Oshkosh. A retired airline mechanic with forty years of experience circles a half-built airplane &mdash; and gives <em>zero</em> orders. He asks. He teaches. He unblocks. She decides. And the machine flies. Software's version of that trick is called Scrum.</p>
+    <div class="scene-quote card" data-reveal>
+      <p>He spots a rivet line he doesn't love &mdash; and <em>asks the builder what she thinks</em>. Teaches her a trick for the next row. Chases down her missing engine-mount bolts. Then leaves.</p>
+      <span class="cite">An E A A technical counselor &middot; advises everything, commands nothing</span>
+    </div>
+  </div>
+</section>
+
+<section id="landscape">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">The landscape</span>
+      <h2>Every methodology is a trade-off.</h2>
+      <p>Many methodologies have evolved to run the S D L C's activities. Hold them all on one axis &mdash; control versus adaptability &mdash; and click each pin to see what it buys you.</p>
+    </div>
+    <div class="stage stage--pad" data-reveal>
+      <div class="spec-rail" role="group" aria-label="Methodology spectrum from control to adaptability">
+        <div class="spec-rail__line" aria-hidden="true"></div>
+        <span class="spec-rail__end" style="left:2%">&larr; Control &middot; structure &amp; documentation</span>
+        <span class="spec-rail__end" style="right:2%">Adaptability &middot; flexibility &amp; speed &rarr;</span>
+        <button class="spec-pin" style="left:7%" aria-pressed="false" data-m="waterfall"><span class="spec-pin__dot" aria-hidden="true"></span><span class="spec-pin__name">Waterfall</span></button>
+        <button class="spec-pin" style="left:28%" aria-pressed="false" data-m="up"><span class="spec-pin__dot" aria-hidden="true"></span><span class="spec-pin__name">U P</span></button>
+        <button class="spec-pin" style="left:55%" aria-pressed="false" data-m="rad"><span class="spec-pin__dot" aria-hidden="true"></span><span class="spec-pin__name">R A D</span></button>
+        <button class="spec-pin" style="left:74%" aria-pressed="false" data-m="xp"><span class="spec-pin__dot" aria-hidden="true"></span><span class="spec-pin__name">X P</span></button>
+        <button class="spec-pin" style="left:91%" aria-pressed="true" data-m="scrum"><span class="spec-pin__dot" aria-hidden="true"></span><span class="spec-pin__name">Scrum</span></button>
+      </div>
+      <div class="spec-readout" id="specReadout" aria-live="polite">
+        <h3>Scrum</h3>
+        <p>Our focus: a small cross-functional team, short sprints, working increments delivered again and again. Well toward the adaptive end &mdash; the rugby team of methodologies.</p>
+      </div>
+      <div class="callout rugby-callout">
+        <p><strong>Why &ldquo;Scrum&rdquo;?</strong> Rugby. The whole team locks together and moves the ball in short, intense bursts. That image is the philosophy: a small team responding to uncertainty <em>together</em> beats a large, rigid structure delivering one giant system at the end. No single methodology is best &mdash; the skill is matching the method to the context.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="roles">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Act 1 &middot; Three roles, clear ownership</span>
+      <h2>Eight things just happened. Who handles each?</h2>
+      <p>Scrum replaces the boss with three precisely drawn roles. The garage runs the same three: the builder owns <em>what</em>, the counselor serves the team, the rivet-day crew owns <em>how</em>. Route each situation to its owner.</p>
+    </div>
+    <div class="rl-stage">
+      <div class="stage stage--pad stage--live" data-reveal>
+        <span class="rl-card__num" id="rlNum">Situation 1 of 8</span>
+        <p class="rl-card__text" id="rlText"></p>
+        <div class="rl-btns" role="group" aria-label="Choose the responsible role">
+          <button class="btn" data-size="lg" data-role="po" aria-pressed="false">Product Owner</button>
+          <button class="btn" data-size="lg" data-role="sm" aria-pressed="false">Scrum Master</button>
+          <button class="btn" data-size="lg" data-role="dev" aria-pressed="false">Development Team</button>
+        </div>
+        <div class="feedback" role="status" id="rlFb"></div>
+        <div class="rl-progress">
+          <div class="stepper" id="rlStepper" aria-hidden="true"></div>
+          <button class="btn" data-variant="primary" data-size="sm" id="rlNext" hidden>Next situation &rarr;</button>
+        </div>
+      </div>
+      <div class="rl-roles" data-reveal>
+        <div class="card rl-role"><h3>Product Owner <span class="tally" id="tallyPo"></span></h3><p>Voice of the business. Owns and prioritizes the backlog by value and dependencies, defines releases, balances scope, schedule, funding. <em>The builder.</em></p></div>
+        <div class="card rl-role"><h3>Scrum Master <span class="tally" id="tallySm"></span></h3><p>Servant-leader. Facilitates, coaches, teaches and enforces the practices, eliminates impediments. Not a project manager. Not the boss. <em>The counselor.</em></p></div>
+        <div class="card rl-role"><h3>Development Team <span class="tally" id="tallyDev"></span></h3><p>Five to nine people, cross-functional. Collectively owns analysis, design, build, test, documentation &mdash; the how. <em>The rivet-day crew.</em></p></div>
+      </div>
+    </div>
+    <div class="log-note" id="log1"><span class="log-tag">&#9992; build log &middot; entry 1</span>Eight for eight. Notice the pattern: <strong>what &amp; when</strong> flowed to the Product Owner, <strong>process &amp; blockages</strong> to the Scrum Master, <strong>how</strong> to the team. Blur those lines and you've rebuilt the boss you were trying to replace.</div>
+  </div>
+</section>
+
+<section id="poker">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Act 2 &middot; Estimate like a team</span>
+      <h2>Play a hand of Planning Poker.</h2>
+      <p>Private pick, simultaneous reveal &mdash; so nobody anchors on the loudest voice. You're the fourth estimator. The Product Owner reads the story; choose your card.</p>
+    </div>
+    <div class="stage stage--pad stage--live" data-reveal>
+      <p class="pk-story">&ldquo;As a customer, I want my cart saved between visits, so that I can finish an order later.&rdquo;</p>
+      <div class="pk-table">
+        <div class="card pk-seat"><span class="pk-seat__name">Priya<small>estimator</small></span><div class="pk-cardface" data-state="down" id="pkP1">?</div><p class="pk-seat__note" id="pkN1"></p></div>
+        <div class="card pk-seat"><span class="pk-seat__name">Marcus<small>estimator</small></span><div class="pk-cardface" data-state="down" id="pkP2">?</div><p class="pk-seat__note" id="pkN2"></p></div>
+        <div class="card pk-seat"><span class="pk-seat__name">Elena<small>estimator</small></span><div class="pk-cardface" data-state="down" id="pkP3">?</div><p class="pk-seat__note" id="pkN3"></p></div>
+        <div class="card pk-seat"><span class="pk-seat__name">You<small>estimator</small></span><div class="pk-cardface" data-state="down" id="pkYou">?</div><p class="pk-seat__note" id="pkNYou">Pick a card below &mdash; privately.</p></div>
+      </div>
+      <div class="pk-deck-label" id="pkRoundLabel">Round 1 &middot; your deck (story points)</div>
+      <div class="pk-deck" role="group" aria-label="Your Planning Poker deck" id="pkDeck">
+        <button class="pk-card" aria-pressed="false">0</button>
+        <button class="pk-card" aria-pressed="false">1</button>
+        <button class="pk-card" aria-pressed="false">2</button>
+        <button class="pk-card" aria-pressed="false">3</button>
+        <button class="pk-card" aria-pressed="false">5</button>
+        <button class="pk-card" aria-pressed="false">8</button>
+        <button class="pk-card" aria-pressed="false">13</button>
+        <button class="pk-card" aria-pressed="false">20</button>
+        <button class="pk-card" aria-pressed="false">40</button>
+        <button class="pk-card" aria-pressed="false">100</button>
+      </div>
+      <div class="pk-actions">
+        <button class="btn" data-variant="primary" id="pkRevote" hidden>Talk it out &rarr; re-vote</button>
+        <span class="text-subtle mono" style="font-size:var(--fs-2xs)">Fibonacci-style: 0 1 2 3 5 8 13 20 40 100 &mdash; the gaps grow because precision doesn't.</span>
+      </div>
+      <div class="feedback" role="status" id="pkFb"></div>
+    </div>
+    <div class="log-note" id="log2"><span class="log-tag">&#9992; build log &middot; entry 2</span>The goal was never the number &mdash; it was what the spread forced into the open: the story hid cross-device sync. Planning Poker is a machine for <strong>shared understanding</strong>. Accuracy is a side effect.</div>
+  </div>
+</section>
+
+<section id="sprint">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Act 3 &middot; The timebox holds</span>
+      <h2>Two weeks. Frozen scope. Incoming requests.</h2>
+      <p>A sprint is a fixed timebox with one iron rule: once it starts, its scope is frozen. Three requests are about to test that rule &mdash; and you're holding the line.</p>
+    </div>
+    <div class="stage stage--pad stage--live" data-reveal>
+      <div class="sp-strip" id="spStrip" aria-hidden="true"></div>
+      <div class="sp-grid">
+        <div>
+          <div class="card sp-event">
+            <span class="sp-event__day" id="spDay">Day 3 of 10</span>
+            <p class="sp-event__text" id="spText"></p>
+            <div class="sp-btns">
+              <button class="btn" data-size="lg" data-pick="sprint" id="spBtnSprint">Into this sprint</button>
+              <button class="btn" data-size="lg" data-pick="backlog" id="spBtnBacklog">To the backlog</button>
+            </div>
+            <div class="feedback" role="status" id="spFb"></div>
+          </div>
+        </div>
+        <div class="card sp-backlog">
+          <h3><span aria-hidden="true">&#128203;</span> Product backlog <span class="text-subtle mono" style="font-size:var(--fs-2xs)">&middot; living &amp; prioritized</span></h3>
+          <ul id="spBacklogList">
+            <li>Finish the fuel system</li>
+            <li>Mount the engine</li>
+            <li>Wire the panel</li>
+            <li>Paint, someday</li>
+          </ul>
+        </div>
+      </div>
+      <div class="sp-loop" data-reveal>
+        <h3>Agile means no planning? Scrum runs all six S D L C phases &mdash; every sprint.</h3>
+        <table>
+          <thead><tr><th scope="col">S D L C phase</th><th scope="col">Where it lives in Scrum</th></tr></thead>
+          <tbody>
+            <tr><td>Identify &amp; approve</td><td>High-level backlog goals &mdash; &ldquo;reduce checkout time&rdquo;</td></tr>
+            <tr><td>Plan &amp; monitor</td><td>Sprint planning + reviews, continuously</td></tr>
+            <tr><td>Discover details</td><td>Incrementally, as details emerge</td></tr>
+            <tr><td>Design components</td><td>Iteratively &mdash; just enough for the current work</td></tr>
+            <tr><td>Build, test, integrate</td><td>Continuously, inside every sprint</td></tr>
+            <tr><td>Final tests &amp; deploy</td><td>A working increment demonstrated every Sprint Review</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="log-note" id="log3"><span class="log-tag">&#9992; build log &middot; entry 3</span>Sprint held. Then the rhythm: <strong>Daily Scrum</strong> (fifteen minutes, three questions &mdash; coordination, not a status report), <strong>Sprint Review</strong> (demo the increment), <strong>Sprint Retrospective</strong> (improve the process). The builder's version of a review is ruthless: Phase 1 fly-off hours, where the stakeholder is the sky.</div>
+  </div>
+</section>
+
+<section id="mvp">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Act 4 &middot; Enough value to fly</span>
+      <h2>What makes first flight? Build her M V P panel.</h2>
+      <p>Completion isn't everything done &mdash; it's enough business value delivered. The minimum viable product is the lower limit worth releasing: core features, nothing more. Switch on what first flight truly needs. Leave the rest for later releases.</p>
+    </div>
+    <div class="stage stage--pad stage--live" data-reveal>
+      <div class="mv-grid" id="mvGrid">
+        <div class="mv-row" data-core="true" data-why="No airspeed indicator isn't minimal — it's unairworthy. Day-visual flight requires it.">
+          <span class="lbl">Airspeed indicator<small>flight instrument</small></span>
+          <button class="switch" aria-checked="false" aria-label="Airspeed indicator on first-flight panel"></button>
+        </div>
+        <div class="mv-row" data-core="true" data-why="She has to know how high she is. The altimeter is on every minimal panel ever flown.">
+          <span class="lbl">Altimeter<small>flight instrument</small></span>
+          <button class="switch" aria-checked="false" aria-label="Altimeter on first-flight panel"></button>
+        </div>
+        <div class="mv-row" data-core="true" data-why="Day-visual navigation needs a magnetic compass. Core, not luxury.">
+          <span class="lbl">Magnetic compass<small>navigation</small></span>
+          <button class="switch" aria-checked="false" aria-label="Magnetic compass on first-flight panel"></button>
+        </div>
+        <div class="mv-row" data-core="true" data-why="Oil pressure and temperature are how the engine tells you it's dying — before it does.">
+          <span class="lbl">Engine gauges<small>oil pressure &amp; temp</small></span>
+          <button class="switch" aria-checked="false" aria-label="Engine gauges on first-flight panel"></button>
+        </div>
+        <div class="mv-row" data-core="true" data-why="Her own user story: fuel visible without moving her head. Cut this and you've cut the mission.">
+          <span class="lbl">Fuel quantity<small>her story from video 2</small></span>
+          <button class="switch" aria-checked="false" aria-label="Fuel quantity on first-flight panel"></button>
+        </div>
+        <div class="mv-row" data-core="false" data-why="Autopilot is a later release. It teaches you nothing about whether the airframe is viable — and it pushes first flight back months.">
+          <span class="lbl">Autopilot<small>future release</small></span>
+          <button class="switch" aria-checked="false" aria-label="Autopilot on first-flight panel"></button>
+        </div>
+        <div class="mv-row" data-core="false" data-why="Gorgeous — and irrelevant to Phase 1 laps over the home field. Later release.">
+          <span class="lbl">Glass moving-map G P S<small>future release</small></span>
+          <button class="switch" aria-checked="false" aria-label="Glass moving-map GPS on first-flight panel"></button>
+        </div>
+        <div class="mv-row" data-core="false" data-why="She's flying day-visual only. Instrument-weather capability is a future release for a future mission.">
+          <span class="lbl">Full instrument-weather suite<small>future release</small></span>
+          <button class="switch" aria-checked="false" aria-label="Full instrument-weather suite on first-flight panel"></button>
+        </div>
+      </div>
+      <div class="mv-actions">
+        <button class="btn" data-variant="primary" data-size="lg" id="mvCall">Call it: ready for first flight?</button>
+        <span class="text-subtle mono" style="font-size:var(--fs-2xs)" id="mvCount">0 instruments selected</span>
+      </div>
+      <div class="feedback" role="status" id="mvFb"></div>
+    </div>
+    <div class="log-note" id="log4"><span class="log-tag">&#9992; build log &middot; final entry</span>She flies <em>now</em>, learns whether the design is viable, and ships upgrades in later releases &mdash; funded by what Phase 1 teaches her. Somewhere over Winnebago County, a schoolteacher is flying a better methodology than most funded software teams ever manage.</div>
+  </div>
+</section>
+
+<section id="recall">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Before you go &middot; the video in one breath</span>
+      <h2>Say each answer out loud. Then check.</h2>
+      <p>Four lines, in the video's own words. If one stalls, that's the act to replay.</p>
+    </div>
+    <ol class="recall" id="recallList" data-reveal>
+      <li>
+        <button type="button"><span class="recall__q">The three Scrum roles &mdash; and who is NOT the boss:&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;the <strong>Product Owner</strong> owns the <em>what</em> — backlog, priorities, releases (the builder: engine before paint). The <strong>Scrum Master</strong> is a <em>servant leader</em> — facilitator and coach who clears impediments, never commands (the technical counselor). The <strong>Development Team</strong>, five to nine cross-functional people, owns the <em>how</em>.</div>
+      </li>
+      <li>
+        <button type="button"><span class="recall__q">Planning Poker's real goal is&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;<strong>shared understanding, not accuracy</strong>. Private pick, simultaneous reveal — so nobody anchors on the loudest voice. Fibonacci-style story points (the gaps grow because nobody can tell a forty from a forty-one); high and low explain, re-vote, repeat to consensus.</div>
+      </li>
+      <li>
+        <button type="button"><span class="recall__q">A sprint's iron rule &mdash; and the daily scrum's real purpose:&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;<strong>scope is frozen</strong> — mid-sprint requests go onto the backlog and wait (timeboxing creates focus and a definition of done). The daily scrum's three questions are <strong>coordination the team holds for itself</strong>, not a status report to management.</div>
+      </li>
+      <li>
+        <button type="button"><span class="recall__q">The MVP is&hellip; and "agile skips planning" is wrong because&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;the <strong>lower limit of a solution actually worth releasing</strong> — core features, nothing more; completion = enough business value, decided by the Product Owner and stakeholders. And Scrum still runs <strong>all six SDLC phases, every sprint</strong> — agile spreads planning and design across the whole project; it never deletes them.</div>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section class="closer">
+  <div class="wrap">
+    <h2>No boss. All six phases. Every sprint.</h2>
+    <p>Scrum replaces command with ownership: the Product Owner owns what, the Scrum Master serves, the team owns how &mdash; in sprints, with the backlog, poker, daily scrums, reviews, and retrospectives keeping it honest.</p>
+    <div class="callout qs">
+      <p><strong>Carry two questions to class:</strong> Why must the Scrum Master serve while the Product Owner prioritizes &mdash; and what breaks when those roles blur into one person?</p>
+      <p>And when is it smarter to fly the minimal panel <em>now</em> than to wait years for the perfect one?</p>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<script src="_system/interactions.js"></script>
+<script>
+(function(){
+  "use strict";
+  IS311.reveal("[data-reveal]");
+
+  var progress = document.getElementById("progress");
+  document.addEventListener("scroll", function(){
+    var h = document.documentElement;
+    progress.style.width = (h.scrollTop / (h.scrollHeight - h.clientHeight) * 100) + "%";
+  }, { passive: true });
+
+  /* ---------------- spectrum ---------------- */
+  var SPEC = {
+    waterfall: { name: "Waterfall", text: "Maximum control. Every phase finishes before the next begins; once requirements lock, change is slow and expensive. At home where rules are stable and errors are catastrophic." },
+    up: { name: "Unified Process (U P)", text: "Structured but iterative — disciplined modeling and documentation, delivered in repeated cycles. The control-leaning middle ground." },
+    rad: { name: "Rapid Application Development (R A D)", text: "Prototype fast, put it in front of users, revise. Trades ceremony for speed on the way to a working system." },
+    xp: { name: "Extreme Programming (X P)", text: "Agile with the dial turned up: tests first, constant small releases, relentless feedback. Adaptability over ceremony." },
+    scrum: { name: "Scrum", text: "Our focus: a small cross-functional team, short sprints, working increments delivered again and again. Well toward the adaptive end — the rugby team of methodologies." }
+  };
+  var pins = document.querySelectorAll(".spec-pin");
+  var readout = document.getElementById("specReadout");
+  pins.forEach(function(pin){
+    pin.addEventListener("click", function(){
+      pins.forEach(function(p){ p.setAttribute("aria-pressed", p === pin ? "true" : "false"); });
+      var m = SPEC[pin.getAttribute("data-m")];
+      readout.querySelector("h3").textContent = m.name;
+      readout.querySelector("p").textContent = m.text;
+    });
+  });
+
+  /* ---------------- Act 1: roles deck ---------------- */
+  var SITUATIONS = [
+    { text: "A stakeholder corners you at the demo: “Can we add gift receipts? I need it in this sprint.”", correct: "po",
+      po: "Right — new work is a backlog conversation. The Product Owner captures it, weighs its business value, and prioritizes it for a future sprint. The current sprint stays frozen.",
+      sm: "The Scrum Master protects the process, but deciding what gets built and when is backlog ownership — the Product Owner's territory.",
+      dev: "The team owns how work gets done, not what gets promised to stakeholders. Routing feature requests is the Product Owner's job." },
+    { text: "The developers have been blocked for two days waiting on access to the sales database.", correct: "sm",
+      sm: "Exactly — eliminating impediments is the Scrum Master's core job. They go get that door opened so the team stays productive.",
+      po: "The Product Owner owns priorities, not blockages. Clearing the path so work can flow is servant-leadership — the Scrum Master's job.",
+      dev: "They could burn days fighting bureaucracy — or keep building while the Scrum Master, whose actual job this is, clears the blockage." },
+    { text: "Checkout reliability or the cosmetic redesign: only one fits in the next sprint. Which ships first?", correct: "po",
+      po: "Right — prioritizing by business value is the heart of the role. Checkout touches revenue; the Product Owner makes exactly this call.",
+      sm: "A Scrum Master who starts ranking features by business value has quietly become a second boss. Priorities belong to the Product Owner.",
+      dev: "The team estimates effort and owns the how — but ranking business value on the roadmap is the Product Owner's call." },
+    { text: "Two ways to implement the story: quick-and-dirty, or slower-but-solid. Someone has to choose.", correct: "dev",
+      dev: "Right — technical approach is the how, and the cross-functional team collectively owns it. Nobody outside the team dictates implementation.",
+      po: "The Product Owner says what and why. The moment they dictate how, the team's ownership — and accountability — evaporates.",
+      sm: "Coaching the process doesn't extend to engineering decisions. A servant-leader facilitates the discussion; the team decides." },
+    { text: "The daily scrum has swollen into a forty-minute status report delivered to a manager.", correct: "sm",
+      sm: "Right — teaching and enforcing the practices is the Scrum Master's job: fifteen minutes, three questions, coordination for the team. Not a report to the boss.",
+      po: "The Product Owner doesn't even run the daily scrum. Guarding the format is process coaching — the Scrum Master's lane.",
+      dev: "The team follows the practices, but when a practice drifts, the person accountable for teaching and enforcing it is the Scrum Master." },
+    { text: "Sprint's over, results demoed. Someone must decide: is this enough business value to release?", correct: "po",
+      po: "Right — completion is decided by the Product Owner with the stakeholders. Not “is everything done” but “is enough value delivered.”",
+      sm: "The Scrum Master facilitates the review but holds no release authority — that would make them the boss Scrum deliberately doesn't have.",
+      dev: "The team demos and advises, but judging business value for the release is the voice-of-business role: the Product Owner." },
+    { text: "A backlog story needs a story-point estimate before sprint planning.", correct: "dev",
+      dev: "Right — the people who will do the work estimate the work. That's why every estimator at the poker table is on the Development Team.",
+      po: "The Product Owner reads the story and answers questions — but if they also set the estimate, the poker game is rigged.",
+      sm: "The Scrum Master may deal the cards and keep the loop honest, but they don't vote. Estimates come from the people doing the work." },
+    { text: "A department manager starts assigning tasks directly to two of the developers.", correct: "sm",
+      sm: "Right — that's an impediment wearing a suit. The servant-leader shields the team's self-organization and coaches the wider org on how Scrum works.",
+      po: "The Product Owner fights for priorities, not org charts. Protecting the team from outside interference is the Scrum Master's job.",
+      dev: "Developers pushing back on a manager one-on-one rarely ends well. This is exactly what the Scrum Master exists to intercept." }
+  ];
+  var rlIdx = 0, rlSolved = false;
+  var rlText = document.getElementById("rlText");
+  var rlNum = document.getElementById("rlNum");
+  var rlFb = document.getElementById("rlFb");
+  var rlNext = document.getElementById("rlNext");
+  var rlBtns = document.querySelectorAll(".rl-btns .btn");
+  var rlStepper = document.getElementById("rlStepper");
+  var tallies = { po: 0, sm: 0, dev: 0 };
+  SITUATIONS.forEach(function(){ var d = document.createElement("span"); d.className = "stepper__dot"; rlStepper.appendChild(d); });
+  var dots = rlStepper.children;
+
+  function rlRender(){
+    rlText.textContent = SITUATIONS[rlIdx].text;
+    rlNum.textContent = "Situation " + (rlIdx + 1) + " of " + SITUATIONS.length;
+    rlFb.classList.remove("is-shown");
+    rlNext.hidden = true;
+    rlSolved = false;
+    rlBtns.forEach(function(b){ b.setAttribute("aria-pressed", "false"); b.setAttribute("data-good", ""); });
+    Array.prototype.forEach.call(dots, function(d, i){
+      d.classList.toggle("is-done", i < rlIdx);
+      d.classList.toggle("is-active", i === rlIdx);
+    });
+  }
+  rlBtns.forEach(function(btn){
+    btn.addEventListener("click", function(){
+      if (rlSolved) return;
+      var pick = btn.getAttribute("data-role");
+      var s = SITUATIONS[rlIdx];
+      var correct = pick === s.correct;
+      rlBtns.forEach(function(b){
+        b.setAttribute("aria-pressed", b === btn ? "true" : "false");
+        b.setAttribute("data-good", b === btn ? (correct ? "yes" : "no") : "");
+      });
+      rlFb.setAttribute("data-tone", correct ? "success" : "danger");
+      rlFb.textContent = s[pick];
+      rlFb.classList.add("is-shown");
+      if (correct) {
+        rlSolved = true;
+        tallies[s.correct]++;
+        document.getElementById("tallyPo").textContent = tallies.po ? "×" + tallies.po : "";
+        document.getElementById("tallySm").textContent = tallies.sm ? "×" + tallies.sm : "";
+        document.getElementById("tallyDev").textContent = tallies.dev ? "×" + tallies.dev : "";
+        IS311.announce("Correct.");
+        if (rlIdx < SITUATIONS.length - 1) {
+          rlNext.hidden = false;
+        } else {
+          Array.prototype.forEach.call(dots, function(d){ d.classList.add("is-done"); d.classList.remove("is-active"); });
+          document.getElementById("log1").classList.add("is-shown");
+          IS311.announce("All eight situations routed correctly.");
+        }
+      } else {
+        IS311.announce("Not that role. " + s[pick]);
+      }
+    });
+  });
+  rlNext.addEventListener("click", function(){ rlIdx++; rlRender(); });
+  rlRender();
+
+  /* ---------------- Act 2: planning poker ---------------- */
+  var pkRound = 1, pkLocked = false;
+  var pkDeck = document.querySelectorAll("#pkDeck .pk-card");
+  var pkFb = document.getElementById("pkFb");
+  var pkRevote = document.getElementById("pkRevote");
+  var faces = [document.getElementById("pkP1"), document.getElementById("pkP2"), document.getElementById("pkP3")];
+  var notes = [document.getElementById("pkN1"), document.getElementById("pkN2"), document.getElementById("pkN3")];
+  var youFace = document.getElementById("pkYou");
+  var youNote = document.getElementById("pkNYou");
+  var R1 = { vals: [3, 13, 5], notes: [
+    "“Built this before with a browser cookie. An afternoon.”",
+    "“Carts must sync across devices and merge with stock holds. That's server-side state, not a cookie.”",
+    "“Somewhere in between? Depends on logged-out users.”" ] };
+  var R2 = { vals: [8, 8, 8], notes: [
+    "“Forgot people switch phone to laptop. Coming up to 8.”",
+    "“We split the stock-hold merge into its own story. Coming down to 8.”",
+    "“Cross-device cart, merge excluded: 8.”" ] };
+
+  function pkReveal(round, youVal){
+    var data = round === 1 ? R1 : R2;
+    faces.forEach(function(f, i){ f.textContent = data.vals[i]; f.setAttribute("data-state", "up"); });
+    notes.forEach(function(n, i){ n.textContent = data.notes[i]; });
+    youFace.textContent = youVal;
+    youFace.setAttribute("data-state", "up");
+  }
+
+  pkDeck.forEach(function(cardBtn){
+    cardBtn.addEventListener("click", function(){
+      if (pkLocked) return;
+      pkDeck.forEach(function(c){ c.setAttribute("aria-pressed", c === cardBtn ? "true" : "false"); });
+      var val = parseInt(cardBtn.textContent, 10);
+      if (pkRound === 1) {
+        pkLocked = true;
+        pkReveal(1, val);
+        youNote.textContent = "Your pick, revealed with everyone else's.";
+        pkFb.setAttribute("data-tone", "info");
+        pkFb.innerHTML = "The spread is wide: 3 to 13" + (val > 13 ? " to your " + val : "") + ". So the <strong>high and low explain</strong>: Priya's 3 assumes a cookie; Marcus's 13 includes cross-device sync and merging with stock holds. That's not a numbers fight — that's the story's hidden scope surfacing.";
+        pkFb.classList.add("is-shown");
+        pkRevote.hidden = false;
+        IS311.announce("Cards revealed. The estimates are far apart — the high and low estimators explain, then everyone re-votes.");
+      } else {
+        pkReveal(2, val);
+        if (val === 8) {
+          pkLocked = true;
+          pkFb.setAttribute("data-tone", "success");
+          pkFb.innerHTML = "<strong>Consensus at 8.</strong> Notice what the loop bought: Priya learned the cookie won't survive a device switch, Marcus's merge monster became its own backlog story, and the whole team now shares one picture of the work. The number was the receipt, not the point.";
+          pkFb.classList.add("is-shown");
+          document.getElementById("log2").classList.add("is-shown");
+          IS311.pulseOnce(youFace);
+          IS311.announce("Consensus reached at eight story points.");
+        } else if (val < 8) {
+          pkFb.setAttribute("data-tone", "danger");
+          pkFb.textContent = "That's cookie-only thinking — and Priya just abandoned that camp herself: a cart that follows the customer from phone to laptop can't live in a browser cookie. The goal isn't defending your first number; it's converging on the shared picture. Re-vote.";
+          pkFb.classList.add("is-shown");
+          IS311.announce("Not yet — the discussion moved the low estimates up. Re-vote.");
+        } else if (val === 13) {
+          pkFb.setAttribute("data-tone", "danger");
+          pkFb.textContent = "Marcus came down from 13 for a reason: the team split the stock-hold merge into its own story, so this story shrank. Holding the high card after the scope moved isn't rigor. Re-vote.";
+          pkFb.classList.add("is-shown");
+          IS311.announce("Not yet — the scope that justified 13 moved to its own story. Re-vote.");
+        } else {
+          pkFb.setAttribute("data-tone", "danger");
+          pkFb.textContent = "That's estimating the whole epic. After the discussion, the story on the table is just cross-device cart persistence — the merge work moved to its own backlog item. Re-vote.";
+          pkFb.classList.add("is-shown");
+          IS311.announce("Not yet — that estimate covers scope that's no longer in this story. Re-vote.");
+        }
+      }
+    });
+  });
+  pkRevote.addEventListener("click", function(){
+    pkRound = 2;
+    pkLocked = false;
+    pkRevote.hidden = true;
+    document.getElementById("pkRoundLabel").textContent = "Round 2 · after the discussion — pick again";
+    pkDeck.forEach(function(c){ c.setAttribute("aria-pressed", "false"); });
+    faces.forEach(function(f){ f.textContent = "?"; f.setAttribute("data-state", "down"); });
+    notes.forEach(function(n){ n.textContent = "Re-voting…"; });
+    youFace.textContent = "?";
+    youFace.setAttribute("data-state", "down");
+    youNote.textContent = "Knowing what you know now — pick again.";
+    pkFb.classList.remove("is-shown");
+    IS311.announce("Round two. Everyone picks again privately.");
+  });
+
+  /* ---------------- Act 3: sprint strip ---------------- */
+  var spStrip = document.getElementById("spStrip");
+  for (var d = 1; d <= 10; d++) {
+    var cell = document.createElement("div");
+    cell.className = "sp-day";
+    cell.textContent = "D" + d;
+    spStrip.appendChild(cell);
+  }
+  var spDays = spStrip.children;
+  var EVENTS = [
+    { day: 3, text: "Stakeholder: “Customers are begging for a gift-wrap option — squeeze it in?”",
+      backlogItem: "Gift-wrap option at checkout",
+      right: "Onto the backlog it goes. The request isn't rejected — it's sequenced. The Product Owner will weigh it for the next sprint.",
+      wrong: "Scope is frozen — that's the iron rule that makes a sprint a sprint. Say yes here and the sprint goal quietly dies of a thousand small yeses." },
+    { day: 6, text: "V P of Marketing: “Our biggest client wants their dashboard in brand colors. By Friday.”",
+      backlogItem: "Client-branded dashboard theme",
+      right: "Correct — even with a V P attached. On the backlog it competes on business value like everything else. That discipline is why the team's two-week promises are trustworthy.",
+      wrong: "Rank doesn't unfreeze a timebox. Even a V P's request goes to the backlog — otherwise every sprint belongs to whoever shouts last." },
+    { day: 9, text: "A developer: “I'm already in this code — I could slip the recommendation engine in while I'm here.”",
+      backlogItem: "Recommendation engine (dev proposal)",
+      right: "Right — good instinct, wrong door. Write it on the backlog; if it's really that cheap, it'll win its spot in sprint planning.",
+      wrong: "Scope creep is still scope creep when it volunteers from inside the team. It's unweighed against the backlog and untested against the sprint goal." }
+  ];
+  var spIdx = 0, spSolved = false;
+  var spText = document.getElementById("spText");
+  var spDayLbl = document.getElementById("spDay");
+  var spFb = document.getElementById("spFb");
+  var spList = document.getElementById("spBacklogList");
+  var spButtons = [document.getElementById("spBtnSprint"), document.getElementById("spBtnBacklog")];
+
+  function spRender(){
+    var e = EVENTS[spIdx];
+    spText.textContent = e.text;
+    spDayLbl.textContent = "Day " + e.day + " of 10 · incoming request";
+    spFb.classList.remove("is-shown");
+    spSolved = false;
+    for (var i = 0; i < spDays.length; i++) {
+      spDays[i].classList.toggle("is-done", i < e.day - 1);
+      spDays[i].classList.toggle("is-event", i === e.day - 1);
+    }
+  }
+  spButtons.forEach(function(btn){
+    btn.addEventListener("click", function(){
+      if (spSolved) return;
+      var e = EVENTS[spIdx];
+      var correct = btn.getAttribute("data-pick") === "backlog";
+      spFb.setAttribute("data-tone", correct ? "success" : "danger");
+      spFb.textContent = correct ? e.right : e.wrong;
+      spFb.classList.add("is-shown");
+      if (correct) {
+        spSolved = true;
+        var li = document.createElement("li");
+        li.className = "is-new";
+        li.textContent = e.backlogItem;
+        spList.appendChild(li);
+        IS311.pulseOnce(li);
+        IS311.announce("Sent to the backlog. The sprint stays frozen.");
+        if (spIdx < EVENTS.length - 1) {
+          spIdx++;
+          window.setTimeout(spRender, 1600);
+        } else {
+          for (var i = 0; i < spDays.length; i++) { spDays[i].classList.add("is-done"); spDays[i].classList.remove("is-event"); }
+          spDayLbl.textContent = "Day 10 of 10 · sprint complete";
+          spText.textContent = "The timebox held. The team demos a working increment at the Sprint Review, then improves its own process at the Retrospective.";
+          spButtons.forEach(function(b){ b.setAttribute("disabled", ""); });
+          document.getElementById("log3").classList.add("is-shown");
+          IS311.announce("Sprint complete. Scope held for all ten days.");
+        }
+      } else {
+        IS311.announce("The scope is frozen. " + e.wrong);
+      }
+    });
+  });
+  spRender();
+
+  /* ---------------- Act 4: MVP panel ---------------- */
+  var mvRows = Array.prototype.slice.call(document.querySelectorAll(".mv-row"));
+  var mvFb = document.getElementById("mvFb");
+  var mvCount = document.getElementById("mvCount");
+  var mvSolved = false;
+  function mvSelected(){ return mvRows.filter(function(r){ return r.querySelector(".switch").getAttribute("aria-checked") === "true"; }); }
+  mvRows.forEach(function(row){
+    IS311.initSwitch(row.querySelector(".switch"), function(){
+      if (mvSolved) return;
+      var n = mvSelected().length;
+      mvCount.textContent = n + " instrument" + (n === 1 ? "" : "s") + " selected";
+    });
+  });
+  document.getElementById("mvCall").addEventListener("click", function(){
+    if (mvSolved) return;
+    var problems = [];
+    mvRows.forEach(function(row){
+      var on = row.querySelector(".switch").getAttribute("aria-checked") === "true";
+      var core = row.getAttribute("data-core") === "true";
+      if (core && !on) problems.push(row.getAttribute("data-why"));
+      if (!core && on) problems.push(row.getAttribute("data-why"));
+    });
+    if (problems.length === 0) {
+      mvSolved = true;
+      mvFb.setAttribute("data-tone", "success");
+      mvFb.innerHTML = "<strong>Cleared for first flight.</strong> Five core instruments, zero luxuries — the lower limit of a panel worth flying. That's an M V P: enough value to fly, learn, and iterate. Release early to a sympathetic audience, find out if the design is viable, and let Phase 1 pay for the upgrades.";
+      mvFb.classList.add("is-shown");
+      document.getElementById("log4").classList.add("is-shown");
+      var badge = document.getElementById("flightBadge");
+      badge.textContent = "First flight · logged";
+      badge.setAttribute("data-tone", "success");
+      IS311.pulseOnce(badge);
+      IS311.announce("Cleared for first flight. M V P panel complete.");
+    } else {
+      mvFb.setAttribute("data-tone", "danger");
+      mvFb.textContent = problems[0] + (problems.length > 1 ? " (" + (problems.length - 1) + " more issue" + (problems.length > 2 ? "s" : "") + " after that.)" : "");
+      mvFb.classList.add("is-shown");
+      IS311.announce("Not yet. " + problems[0]);
+    }
+  });
+
+  /* ---------------- Recall: the video in one breath ---------------- */
+  IS311.recall(document.getElementById("recallList"));
+})();
+</script>
+<!-- IS311_TUTOR_START -->
+<style>
+  .ist311-fab{position:fixed;right:24px;bottom:24px;z-index:2147482000;display:inline-flex;align-items:center;gap:10px;
+    padding:12px 18px 12px 15px;border:0;cursor:pointer;border-radius:var(--radius-full,999px);
+    font-family:var(--font-display,system-ui);font-weight:700;font-size:15px;color:hsl(var(--ink,240 6% 10%));
+    background:linear-gradient(135deg,hsl(var(--gold,48 100% 51%)),hsl(var(--gold-deep,44 100% 44%)));
+    box-shadow:var(--shadow-lg,0 16px 40px -12px rgba(20,20,24,.22));
+    transition:transform var(--dur-fast,200ms) var(--ease-out,ease),box-shadow var(--dur-fast,200ms) var(--ease-out,ease)}
+  .ist311-fab:hover{transform:translateY(-2px);box-shadow:var(--shadow-lg),var(--shadow-gold,0 8px 24px -8px rgba(196,158,0,.45))}
+  .ist311-fab:focus-visible{outline:3px solid var(--ring,rgba(196,158,0,.55));outline-offset:3px}
+  .ist311-fab svg{width:22px;height:22px;display:block}
+  .ist311-fab .ist311-dot{width:9px;height:9px;border-radius:50%;background:hsl(var(--ink,240 6% 10%));animation:ist311pulse 2.6s infinite}
+  @keyframes ist311pulse{0%{box-shadow:0 0 0 0 hsl(var(--ink,240 6% 10%) / .45)}70%{box-shadow:0 0 0 10px transparent}100%{box-shadow:0 0 0 0 transparent}}
+  .ist311-scrim{position:fixed;inset:0;z-index:2147482050;background:hsl(var(--ink,240 6% 10%) / .34);
+    -webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity var(--dur-base,320ms)}
+  .ist311-panel{position:fixed;right:0;top:0;height:100dvh;height:100vh;width:min(440px,100vw);z-index:2147482100;
+    display:flex;flex-direction:column;transform:translateX(104%);transition:transform var(--dur-slow,520ms) var(--ease-out,ease);
+    background:hsl(var(--bone,42 45% 97%) / .88);-webkit-backdrop-filter:blur(22px) saturate(1.4);backdrop-filter:blur(22px) saturate(1.4);
+    border-left:1px solid var(--border,rgba(20,20,24,.12));box-shadow:-24px 0 60px hsl(var(--ink,240 6% 10%) / .28)}
+  .ist311-panel[hidden],.ist311-scrim[hidden]{display:none}
+  .ist311-open .ist311-panel{transform:translateX(0)}
+  .ist311-open .ist311-scrim{opacity:1;pointer-events:auto}
+  .ist311-head{display:flex;align-items:center;gap:12px;padding:15px 15px 13px;border-bottom:1px solid var(--border,rgba(20,20,24,.12));
+    font-family:var(--font-display,system-ui)}
+  .ist311-ring{width:34px;height:34px;flex:0 0 auto;border-radius:50%;border:3px solid hsl(var(--gold,48 100% 51%));display:grid;place-items:center;
+    font-weight:800;font-size:11px;color:hsl(var(--ink,240 6% 10%));background:var(--surface-2,rgba(255,255,255,.86))}
+  .ist311-title{font-weight:800;font-size:15px;color:hsl(var(--ink,240 6% 10%));line-height:1.15}
+  .ist311-sub{font-size:11.5px;color:var(--muted-foreground,#5A5A62);font-family:var(--font-mono,monospace);letter-spacing:.01em;margin-top:1px}
+  .ist311-x{margin-left:auto;width:34px;height:34px;border:0;border-radius:var(--radius-sm,8px);cursor:pointer;background:hsl(var(--ink,240 6% 10%) / .06);
+    color:hsl(var(--ink,240 6% 10%));font-size:21px;line-height:1;display:grid;place-items:center;transition:background var(--dur-instant,120ms)}
+  .ist311-x:hover{background:hsl(var(--ink,240 6% 10%) / .13)}
+  .ist311-x:focus-visible{outline:3px solid var(--ring,rgba(196,158,0,.55));outline-offset:2px}
+  .ist311-body{flex:1;min-height:0;position:relative;background:#fff}
+  .ist311-body iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+  .ist311-load{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;
+    color:var(--muted-foreground,#5A5A62);font-family:var(--font-mono,monospace);font-size:13px}
+  @media (prefers-reduced-motion:reduce){.ist311-fab,.ist311-panel,.ist311-scrim{transition:none}.ist311-fab .ist311-dot{animation:none}}
+</style>
+<button class="ist311-fab" type="button" id="ist311-fab" aria-haspopup="dialog" aria-expanded="false" aria-controls="ist311-panel">
+  <span class="ist311-dot" aria-hidden="true"></span>
+  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4.2 5.6A2.4 2.4 0 0 1 6.6 3.2h10.8A2.4 2.4 0 0 1 19.8 5.6v6.6a2.4 2.4 0 0 1-2.4 2.4H10l-4.1 3.3a.55.55 0 0 1-.9-.43V14.6a2.4 2.4 0 0 1-.6-1.6z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="9" cy="9" r="1" fill="currentColor"/><circle cx="12.4" cy="9" r="1" fill="currentColor"/><circle cx="15.8" cy="9" r="1" fill="currentColor"/></svg>
+  Ask the AI Tutor
+</button>
+<div class="ist311-scrim" id="ist311-scrim" hidden></div>
+<aside class="ist311-panel" id="ist311-panel" role="dialog" aria-modal="true" aria-label="IS 311 AI Tutor" hidden>
+  <div class="ist311-head">
+    <span class="ist311-ring" aria-hidden="true">311</span>
+    <div>
+      <div class="ist311-title">IS 311 AI Tutor</div>
+      <div class="ist311-sub">Module 5 &middot; ask about this lesson</div>
+    </div>
+    <button class="ist311-x" type="button" id="ist311-close" aria-label="Close AI Tutor">&times;</button>
+  </div>
+  <div class="ist311-body">
+    <div class="ist311-load" id="ist311-load">Loading the tutor&hellip;</div>
+    <iframe id="ist311-frame" title="IS 311 AI Tutor" data-src="https://www.playlab.ai/embedded/cmt33u8fa1jz7m50x1e9ayc7e" allow="clipboard-write" loading="lazy"></iframe>
+  </div>
+</aside>
+<script>
+(function(){
+  // b-roll capture guard: the capture fitter loads pages with ?cap=N and only
+  // hides sections inside <main>; a fixed pill would land in every frame.
+  if (new URLSearchParams(location.search).has('cap')) {
+    ['ist311-fab','ist311-panel','ist311-scrim'].forEach(function(id){
+      var n=document.getElementById(id); if(n&&n.parentNode){n.parentNode.removeChild(n);}
+    });
+    return;
+  }
+  var root=document.documentElement,
+      fab=document.getElementById('ist311-fab'),
+      panel=document.getElementById('ist311-panel'),
+      scrim=document.getElementById('ist311-scrim'),
+      closeBtn=document.getElementById('ist311-close'),
+      frame=document.getElementById('ist311-frame'),
+      load=document.getElementById('ist311-load'),
+      lastFocus=null, loaded=false;
+  function openPanel(){
+    if(!loaded){ loaded=true; frame.src=frame.getAttribute('data-src');
+      frame.addEventListener('load',function(){ load.style.display='none'; }); }
+    lastFocus=document.activeElement;
+    panel.hidden=false; scrim.hidden=false;
+    requestAnimationFrame(function(){ root.classList.add('ist311-open'); });
+    fab.setAttribute('aria-expanded','true');
+    closeBtn.focus();
+    document.addEventListener('keydown',onKey);
+  }
+  function closePanel(){
+    root.classList.remove('ist311-open');
+    fab.setAttribute('aria-expanded','false');
+    document.removeEventListener('keydown',onKey);
+    setTimeout(function(){ panel.hidden=true; scrim.hidden=true; },400);
+    if(lastFocus&&lastFocus.focus){lastFocus.focus();}else{fab.focus();}
+  }
+  function onKey(e){ if(e.key==='Escape'||e.key==='Esc'){ closePanel(); } }
+  fab.addEventListener('click',openPanel);
+  closeBtn.addEventListener('click',closePanel);
+  scrim.addEventListener('click',closePanel);
+})();
+</script>
+<!-- IS311_TUTOR_END -->
+</body>
+</html>
+

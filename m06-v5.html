@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>IS 311 · Module 06 · Video 5 — The Cloud: Where Your System Actually Lives</title>
+<meta name="description" content="Interactive companion to UW Oshkosh IS 311 Module 6, Video 5: reveal what the cloud symbol hides, race a generator against the utility, assign every stack layer across on-prem/IaaS/PaaS/SaaS, and sort four pizzas into service models." />
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="_system/theme.css" />
+<link rel="stylesheet" href="_system/components.css" />
+
+<style>
+/* ---- M05 blueprint/workshop accents (page-scoped) ---- */
+.m05-hero { padding: clamp(80px, 11vh, 120px) 0 clamp(50px, 7vh, 80px); }
+.m05-hero h1 { font-size: var(--fs-4xl); line-height: .98; max-width: 17ch; margin: .6rem 0 1rem; }
+.m05-hero .lede { font-size: var(--fs-lg); color: var(--muted-foreground); max-width: 50ch; margin-bottom: var(--sp-6); }
+.ep-strip { display: flex; gap: var(--sp-2); margin-top: var(--sp-6); flex-wrap: wrap; }
+.ep { font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .08em; text-transform: uppercase; padding: 4px 10px; border: 1px solid var(--border); border-radius: var(--radius-full); color: var(--subtle-foreground); background: var(--surface-1); }
+.ep.is-now { border-color: hsl(var(--gold-deep) / .5); color: var(--primary-deep); background: hsl(var(--gold) / .1); font-weight: 600; }
+.ep.is-done { color: var(--muted-foreground); }
+.ep.is-done::before { content: "\2713 "; color: var(--success-fg); }
+
+.bp { background-image: linear-gradient(hsl(var(--ink) / .045) 1px, transparent 1px), linear-gradient(90deg, hsl(var(--ink) / .045) 1px, transparent 1px); background-size: 28px 28px; }
+.memo { border-left: 3px solid var(--primary-deep); background: hsl(var(--gold) / .06); padding: var(--sp-3) var(--sp-4); border-radius: 0 var(--radius) var(--radius) 0; font-size: var(--fs-sm); color: var(--muted-foreground); opacity: 0; max-height: 0; overflow: hidden; margin-top: 0; transition: opacity var(--dur-base), max-height var(--dur-base) var(--ease-out), margin-top var(--dur-base); }
+.memo.is-shown { opacity: 1; max-height: 240px; margin-top: var(--sp-5); }
+.memo .memo-tag { display: block; font-family: var(--font-mono); font-size: .62rem; letter-spacing: .14em; text-transform: uppercase; color: var(--primary-deep); margin-bottom: 4px; }
+.setup { font-size: var(--fs-xl); font-weight: 600; margin: var(--sp-3) 0 var(--sp-2); max-width: 48ch; letter-spacing: -.01em; }
+.predict-row { display: flex; gap: var(--sp-3); margin: var(--sp-4) 0; flex-wrap: wrap; }
+.predict-row .btn[aria-pressed="true"] { background: var(--primary); border-color: hsl(var(--gold-deep)); }
+
+/* cloud reveal hero */
+.netfig { padding: var(--sp-5); }
+.netfig svg { width: 100%; height: auto; display: block; }
+#cloudLayer { opacity: .18; transition: opacity var(--dur-slow) var(--ease-out); }
+.netfig.is-revealed #cloudLayer { opacity: 1; }
+#cloudOutline { stroke-dasharray: 900; stroke-dashoffset: 900; transition: stroke-dashoffset 1600ms var(--ease-out); }
+.netfig.is-revealed #cloudOutline { stroke-dashoffset: 0; }
+@media (prefers-reduced-motion: reduce) { #cloudOutline { stroke-dasharray: none; stroke-dashoffset: 0 !important; } #cloudLayer { opacity: 1 !important; } }
+
+/* generator vs utility */
+.util-grid { display: grid; grid-template-columns: 1.1fr .9fr; gap: clamp(20px, 3vw, 44px); align-items: start; }
+@media (max-width: 860px) { .util-grid { grid-template-columns: 1fr; } }
+.cost-cards { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-3); margin-top: var(--sp-4); }
+.cost-card { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-1-solid); padding: var(--sp-4); }
+.cost-card.is-winning { border-color: hsl(var(--gold-deep) / .6); background: hsl(var(--gold) / .09); }
+.cost-card .cc-name { font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .1em; text-transform: uppercase; color: var(--muted-foreground); display: block; margin-bottom: 4px; }
+.cost-card .metric__value { font-size: var(--fs-2xl); }
+.cost-card .cc-sub { font-size: var(--fs-xs); color: var(--subtle-foreground); display: block; margin-top: 4px; }
+.usage-read { font-family: var(--font-mono); font-size: var(--fs-sm); color: var(--foreground); margin: var(--sp-3) 0 var(--sp-2); }
+
+/* stack builder */
+.stack-tabs { margin-bottom: var(--sp-4); }
+.layer-rows { display: flex; flex-direction: column; gap: var(--sp-2); }
+.layer-row { display: flex; align-items: center; gap: var(--sp-3); border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-1-solid); padding: var(--sp-2) var(--sp-3); }
+.layer-row.is-done { border-color: var(--success-bd); }
+.layer-row .lr-name { font-weight: 600; font-size: var(--fs-sm); flex: 1; }
+.layer-row .lr-btns { display: flex; gap: var(--sp-2); }
+.layer-row .lr-mark { font-family: var(--font-mono); font-size: var(--fs-2xs); min-width: 84px; text-align: right; color: var(--success-fg); }
+.stack-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--sp-3); margin-top: var(--sp-6); }
+@media (max-width: 780px) { .stack-strip { grid-template-columns: repeat(2, 1fr); } }
+.mini-stack { border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; background: var(--surface-1-solid); }
+.mini-stack .ms-title { font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .1em; text-transform: uppercase; padding: 8px 10px; border-bottom: 1px solid var(--border); color: var(--foreground); font-weight: 600; }
+.mini-stack ul { list-style: none; margin: 0; padding: 6px; display: flex; flex-direction: column; gap: 4px; }
+.mini-stack li { font-family: var(--font-mono); font-size: .66rem; padding: 4px 8px; border-radius: 5px; background: hsl(var(--ink) / .07); color: var(--muted-foreground); }
+.mini-stack li.is-you { background: hsl(var(--gold) / .18); color: var(--primary-deep); font-weight: 600; }
+.mini-stack.is-pending ul { filter: blur(0); opacity: .35; }
+.mini-stack.is-built ul { opacity: 1; }
+.mini-stack .ms-tag { display: block; padding: 6px 10px; font-family: var(--font-mono); font-size: .6rem; letter-spacing: .1em; text-transform: uppercase; color: var(--subtle-foreground); border-top: 1px solid var(--border-soft); }
+.mini-stack.is-built .ms-tag { color: var(--success-fg); }
+
+/* pizza sorter */
+.pizza-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-3); }
+@media (max-width: 780px) { .pizza-grid { grid-template-columns: 1fr; } }
+.pz { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-1-solid); padding: var(--sp-4); }
+.pz.is-done { border-color: var(--success-bd); background: var(--success-bg); }
+.pz .pz-name { font-weight: 700; font-size: var(--fs-base); margin-bottom: 2px; }
+.pz .pz-desc { font-size: var(--fs-xs); color: var(--muted-foreground); margin-bottom: var(--sp-3); }
+.pz .pz-btns { display: flex; gap: var(--sp-2); flex-wrap: wrap; }
+
+/* full ledger */
+.ledger-grid { display: grid; grid-template-columns: 1.15fr 1fr 1fr 1fr; gap: 1px; background: var(--border); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; font-size: var(--fs-sm); margin-top: var(--sp-5); }
+.ledger-grid > div { background: var(--surface-1-solid); padding: 12px 14px; }
+.lg-h { font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .1em; text-transform: uppercase; color: var(--muted-foreground); }
+.lg-h.lg-rent { color: var(--primary-deep); }
+.lg-crit { font-weight: 700; font-size: var(--fs-sm); }
+.lg-crit span { display: block; font-weight: 400; font-size: .72rem; color: var(--subtle-foreground); }
+.lg-cell { color: var(--muted-foreground); font-size: var(--fs-xs); }
+.lg-cell.lg-rent { background: hsl(var(--gold) / .07); }
+.stamp { display: inline-block; font-family: var(--font-mono); font-weight: 600; letter-spacing: .14em; text-transform: uppercase; font-size: var(--fs-sm); color: var(--success-fg); border: 3px solid var(--success-fg); border-radius: 8px; padding: 8px 16px; transform: rotate(-3deg); }
+.stamp--deploy { opacity: 0; transition: opacity var(--dur-slow) var(--ease-out); margin-left: var(--sp-4); }
+.stamp--deploy.is-shown { opacity: 1; }
+.stamp-row { margin: var(--sp-5) 0 0; }
+
+.closer-copy { text-align: center; margin-top: clamp(40px, 6vh, 70px); }
+.closer-copy h2 { font-size: var(--fs-3xl); max-width: 22ch; margin: 0 auto var(--sp-3); }
+.closer-copy p { color: var(--muted-foreground); max-width: 54ch; margin: 0 auto; }
+.closer-copy .tease { font-family: var(--font-mono); font-size: var(--fs-sm); color: var(--primary-deep); margin-top: var(--sp-5); }
+#stackDone.is-shown, #cloudNote.is-shown, #deployNote.is-shown { max-height: 460px; }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="site-header__inner">
+    <a class="brand" href="#top"><span class="brand-ring" aria-hidden="true"></span>IS 311 <span class="brand-label">&middot; UW Oshkosh</span></a>
+    <div class="cluster">
+      <span class="badge">Module 6 &middot; Video 5 of 5</span>
+      <span class="badge" data-tone="danger" id="epBadge">Go-live &middot; pending</span>
+    </div>
+  </div>
+  <div class="header-progress" id="progress"></div>
+</header>
+
+<main id="top">
+
+<section class="m05-hero bp">
+  <div class="wrap">
+    <span class="kicker">The Door Factory Decision &middot; Episode 5 finale</span>
+    <h1>"The cloud is not a place." So where IS your system?</h1>
+    <p class="lede">Go-live morning. The first order works, the floor cheers, and the plant manager asks where the rented system actually runs. You say "the cloud." He says that's not a place. He's right — it's a drawing.</p>
+    <div class="stage stage--pad stage--live netfig" id="netfig" data-reveal>
+      <p class="setup" style="font-size:var(--fs-lg)">An analyst can name every box in their own network — then the diagram reaches the router. Draw what's past it.</p>
+      <svg viewBox="0 0 760 300" role="img" aria-label="Network diagram: PCs, server, and switch connect to a router; beyond the router everything fades into a cloud symbol labeled 'the internet — resources you reach but don't control'">
+        <g fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="24" y="40" width="80" height="54" rx="6"/><text x="64" y="112" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11" fill="currentColor" stroke="none">P C — yours</text>
+          <rect x="24" y="180" width="80" height="54" rx="6"/><text x="64" y="252" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11" fill="currentColor" stroke="none">server — yours</text>
+          <rect x="180" y="110" width="86" height="54" rx="6"/><text x="223" y="182" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11" fill="currentColor" stroke="none">switch — yours</text>
+          <rect x="330" y="110" width="86" height="54" rx="6"/><text x="373" y="182" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11" fill="currentColor" stroke="none">router — the edge</text>
+          <line x1="104" y1="67" x2="180" y2="130"/><line x1="104" y1="207" x2="180" y2="145"/><line x1="266" y1="137" x2="330" y2="137"/>
+          <line x1="416" y1="137" x2="470" y2="137" stroke-dasharray="6 5"/>
+        </g>
+        <g id="cloudLayer">
+          <path id="cloudOutline" d="M508 190 C478 190 462 168 470 146 C458 118 484 96 512 102 C520 74 566 64 590 84 C616 62 668 72 674 104 C706 104 722 132 708 156 C720 182 698 202 672 198 C660 216 626 220 608 206 C588 224 546 222 534 204 C522 210 510 204 508 190 Z" fill="none" stroke="#ac8300" stroke-width="2.5"/>
+          <text x="592" y="140" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12" fill="currentColor">the internet</text>
+          <text x="592" y="160" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" fill="currentColor" opacity=".7">whose servers? ? ? — not yours to know</text>
+        </g>
+      </svg>
+      <div class="predict-row"><button class="btn" data-variant="primary" id="drawBtn">Draw past the router &#8594;</button></div>
+      <div class="feedback" data-tone="info" id="cloudNote" role="status">That fuzzy blob is the whole origin of the word. Analysts know their own switches, servers, and P Cs down to the brand — but past the network's edge, nobody knows what gear Amazon or Microsoft is running. So we draw a cloud and label it the internet. <strong>Cloud computing</strong>: any computing resources — servers, storage, applications — reached over the internet and used as services, with public clouds run by third parties like Amazon, Google, and Microsoft.</div>
+    </div>
+    <div class="ep-strip" aria-label="Episode tracker">
+      <span class="ep is-done">Ep 1 &middot; three roads</span>
+      <span class="ep is-done">Ep 2 &middot; buy</span>
+      <span class="ep is-done">Ep 3 &middot; build</span>
+      <span class="ep is-done">Ep 4 &middot; the call</span>
+      <span class="ep is-now">Ep 5 &middot; go-live</span>
+    </div>
+  </div>
+</section>
+
+<section id="electricity">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">The heart of "as a service" &middot; own vs rent</span>
+      <h2>Generator, or W P S?</h2>
+      <p>You could power your house with a generator you own — every watt yours, every cost yours, unused energy wasted, same bill every month. Or pay W P S for exactly what you use and let the peaks and valleys be their problem. Race them.</p>
+    </div>
+    <div class="stage stage--pad" data-reveal>
+      <div class="util-grid">
+        <div>
+          <p class="setup" style="font-size:var(--fs-lg)">Before you touch the slider: for a typical house — light use most months, heavy in July — which wins over a year?</p>
+          <div class="predict-row" role="group" aria-label="Your prediction">
+            <button class="btn" data-power="gen" aria-pressed="false">The generator — owning beats renting</button>
+            <button class="btn" data-power="wps" aria-pressed="false">The utility — pay for what you use</button>
+          </div>
+          <p class="usage-read"><span id="usageVal">700</span> kWh this month</p>
+          <input type="range" id="usage" min="100" max="2000" step="25" value="700" aria-label="Monthly electricity usage in kilowatt hours" />
+          <div class="cost-cards">
+            <div class="cost-card" id="cardGen">
+              <span class="cc-name">Own the generator</span>
+              <span class="metric__value" id="genCost">$220</span>
+              <span class="cc-sub">flat — fuel, upkeep, idle capacity, every month</span>
+            </div>
+            <div class="cost-card" id="cardWps">
+              <span class="cc-name">W P S as a service</span>
+              <span class="metric__value" id="wpsCost">$112</span>
+              <span class="cc-sub">16&cent; per kWh — only what you use</span>
+            </div>
+          </div>
+          <div class="feedback" id="powerFeedback" role="status"></div>
+        </div>
+        <div>
+          <div class="spec-list" style="display:flex; flex-direction:column; gap:var(--sp-3)">
+            <div class="card card--pad"><span class="badge" data-tone="primary" style="margin-bottom:8px">Cloud advantage 01</span><p class="text-muted" style="font-size:var(--fs-sm)"><strong style="color:var(--foreground)">Highly scalable.</strong> Need more? Pay for more. Whether the provider's plant is big enough is their problem — you never wonder if the dam can cover your air conditioner.</p></div>
+            <div class="card card--pad"><span class="badge" data-tone="primary" style="margin-bottom:8px">Cloud advantage 02</span><p class="text-muted" style="font-size:var(--fs-sm)"><strong style="color:var(--foreground)">Consumption pricing.</strong> Use less, pay less — maybe with volume breaks (10&cent; a gigabit when you use a little, 9&cent; when you use a lot), but always for what you use.</p></div>
+            <div class="card card--pad"><span class="badge" data-tone="primary" style="margin-bottom:8px">Cloud advantage 03</span><p class="text-muted" style="font-size:var(--fs-sm)"><strong style="color:var(--foreground)">Externally managed.</strong> V P Ns, switches, routers, provisioning — somebody else's job now.</p></div>
+          </div>
+        </div>
+      </div>
+      <div class="memo" id="memoPower"><span class="memo-tag">&#8618; go-live memo</span>Notice what happened at the far right of the slider: run heavy <em>every</em> month and owning wins. Hold that thought — it comes back as cloud disadvantage six.</div>
+    </div>
+  </div>
+</section>
+
+<section id="downsides">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Eyes open &middot; six cloud disadvantages</span>
+      <h2>What the factory gave up at go-live.</h2>
+      <p>The service model trades away six things — know them before your data does.</p>
+    </div>
+    <div class="pizza-grid" style="grid-template-columns:repeat(3,1fr)" data-reveal>
+      <div class="pz"><p class="pz-name">01 &middot; Security</p><p class="pz-desc">No direct control of the servers; reachable by anyone who defeats authentication — which happens all the time. Though flip Episode 4's coin: the big providers hire the best security people alive, so in many ways the cloud is <em>safer</em> than your server room.</p></div>
+      <div class="pz"><p class="pz-name">02 &middot; Data location</p><p class="pz-desc">Your most valuable asset, in someone else's hands. Kept in Romania during a revolution? You may not reach it — and leaving means somehow downloading it all.</p></div>
+      <div class="pz"><p class="pz-name">03 &middot; Auditability</p><p class="pz-desc">How would you actually know your data moved from Seattle to Romania? Tracing transactions inside someone else's cloud is hard.</p></div>
+      <div class="pz"><p class="pz-name">04 &middot; Data format</p><p class="pz-desc">True story: an organization switched cloud accounting providers and had to reformat mountains of accurate data — decimal storage, dollar signs, field lengths — before the new system could load it.</p></div>
+      <div class="pz"><p class="pz-name">05 &middot; Data mining</p><p class="pz-desc">Your vendor might be selling some of your data. Read the S L A and know who profits from it.</p></div>
+      <div class="pz"><p class="pz-name">06 &middot; Long-term expense</p><p class="pz-desc">The generator lesson: extrapolate T C O over many years or a big installation and cloud bills pile up. It is not always cheaper.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="stack">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">The responsibility gradient &middot; own &#8594; rent</span>
+      <h2>Six layers. Who manages each one?</h2>
+      <p>Between owning everything (your own Exchange server) and renting everything (Outlook in a browser) sit two more stops. On-prem is done for you below — build the other three stacks by assigning every layer.</p>
+    </div>
+    <div class="stage stage--pad stage--live bp" data-reveal>
+      <div class="stack-tabs tablist" role="tablist" aria-label="Service models" id="stackTablist">
+        <button class="tab" role="tab" id="tab-iaas" aria-controls="panel-iaas" aria-selected="true">I a a S</button>
+        <button class="tab" role="tab" id="tab-paas" aria-controls="panel-paas" aria-selected="false">P a a S</button>
+        <button class="tab" role="tab" id="tab-saas" aria-controls="panel-saas" aria-selected="false">S a a S</button>
+      </div>
+
+      <div class="tabpanel" role="tabpanel" id="panel-iaas" aria-labelledby="tab-iaas">
+        <p class="text-muted" style="font-size:var(--fs-sm); margin-bottom:var(--sp-3)"><strong style="color:var(--foreground)">Infrastructure as a service:</strong> the provider hands you what is essentially an empty server. Who manages each layer?</p>
+        <div class="layer-rows" data-model="iaas">
+          <div class="layer-row" data-owner="vendor" data-why="The whole point of I a a S: the provider maintains the physical hardware — maybe virtualizing it to give you a private space.">
+            <span class="lr-name">Hardware</span><span class="lr-btns"><button class="btn" data-size="sm" data-pick="you">You</button><button class="btn" data-size="sm" data-pick="vendor">Vendor</button></span><span class="lr-mark"></span>
+          </div>
+          <div class="layer-row" data-owner="you" data-why="An 'empty server' means exactly that — from the operating system up, it's all still yours to install and maintain.">
+            <span class="lr-name">Operating system</span><span class="lr-btns"><button class="btn" data-size="sm" data-pick="you">You</button><button class="btn" data-size="sm" data-pick="vendor">Vendor</button></span><span class="lr-mark"></span>
+          </div>
+          <div class="layer-row" data-owner="you" data-why="Middleware rides on the O S you chose — and in I a a S the O S is yours, so everything stacked on it is too.">
+            <span class="lr-name">Middleware</span><span class="lr-btns"><button class="btn" data-size="sm" data-pick="you">You</button><button class="btn" data-size="sm" data-pick="vendor">Vendor</button></span><span class="lr-mark"></span>
+          </div>
+          <div class="layer-row" data-owner="you" data-why="Same story: above the hardware line, I a a S leaves every layer in your hands — runtime included.">
+            <span class="lr-name">Runtime</span><span class="lr-btns"><button class="btn" data-size="sm" data-pick="you">You</button><button class="btn" data-size="sm" data-pick="vendor">Vendor</button></span><span class="lr-mark"></span>
+          </div>
+          <div class="layer-row" data-owner="you" data-why="Your data never transfers to the vendor in I a a S — they rent you the iron, not the responsibility for what's on it.">
+            <span class="lr-name">Data</span><span class="lr-btns"><button class="btn" data-size="sm" data-pick="you">You</button><button class="btn" data-size="sm" data-pick="vendor">Vendor</button></span><span class="lr-mark"></span>
+          </div>
+          <div class="layer-row" data-owner="you" data-why="Whatever you install on that empty server — a web server, your order system — is yours to run and fix.">
+            <span class="lr-name">Application</span><span class="lr-btns"><button class="btn" data-size="sm" data-pick="you">You</button><button class="btn" data-size="sm" data-pick="vendor">Vendor</button></span><span class="lr-mark"></span>
+          </div>
+        </div>
+        <div class="feedback" role="status" data-model-fb="iaas"></div>
+      </div>
+
+      <div class="tabpanel" role="tabpanel" id="panel-paas" aria-labelledby="tab-paas" hidden>
+        <p class="text-muted" style="font-size:var(--fs-sm); margin-bottom:var(--sp-3)"><strong style="color:var(--foreground)">Platform as a service:</strong> you don't want the hardware <em>or</em> the operating system. Who manages each layer now?</p>
+        <div class="layer-rows" data-model="paas">
+          <div class="layer-row" data-owner="vendor" data-why="Hardware left your plate one model ago — in P a a S it's still the provider's.">
+            <span class="lr-name">Hardware</span><span class="lr-btns"><button class="btn" data-size="sm" data-pick="you">You</button><button class="btn" data-size="sm" data-pick="vendor">Vendor</button></span><span class="lr-mark"></span>
+          </div>
+          <div class="layer-row" data-owner="vendor" data-why="This is the step from I a a S to P a a S: Linux or Windows becomes the vendor's call, not yours.">
+            <span class="lr-name">Operating system</span><span class="lr-btns"><button class="btn" data-size="sm" data-pick="you">You</button><button class="btn" data-size="sm" data-pick="vendor">Vendor</button></span><span class="lr-mark"></span>
+          </div>
+          <div class="layer-row" data-owner="vendor" data-why="The 'platform' in platform as a service IS the middleware and runtime — that's what you're paying them to provide.">
+            <span class="lr-name">Middleware</span><span class="lr-btns"><button class="btn" data-size="sm" data-pick="you">You</button><button class="btn" data-size="sm" data-pick="vendor">Vendor</button></span><span class="lr-mark"></span>
+          </div>
+          <div class="layer-row" data-owner="vendor" data-why="Part of the platform — the vendor keeps the runtime humming so you can just put your thing on it.">
+            <span class="lr-name">Runtime</span><span class="lr-btns"><button class="btn" data-size="sm" data-pick="you">You</button><button class="btn" data-size="sm" data-pick="vendor">Vendor</button></span><span class="lr-mark"></span>
+          </div>
+          <div class="layer-row" data-owner="you" data-why="You put something on the platform — say a web server — and you take responsibility for it and its data. That part never leaves you in P a a S.">
+            <span class="lr-name">Data</span><span class="lr-btns"><button class="btn" data-size="sm" data-pick="you">You</button><button class="btn" data-size="sm" data-pick="vendor">Vendor</button></span><span class="lr-mark"></span>
+          </div>
+          <div class="layer-row" data-owner="you" data-why="The app you deploy on their platform is still your app — 'very little is managed by me' is little, not nothing.">
+            <span class="lr-name">Application</span><span class="lr-btns"><button class="btn" data-size="sm" data-pick="you">You</button><button class="btn" data-size="sm" data-pick="vendor">Vendor</button></span><span class="lr-mark"></span>
+          </div>
+        </div>
+        <div class="feedback" role="status" data-model-fb="paas"></div>
+      </div>
+
+      <div class="tabpanel" role="tabpanel" id="panel-saas" aria-labelledby="tab-saas" hidden>
+        <p class="text-muted" style="font-size:var(--fs-sm); margin-bottom:var(--sp-3)"><strong style="color:var(--foreground)">Software as a service:</strong> Office 365 Outlook — all you need is a browser. Who manages each layer?</p>
+        <div class="layer-rows" data-model="saas">
+          <div class="layer-row" data-owner="vendor" data-why="In S a a S, Microsoft handles everything you'd otherwise have handled yourself — hardware first of all.">
+            <span class="lr-name">Hardware</span><span class="lr-btns"><button class="btn" data-size="sm" data-pick="you">You</button><button class="btn" data-size="sm" data-pick="vendor">Vendor</button></span><span class="lr-mark"></span>
+          </div>
+          <div class="layer-row" data-owner="vendor" data-why="You never see the operating system under Outlook on the web — that's the point.">
+            <span class="lr-name">Operating system</span><span class="lr-btns"><button class="btn" data-size="sm" data-pick="you">You</button><button class="btn" data-size="sm" data-pick="vendor">Vendor</button></span><span class="lr-mark"></span>
+          </div>
+          <div class="layer-row" data-owner="vendor" data-why="Everything between metal and mailbox belongs to the provider in S a a S.">
+            <span class="lr-name">Middleware</span><span class="lr-btns"><button class="btn" data-size="sm" data-pick="you">You</button><button class="btn" data-size="sm" data-pick="vendor">Vendor</button></span><span class="lr-mark"></span>
+          </div>
+          <div class="layer-row" data-owner="vendor" data-why="Theirs — pushed upgrades and all. You just log in.">
+            <span class="lr-name">Runtime</span><span class="lr-btns"><button class="btn" data-size="sm" data-pick="you">You</button><button class="btn" data-size="sm" data-pick="vendor">Vendor</button></span><span class="lr-mark"></span>
+          </div>
+          <div class="layer-row" data-owner="vendor" data-why="The vendor hosts and manages the data layer — which is exactly why Episode 4 warned about lock-in, portability, and reading the S L A.">
+            <span class="lr-name">Data</span><span class="lr-btns"><button class="btn" data-size="sm" data-pick="you">You</button><button class="btn" data-size="sm" data-pick="vendor">Vendor</button></span><span class="lr-mark"></span>
+          </div>
+          <div class="layer-row" data-owner="vendor" data-why="The application is the service — configurable from their menu, never customizable, entirely theirs to run.">
+            <span class="lr-name">Application</span><span class="lr-btns"><button class="btn" data-size="sm" data-pick="you">You</button><button class="btn" data-size="sm" data-pick="vendor">Vendor</button></span><span class="lr-mark"></span>
+          </div>
+        </div>
+        <div class="feedback" role="status" data-model-fb="saas"></div>
+      </div>
+
+      <div class="stack-strip" id="stackStrip" aria-label="The four stacks side by side">
+        <div class="mini-stack is-built" data-strip="onprem">
+          <span class="ms-title">On-prem</span>
+          <ul><li class="is-you">hardware</li><li class="is-you">o s</li><li class="is-you">middleware</li><li class="is-you">runtime</li><li class="is-you">data</li><li class="is-you">app</li></ul>
+          <span class="ms-tag">worked example — all yours</span>
+        </div>
+        <div class="mini-stack is-pending" data-strip="iaas">
+          <span class="ms-title">I a a S</span>
+          <ul><li>hardware</li><li>o s</li><li>middleware</li><li>runtime</li><li>data</li><li>app</li></ul>
+          <span class="ms-tag">build it above</span>
+        </div>
+        <div class="mini-stack is-pending" data-strip="paas">
+          <span class="ms-title">P a a S</span>
+          <ul><li>hardware</li><li>o s</li><li>middleware</li><li>runtime</li><li>data</li><li>app</li></ul>
+          <span class="ms-tag">build it above</span>
+        </div>
+        <div class="mini-stack is-pending" data-strip="saas">
+          <span class="ms-title">S a a S</span>
+          <ul><li>hardware</li><li>o s</li><li>middleware</li><li>runtime</li><li>data</li><li>app</li></ul>
+          <span class="ms-tag">build it above</span>
+        </div>
+      </div>
+      <div class="feedback" data-tone="success" id="stackDone" role="status"><span><strong>All three stacks built.</strong> Gold layers are yours; gray layers are the vendor's. Read the strip left to right and it's the same axis from Episode 1: own everything, control everything, answer for everything — rent everything, control almost nothing, answer for almost nothing. I a a S and P a a S are the gradations between. (Virtualization, middleware, runtime new words? Fine — the axis is the takeaway.)</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="pizza">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Check yourself &middot; the pizza test</span>
+      <h2>Four dinners. Four service models. Sort them.</h2>
+      <p>The same continuum runs through dinner. One of these is famously the tricky one — prove you can tell take-and-bake from delivery.</p>
+    </div>
+    <div class="stage stage--pad" data-reveal>
+      <div class="pizza-grid" id="pizzaGrid">
+        <div class="pz" data-model="onprem"
+             data-why-iaas="If this were I a a S, someone else would have assembled the pizza. You mixed the dough yourself — everything here is yours. That's on-premises."
+             data-why-paas="Delivery means someone else made and cooked it. You did everything in your own kitchen — on-premises."
+             data-why-saas="A pizzeria does it all. Here YOU did it all — the exact opposite end: on-premises.">
+          <p class="pz-name">Home kitchen</p>
+          <p class="pz-desc">You mix the dough, assemble, bake in your oven, serve on your table with your silverware.</p>
+          <div class="pz-btns"><button class="btn" data-size="sm" data-pick="onprem">On-prem</button><button class="btn" data-size="sm" data-pick="iaas">I a a S</button><button class="btn" data-size="sm" data-pick="paas">P a a S</button><button class="btn" data-size="sm" data-pick="saas">S a a S</button></div>
+          <div class="feedback" role="status"></div>
+        </div>
+        <div class="pz" data-model="iaas"
+             data-why-onprem="On-prem means YOU assembled it from raw ingredients. Papa Murphy's handed you a finished pizza to cook — someone else built the base layer."
+             data-why-paas="Here's the famous trap. If Domino's delivers, the COOKING was their job. At Papa Murphy's the oven is still yours — and the oven is your operating system. More responsibility than delivery = I a a S."
+             data-why-saas="A complete service means their oven, their table, their forks. You're still baking this one at home.">
+          <p class="pz-name">Papa Murphy's take &amp; bake</p>
+          <p class="pz-desc">They assemble it. You bake it — plus supply the soda, the table, the silverware.</p>
+          <div class="pz-btns"><button class="btn" data-size="sm" data-pick="onprem">On-prem</button><button class="btn" data-size="sm" data-pick="iaas">I a a S</button><button class="btn" data-size="sm" data-pick="paas">P a a S</button><button class="btn" data-size="sm" data-pick="saas">S a a S</button></div>
+          <div class="feedback" role="status"></div>
+        </div>
+        <div class="pz" data-model="paas"
+             data-why-onprem="You didn't make or cook anything — Domino's did both. Your responsibility is down to soda, table, and silverware."
+             data-why-iaas="I a a S would put the oven on your side. Delivery arrives hot: made AND cooked by them. Only the serving layer is yours — P a a S."
+             data-why-saas="Close — but you're still eating at your own table with your own forks. A complete service would host dinner too.">
+          <p class="pz-name">Domino's delivered</p>
+          <p class="pz-desc">They make it and cook it. Still your soda, your table, your silverware.</p>
+          <div class="pz-btns"><button class="btn" data-size="sm" data-pick="onprem">On-prem</button><button class="btn" data-size="sm" data-pick="iaas">I a a S</button><button class="btn" data-size="sm" data-pick="paas">P a a S</button><button class="btn" data-size="sm" data-pick="saas">S a a S</button></div>
+          <div class="feedback" role="status"></div>
+        </div>
+        <div class="pz" data-model="saas"
+             data-why-onprem="Their dough, their oven, their table, their forks — you brought nothing but appetite. That's the full service, not on-prem."
+             data-why-iaas="I a a S leaves you the oven and everything above it. At a pizzeria you manage nothing at all."
+             data-why-paas="P a a S still leaves the table and silverware to you. Here even those are theirs — the complete service.">
+          <p class="pz-name">Sit-down pizzeria</p>
+          <p class="pz-desc">They make it, bake it, and serve it at their table with their silverware.</p>
+          <div class="pz-btns"><button class="btn" data-size="sm" data-pick="onprem">On-prem</button><button class="btn" data-size="sm" data-pick="iaas">I a a S</button><button class="btn" data-size="sm" data-pick="paas">P a a S</button><button class="btn" data-size="sm" data-pick="saas">S a a S</button></div>
+          <div class="feedback" role="status"></div>
+        </div>
+      </div>
+      <div class="feedback" data-tone="success" id="pizzaDone" role="status">Four for four — and you caught the trick: <strong>take-and-bake is I a a S because the oven is yours</strong>, the way an empty rented server leaves the operating system yours. Same variants, same modalities, easier toppings.</div>
+    </div>
+  </div>
+</section>
+
+<section id="recall">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Before you go &middot; the episode in one breath</span>
+      <h2>Say each answer out loud. Then check.</h2>
+      <p>Four lines, in the video's own words. If one stalls, that's the section to replay.</p>
+    </div>
+    <ol class="recall" id="recallList" data-reveal>
+      <li>
+        <button type="button"><span class="recall__q">The cloud is not a place — it's&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;<strong>a drawing</strong>: the fuzzy symbol analysts draw past the edge of their own network, labeled "the internet." Cloud computing = any computing resources — servers, storage, applications — <strong>reached over the internet and used as services</strong>.</div>
+      </li>
+      <li>
+        <button type="button"><span class="recall__q">"As a service" is the generator trade:&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;own the generator and you own every watt <em>and</em> every cost, wasting what you don't use. Pay the utility for <strong>just what you use</strong>, and the peaks and valleys are <strong>their</strong> problem. Cloud advantages in one breath: <strong>highly scalable, consumption pricing, externally managed</strong>.</div>
+      </li>
+      <li>
+        <button type="button"><span class="recall__q">IaaS, PaaS, SaaS &mdash; the pizza version:&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;make it at home = <strong>on-premises</strong> (every layer yours). Take-and-bake, your oven = <strong>infrastructure as a service</strong>. Delivery, your table and silverware = <strong>platform as a service</strong>. The pizzeria's table and forks = <strong>software as a service</strong>. Same continuum: own everything/control everything ↔ rent everything/almost nothing is your problem.</div>
+      </li>
+      <li>
+        <button type="button"><span class="recall__q">Even in the cloud, what's still yours:&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;<strong>the data you type into it, the process it serves, and the people who have to use it well</strong> — plus the six eyes-open risks: security, data location, auditability, data format, data mining, and honest long-run expense.</div>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section id="finale">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">The decision ledger &middot; closed</span>
+      <h2>Five episodes. One decision, made properly.</h2>
+      <p>The manager's question has an answer now: the order system is software as a service — the vendor's stack behind the cloud symbol, under an S L A. Still yours: the data you type, the process it serves, the people using it well.</p>
+    </div>
+    <div class="stage stage--pad" data-reveal>
+      <div class="ledger-grid" role="table" aria-label="Completed decision ledger">
+        <div class="lg-h" role="columnheader">Criterion</div><div class="lg-h" role="columnheader">Buy</div><div class="lg-h" role="columnheader">Build</div><div class="lg-h lg-rent" role="columnheader">Rent &middot; chosen</div>
+        <div class="lg-crit" role="rowheader">Control<span>who decides how it works</span></div><div class="lg-cell">Medium — your copy, their design</div><div class="lg-cell">Total — every line yours</div><div class="lg-cell lg-rent">Low — configuration only</div>
+        <div class="lg-crit" role="rowheader">Responsibility<span>who carries it when it breaks</span></div><div class="lg-cell">High — your hardware, your support</div><div class="lg-cell">Total — to end of life</div><div class="lg-cell lg-rent">Low — vendor-managed, S L A-backed</div>
+        <div class="lg-crit" role="rowheader">Speed to deploy<span>how fast the floor gets help</span></div><div class="lg-cell">Fast — install and go</div><div class="lg-cell">Slow — months to years</div><div class="lg-cell lg-rent">Near-instant — went live this morning</div>
+        <div class="lg-crit" role="rowheader">Cost shape<span>how the money leaves</span></div><div class="lg-cell">Big check + hidden iceberg</div><div class="lg-cell">Climbing curve, underestimated</div><div class="lg-cell lg-rent">Monthly ≈ true cost — watch the years</div>
+      </div>
+      <div class="stamp-row">
+        <span class="stamp">Signed &middot; Ep 4</span>
+        <span class="stamp stamp--deploy" id="deployStamp">Deployed &middot; SaaS &middot; live</span>
+      </div>
+      <div class="predict-row"><button class="btn" data-variant="primary" id="deployBtn">Stamp it deployed &#8594;</button></div>
+      <div class="feedback" data-tone="success" id="deployNote" role="status"><span id="deployLead"></span> The rush order that started all this? It would sail through today — one system, one entry, no stale copies. Ledger closed.</div>
+    </div>
+    <div class="closer-copy" data-reveal>
+      <h2>The system is live. Now somebody has to run the rollout.</h2>
+      <p>Analysis first, the five-eighths-inch gap, the four-reason gate, an iceberg, a binding quote, and a cloud you can finally point to. The acquisition story is over — but a system this size doesn't roll itself out on time and on budget without losing the shop floor.</p>
+      <p class="tease">Module 6: project management. Someone has to RUN this thing.</p>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<script src="_system/interactions.js"></script>
+<script>
+(function(){
+  "use strict";
+  IS311.reveal("[data-reveal]");
+
+  var progress = document.getElementById("progress");
+  document.addEventListener("scroll", function(){
+    var h = document.documentElement;
+    progress.style.width = (h.scrollTop / (h.scrollHeight - h.clientHeight) * 100) + "%";
+  }, { passive: true });
+
+  var epBadge = document.getElementById("epBadge");
+
+  /* ---- cloud reveal ---- */
+  var drawBtn = document.getElementById("drawBtn");
+  drawBtn.addEventListener("click", function(){
+    document.getElementById("netfig").classList.add("is-revealed");
+    document.getElementById("cloudNote").classList.add("is-shown");
+    drawBtn.disabled = true;
+    drawBtn.textContent = "Drawn — it's a cloud";
+    IS311.announce("Past the router the diagram turns into a cloud: the internet — resources you can reach but don't control.");
+  });
+
+  /* ---- generator vs utility ---- */
+  var GEN_FLAT = 220, WPS_RATE = 0.16;
+  var usage = document.getElementById("usage");
+  var usageVal = document.getElementById("usageVal");
+  var genCost = document.getElementById("genCost"), wpsCost = document.getElementById("wpsCost");
+  var cardGen = document.getElementById("cardGen"), cardWps = document.getElementById("cardWps");
+  var powerFeedback = document.getElementById("powerFeedback");
+  var powerBtns = document.querySelectorAll("[data-power]");
+  var powerGuess = null, sawCross = false, powerVerdict = false;
+  powerBtns.forEach(function(btn){
+    btn.addEventListener("click", function(){
+      powerBtns.forEach(function(b){ b.setAttribute("aria-pressed", "false"); });
+      btn.setAttribute("aria-pressed", "true");
+      if (!powerVerdict) powerGuess = btn.getAttribute("data-power");
+      IS311.announce("Prediction locked. Now drag the usage slider and watch the two bills.");
+    });
+  });
+  function renderPower(){
+    var kwh = Number(usage.value);
+    var wps = Math.round(kwh * WPS_RATE);
+    usageVal.textContent = kwh.toLocaleString();
+    genCost.textContent = "$" + GEN_FLAT;
+    wpsCost.textContent = "$" + wps;
+    var wpsWins = wps < GEN_FLAT;
+    cardWps.classList.toggle("is-winning", wpsWins);
+    cardGen.classList.toggle("is-winning", !wpsWins);
+    if (kwh >= 1400) sawCross = true;
+    if (powerGuess && sawCross && !powerVerdict) {
+      powerVerdict = true;
+      powerFeedback.setAttribute("data-tone", "success");
+      powerFeedback.innerHTML = (powerGuess === "wps"
+        ? "You called it for the typical house: "
+        : "For the typical house, the utility takes it: ")
+        + "light-use months cost almost nothing as a service, while the generator charges the same whether you're home or not. <strong>But you just found the crossover</strong> — past about 1,375 kWh every single month, owning wins. Pay-for-use is a trade, not a free lunch.";
+      powerFeedback.classList.add("is-shown");
+      document.getElementById("memoPower").classList.add("is-shown");
+      IS311.announce("Verdict shown: as-a-service wins at typical usage; constant heavy usage flips it to owning.");
+    }
+  }
+  usage.addEventListener("input", renderPower);
+  renderPower();
+
+  /* ---- stack builder ---- */
+  IS311.tabs(document.getElementById("stack"));
+  var models = { iaas: false, paas: false, saas: false };
+  var stackDone = document.getElementById("stackDone");
+  Object.keys(models).forEach(function(model){
+    var rows = Array.prototype.slice.call(document.querySelectorAll('.layer-rows[data-model="' + model + '"] .layer-row'));
+    var fb = document.querySelector('[data-model-fb="' + model + '"]');
+    var solved = 0;
+    rows.forEach(function(row){
+      var owner = row.getAttribute("data-owner");
+      var mark = row.querySelector(".lr-mark");
+      row.querySelectorAll("[data-pick]").forEach(function(btn){
+        btn.addEventListener("click", function(){
+          if (row.classList.contains("is-done")) return;
+          if (btn.getAttribute("data-pick") === owner) {
+            row.classList.add("is-done");
+            mark.textContent = owner === "you" ? "✓ you manage" : "✓ vendor's job";
+            solved++;
+            fb.classList.remove("is-shown");
+            IS311.announce("Correct. " + solved + " of 6 layers assigned.");
+            if (solved === rows.length) {
+              models[model] = true;
+              var strip = document.querySelector('[data-strip="' + model + '"]');
+              var youLayers = { iaas: [1, 2, 3, 4, 5], paas: [4, 5], saas: [] }[model];
+              Array.prototype.forEach.call(strip.querySelectorAll("li"), function(li, i){
+                if (youLayers.indexOf(i) !== -1) li.classList.add("is-you");
+              });
+              strip.classList.remove("is-pending");
+              strip.classList.add("is-built");
+              strip.querySelector(".ms-tag").textContent = "built ✓";
+              IS311.pulseOnce(strip);
+              IS311.announce(model + " stack complete.");
+              if (models.iaas && models.paas && models.saas) {
+                stackDone.classList.add("is-shown");
+                IS311.pulseOnce(stackDone);
+                IS311.announce("All three stacks built. The gradient from owning to renting is complete.");
+              }
+            }
+          } else {
+            fb.setAttribute("data-tone", "danger");
+            fb.textContent = row.getAttribute("data-why");
+            fb.classList.add("is-shown");
+            IS311.announce("Not that layer's owner. " + row.getAttribute("data-why"));
+          }
+        });
+      });
+    });
+  });
+
+  /* ---- pizza sorter ---- */
+  var pizzas = Array.prototype.slice.call(document.querySelectorAll("#pizzaGrid .pz"));
+  var pizzaSolved = 0;
+  var pizzaDone = document.getElementById("pizzaDone");
+  var modelNames = { onprem: "on-premises", iaas: "infrastructure as a service", paas: "platform as a service", saas: "software as a service" };
+  pizzas.forEach(function(pz){
+    var model = pz.getAttribute("data-model");
+    var fb = pz.querySelector(".feedback");
+    pz.querySelectorAll("[data-pick]").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        if (pz.classList.contains("is-done")) return;
+        var pick = btn.getAttribute("data-pick");
+        if (pick === model) {
+          pz.classList.add("is-done");
+          pizzaSolved++;
+          fb.setAttribute("data-tone", "success");
+          fb.textContent = "Yes — " + modelNames[model] + ". " + pizzaSolved + " of 4 sorted.";
+          fb.classList.add("is-shown");
+          IS311.announce("Correct: " + modelNames[model] + ".");
+          if (pizzaSolved === pizzas.length) {
+            pizzaDone.classList.add("is-shown");
+            IS311.pulseOnce(pizzaDone);
+            IS311.announce("All four dinners sorted onto the service continuum.");
+          }
+        } else {
+          fb.setAttribute("data-tone", "danger");
+          fb.textContent = pz.getAttribute("data-why-" + pick);
+          fb.classList.add("is-shown");
+          IS311.announce("Not quite — check who owns the oven.");
+        }
+      });
+    });
+  });
+
+  /* ---- deploy stamp + gut callback ---- */
+  var deployBtn = document.getElementById("deployBtn");
+  deployBtn.addEventListener("click", function(){
+    document.getElementById("deployStamp").classList.add("is-shown");
+    var lead = document.getElementById("deployLead");
+    var gut = null;
+    try { gut = window.localStorage.getItem("is311.m05.gut"); } catch (e) {}
+    if (gut === "rent") lead.textContent = "For the record: your Episode 1 gut said rent — the analysis caught up to you, with reasons attached.";
+    else if (gut === "buy" || gut === "build") lead.textContent = "For the record: your Episode 1 gut said " + gut + ". The analysis went the other way — and now you can name exactly why.";
+    else lead.textContent = "Five episodes ago this was a gut call. Now it's a defended decision.";
+    document.getElementById("deployNote").classList.add("is-shown");
+    deployBtn.disabled = true;
+    deployBtn.textContent = "Deployed";
+    epBadge.textContent = "Deployed · live";
+    epBadge.setAttribute("data-tone", "success");
+    IS311.pulseOnce(document.getElementById("deployStamp"));
+    IS311.announce("Deployed. The module's decision ledger is closed. Next: Module 6, project management.");
+  });
+
+  /* ---------------- Recall: the video in one breath ---------------- */
+  IS311.recall(document.getElementById("recallList"));
+})();
+</script>
+<!-- IS311_TUTOR_START -->
+<style>
+  .ist311-fab{position:fixed;right:24px;bottom:24px;z-index:2147482000;display:inline-flex;align-items:center;gap:10px;
+    padding:12px 18px 12px 15px;border:0;cursor:pointer;border-radius:var(--radius-full,999px);
+    font-family:var(--font-display,system-ui);font-weight:700;font-size:15px;color:hsl(var(--ink,240 6% 10%));
+    background:linear-gradient(135deg,hsl(var(--gold,48 100% 51%)),hsl(var(--gold-deep,44 100% 44%)));
+    box-shadow:var(--shadow-lg,0 16px 40px -12px rgba(20,20,24,.22));
+    transition:transform var(--dur-fast,200ms) var(--ease-out,ease),box-shadow var(--dur-fast,200ms) var(--ease-out,ease)}
+  .ist311-fab:hover{transform:translateY(-2px);box-shadow:var(--shadow-lg),var(--shadow-gold,0 8px 24px -8px rgba(196,158,0,.45))}
+  .ist311-fab:focus-visible{outline:3px solid var(--ring,rgba(196,158,0,.55));outline-offset:3px}
+  .ist311-fab svg{width:22px;height:22px;display:block}
+  .ist311-fab .ist311-dot{width:9px;height:9px;border-radius:50%;background:hsl(var(--ink,240 6% 10%));animation:ist311pulse 2.6s infinite}
+  @keyframes ist311pulse{0%{box-shadow:0 0 0 0 hsl(var(--ink,240 6% 10%) / .45)}70%{box-shadow:0 0 0 10px transparent}100%{box-shadow:0 0 0 0 transparent}}
+  .ist311-scrim{position:fixed;inset:0;z-index:2147482050;background:hsl(var(--ink,240 6% 10%) / .34);
+    -webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity var(--dur-base,320ms)}
+  .ist311-panel{position:fixed;right:0;top:0;height:100dvh;height:100vh;width:min(440px,100vw);z-index:2147482100;
+    display:flex;flex-direction:column;transform:translateX(104%);transition:transform var(--dur-slow,520ms) var(--ease-out,ease);
+    background:hsl(var(--bone,42 45% 97%) / .88);-webkit-backdrop-filter:blur(22px) saturate(1.4);backdrop-filter:blur(22px) saturate(1.4);
+    border-left:1px solid var(--border,rgba(20,20,24,.12));box-shadow:-24px 0 60px hsl(var(--ink,240 6% 10%) / .28)}
+  .ist311-panel[hidden],.ist311-scrim[hidden]{display:none}
+  .ist311-open .ist311-panel{transform:translateX(0)}
+  .ist311-open .ist311-scrim{opacity:1;pointer-events:auto}
+  .ist311-head{display:flex;align-items:center;gap:12px;padding:15px 15px 13px;border-bottom:1px solid var(--border,rgba(20,20,24,.12));
+    font-family:var(--font-display,system-ui)}
+  .ist311-ring{width:34px;height:34px;flex:0 0 auto;border-radius:50%;border:3px solid hsl(var(--gold,48 100% 51%));display:grid;place-items:center;
+    font-weight:800;font-size:11px;color:hsl(var(--ink,240 6% 10%));background:var(--surface-2,rgba(255,255,255,.86))}
+  .ist311-title{font-weight:800;font-size:15px;color:hsl(var(--ink,240 6% 10%));line-height:1.15}
+  .ist311-sub{font-size:11.5px;color:var(--muted-foreground,#5A5A62);font-family:var(--font-mono,monospace);letter-spacing:.01em;margin-top:1px}
+  .ist311-x{margin-left:auto;width:34px;height:34px;border:0;border-radius:var(--radius-sm,8px);cursor:pointer;background:hsl(var(--ink,240 6% 10%) / .06);
+    color:hsl(var(--ink,240 6% 10%));font-size:21px;line-height:1;display:grid;place-items:center;transition:background var(--dur-instant,120ms)}
+  .ist311-x:hover{background:hsl(var(--ink,240 6% 10%) / .13)}
+  .ist311-x:focus-visible{outline:3px solid var(--ring,rgba(196,158,0,.55));outline-offset:2px}
+  .ist311-body{flex:1;min-height:0;position:relative;background:#fff}
+  .ist311-body iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+  .ist311-load{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;
+    color:var(--muted-foreground,#5A5A62);font-family:var(--font-mono,monospace);font-size:13px}
+  @media (prefers-reduced-motion:reduce){.ist311-fab,.ist311-panel,.ist311-scrim{transition:none}.ist311-fab .ist311-dot{animation:none}}
+</style>
+<button class="ist311-fab" type="button" id="ist311-fab" aria-haspopup="dialog" aria-expanded="false" aria-controls="ist311-panel">
+  <span class="ist311-dot" aria-hidden="true"></span>
+  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4.2 5.6A2.4 2.4 0 0 1 6.6 3.2h10.8A2.4 2.4 0 0 1 19.8 5.6v6.6a2.4 2.4 0 0 1-2.4 2.4H10l-4.1 3.3a.55.55 0 0 1-.9-.43V14.6a2.4 2.4 0 0 1-.6-1.6z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="9" cy="9" r="1" fill="currentColor"/><circle cx="12.4" cy="9" r="1" fill="currentColor"/><circle cx="15.8" cy="9" r="1" fill="currentColor"/></svg>
+  Ask the AI Tutor
+</button>
+<div class="ist311-scrim" id="ist311-scrim" hidden></div>
+<aside class="ist311-panel" id="ist311-panel" role="dialog" aria-modal="true" aria-label="IS 311 AI Tutor" hidden>
+  <div class="ist311-head">
+    <span class="ist311-ring" aria-hidden="true">311</span>
+    <div>
+      <div class="ist311-title">IS 311 AI Tutor</div>
+      <div class="ist311-sub">Module 6 &middot; ask about this lesson</div>
+    </div>
+    <button class="ist311-x" type="button" id="ist311-close" aria-label="Close AI Tutor">&times;</button>
+  </div>
+  <div class="ist311-body">
+    <div class="ist311-load" id="ist311-load">Loading the tutor&hellip;</div>
+    <iframe id="ist311-frame" title="IS 311 AI Tutor" data-src="https://www.playlab.ai/embedded/cmt33u8fa1jz7m50x1e9ayc7e" allow="clipboard-write" loading="lazy"></iframe>
+  </div>
+</aside>
+<script>
+(function(){
+  // b-roll capture guard: the capture fitter loads pages with ?cap=N and only
+  // hides sections inside <main>; a fixed pill would land in every frame.
+  if (new URLSearchParams(location.search).has('cap')) {
+    ['ist311-fab','ist311-panel','ist311-scrim'].forEach(function(id){
+      var n=document.getElementById(id); if(n&&n.parentNode){n.parentNode.removeChild(n);}
+    });
+    return;
+  }
+  var root=document.documentElement,
+      fab=document.getElementById('ist311-fab'),
+      panel=document.getElementById('ist311-panel'),
+      scrim=document.getElementById('ist311-scrim'),
+      closeBtn=document.getElementById('ist311-close'),
+      frame=document.getElementById('ist311-frame'),
+      load=document.getElementById('ist311-load'),
+      lastFocus=null, loaded=false;
+  function openPanel(){
+    if(!loaded){ loaded=true; frame.src=frame.getAttribute('data-src');
+      frame.addEventListener('load',function(){ load.style.display='none'; }); }
+    lastFocus=document.activeElement;
+    panel.hidden=false; scrim.hidden=false;
+    requestAnimationFrame(function(){ root.classList.add('ist311-open'); });
+    fab.setAttribute('aria-expanded','true');
+    closeBtn.focus();
+    document.addEventListener('keydown',onKey);
+  }
+  function closePanel(){
+    root.classList.remove('ist311-open');
+    fab.setAttribute('aria-expanded','false');
+    document.removeEventListener('keydown',onKey);
+    setTimeout(function(){ panel.hidden=true; scrim.hidden=true; },400);
+    if(lastFocus&&lastFocus.focus){lastFocus.focus();}else{fab.focus();}
+  }
+  function onKey(e){ if(e.key==='Escape'||e.key==='Esc'){ closePanel(); } }
+  fab.addEventListener('click',openPanel);
+  closeBtn.addEventListener('click',closePanel);
+  scrim.addEventListener('click',closePanel);
+})();
+</script>
+<!-- IS311_TUTOR_END -->
+</body>
+</html>

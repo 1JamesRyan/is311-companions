@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>IS 311 · Module 06 · Video 2 — Buying Off-the-Shelf and the Five-Eighths-Inch Problem</title>
+<meta name="description" content="Interactive companion to UW Oshkosh IS 311 Module 6, Video 2: fact-check the four advantages of buying, test a stock door against a real doorway, and watch shadow IT pile hidden cost under the sticker price." />
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="_system/theme.css" />
+<link rel="stylesheet" href="_system/components.css" />
+
+<style>
+/* ---- M05 blueprint/workshop accents (page-scoped) ---- */
+.m05-hero { padding: clamp(96px, 14vh, 150px) 0 clamp(50px, 7vh, 80px); }
+.m05-hero h1 { font-size: var(--fs-4xl); line-height: .98; max-width: 17ch; margin: .6rem 0 1rem; }
+.m05-hero .lede { font-size: var(--fs-lg); color: var(--muted-foreground); max-width: 50ch; margin-bottom: var(--sp-6); }
+.m05-q { border-left: 3px solid var(--primary-deep); padding: var(--sp-5) var(--sp-6); background: var(--surface-1); border-radius: 0 var(--radius-lg) var(--radius-lg) 0; }
+.m05-q p { font-size: var(--fs-xl); font-weight: 500; line-height: 1.5; letter-spacing: -.01em; }
+.m05-q em { font-style: normal; color: var(--primary-deep); font-weight: 700; }
+.m05-q .cite { display: block; margin-top: var(--sp-3); font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .1em; text-transform: uppercase; color: var(--muted-foreground); }
+.ep-strip { display: flex; gap: var(--sp-2); margin-top: var(--sp-6); flex-wrap: wrap; }
+.ep { font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .08em; text-transform: uppercase; padding: 4px 10px; border: 1px solid var(--border); border-radius: var(--radius-full); color: var(--subtle-foreground); background: var(--surface-1); }
+.ep.is-now { border-color: hsl(var(--gold-deep) / .5); color: var(--primary-deep); background: hsl(var(--gold) / .1); font-weight: 600; }
+.ep.is-done { color: var(--muted-foreground); }
+.ep.is-done::before { content: "\2713 "; color: var(--success-fg); }
+
+.bp { background-image: linear-gradient(hsl(var(--ink) / .045) 1px, transparent 1px), linear-gradient(90deg, hsl(var(--ink) / .045) 1px, transparent 1px); background-size: 28px 28px; }
+.measure { display: flex; align-items: center; gap: 10px; font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .1em; color: var(--muted-foreground); text-transform: uppercase; margin: var(--sp-4) 0; }
+.measure::before, .measure::after { content: ""; flex: 1; height: 1px; background: repeating-linear-gradient(90deg, hsl(var(--ink) / .35) 0 6px, transparent 6px 10px); }
+.memo { border-left: 3px solid var(--primary-deep); background: hsl(var(--gold) / .06); padding: var(--sp-3) var(--sp-4); border-radius: 0 var(--radius) var(--radius) 0; font-size: var(--fs-sm); color: var(--muted-foreground); opacity: 0; max-height: 0; overflow: hidden; margin-top: 0; transition: opacity var(--dur-base), max-height var(--dur-base) var(--ease-out), margin-top var(--dur-base); }
+.memo.is-shown { opacity: 1; max-height: 220px; margin-top: var(--sp-5); }
+.memo .memo-tag { display: block; font-family: var(--font-mono); font-size: .62rem; letter-spacing: .14em; text-transform: uppercase; color: var(--primary-deep); margin-bottom: 4px; }
+.setup { font-size: var(--fs-xl); font-weight: 600; margin: var(--sp-3) 0 var(--sp-2); max-width: 48ch; letter-spacing: -.01em; }
+
+/* ---- claim deck ---- */
+.claims { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-3); }
+@media (max-width: 780px) { .claims { grid-template-columns: 1fr; } }
+.claim { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-1-solid); padding: var(--sp-4); display: flex; flex-direction: column; gap: var(--sp-3); }
+.claim.is-done { border-color: var(--success-bd); background: var(--success-bg); }
+.claim .ctag { font-family: var(--font-mono); font-size: .62rem; letter-spacing: .14em; text-transform: uppercase; color: var(--primary-deep); }
+.claim .ctext { font-weight: 600; font-size: var(--fs-sm); flex: 1; }
+.claim .cbtns { display: flex; gap: var(--sp-2); }
+
+/* ---- door fit ---- */
+.doorfit { display: grid; grid-template-columns: 1fr 1.1fr; gap: clamp(20px, 3vw, 44px); align-items: start; }
+@media (max-width: 860px) { .doorfit { grid-template-columns: 1fr; } }
+.door-figure { display: flex; flex-direction: column; gap: var(--sp-3); align-items: center; padding: var(--sp-4); }
+.door-figure svg { width: 100%; max-width: 330px; height: auto; }
+.door-cap { font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .1em; text-transform: uppercase; color: var(--muted-foreground); text-align: center; }
+.predict-row { display: flex; gap: var(--sp-3); margin: var(--sp-4) 0; flex-wrap: wrap; }
+.predict-row .btn[aria-pressed="true"] { background: var(--primary); border-color: hsl(var(--gold-deep)); }
+#gapLayer { opacity: 0; transition: opacity var(--dur-slow) var(--ease-out); }
+#gapLayer.is-shown { opacity: 1; }
+
+/* ---- shadow IT accumulator ---- */
+.sticker { display: flex; align-items: baseline; gap: var(--sp-3); flex-wrap: wrap; }
+.sticker .metric__value { font-size: var(--fs-3xl); }
+.workarounds { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-3); margin: var(--sp-5) 0; }
+@media (max-width: 780px) { .workarounds { grid-template-columns: 1fr; } }
+.wa { text-align: left; padding: var(--sp-4); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-1-solid); cursor: pointer; font: inherit; transition: border-color var(--dur-fast), background var(--dur-fast); }
+.wa:hover { border-color: hsl(var(--gold-deep) / .5); }
+.wa[aria-pressed="true"] { border-color: var(--danger-bd); background: var(--danger-bg); cursor: default; }
+.wa strong { display: block; font-size: var(--fs-sm); margin-bottom: 2px; }
+.wa span { font-size: var(--fs-xs); color: var(--muted-foreground); }
+.wa .wa-cost { display: block; margin-top: 6px; font-family: var(--font-mono); font-size: var(--fs-2xs); color: var(--danger-fg); opacity: 0; transition: opacity var(--dur-base); }
+.wa[aria-pressed="true"] .wa-cost { opacity: 1; }
+.iceberg-meters { display: flex; gap: var(--sp-8); flex-wrap: wrap; margin-top: var(--sp-4); }
+
+/* ---- ledger ---- */
+.ledger-grid { display: grid; grid-template-columns: 1.15fr 1fr 1fr 1fr; gap: 1px; background: var(--border); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; font-size: var(--fs-sm); margin-top: var(--sp-5); }
+.ledger-grid > div { background: var(--surface-1-solid); padding: 12px 14px; }
+.lg-h { font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .1em; text-transform: uppercase; color: var(--muted-foreground); }
+.lg-crit { font-weight: 700; font-size: var(--fs-sm); }
+.lg-crit span { display: block; font-weight: 400; font-size: .72rem; color: var(--subtle-foreground); }
+.lg-cell { color: var(--subtle-foreground); font-family: var(--font-mono); font-size: var(--fs-xs); }
+.lg-cell.lg-now { background: hsl(var(--gold) / .07); color: var(--muted-foreground); font-family: var(--font-display); opacity: 0; transition: opacity var(--dur-slow) var(--ease-out); }
+.ledger-grid.is-inked .lg-cell.lg-now { opacity: 1; }
+.lg-h.lg-now-h { color: var(--primary-deep); }
+
+.closer { text-align: center; padding: clamp(50px, 8vh, 90px) 0 clamp(80px, 10vh, 120px); }
+.closer h2 { font-size: var(--fs-3xl); max-width: 22ch; margin: 0 auto var(--sp-3); }
+.closer p { color: var(--muted-foreground); max-width: 52ch; margin: 0 auto; }
+.closer .tease { font-family: var(--font-mono); font-size: var(--fs-sm); color: var(--primary-deep); margin-top: var(--sp-5); }
+#shadowDone.is-shown, #claimsDone.is-shown { max-height: 420px; }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="site-header__inner">
+    <a class="brand" href="#top"><span class="brand-ring" aria-hidden="true"></span>IS 311 <span class="brand-label">&middot; UW Oshkosh</span></a>
+    <div class="cluster">
+      <span class="badge">Module 6 &middot; Video 2 of 5</span>
+      <span class="badge" data-tone="danger" id="epBadge">Buy road &middot; walking</span>
+    </div>
+  </div>
+  <div class="header-progress" id="progress"></div>
+</header>
+
+<main id="top">
+
+<section class="m05-hero bp">
+  <div class="wrap">
+    <span class="kicker">The Door Factory Decision &middot; Episode 2</span>
+    <h1>Demo day — and the five-eighths-inch problem.</h1>
+    <p class="lede">The first vendor is on-site. Standard orders glide across the big screen and the plant manager is ready to sign. Then the machinist asks for one architectural order.</p>
+    <div class="m05-q card" data-reveal>
+      <p>This package embodies the best practices of an <em>entire industry</em>. So how could it possibly miss <em>your</em> factory?</p>
+      <span class="cite">Episode 2's driving question &middot; answer hides in a doorway</span>
+    </div>
+    <div class="ep-strip" aria-label="Episode tracker">
+      <span class="ep is-done">Ep 1 &middot; three roads</span>
+      <span class="ep is-now">Ep 2 &middot; buy</span>
+      <span class="ep">Ep 3 &middot; build</span>
+      <span class="ep">Ep 4 &middot; the call</span>
+      <span class="ep">Ep 5 &middot; go-live</span>
+    </div>
+  </div>
+</section>
+
+<section id="advantages">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Give the road its due &middot; four advantages</span>
+      <h2>Before the stumble: fact-check the sales pitch.</h2>
+      <p>The sales engineer makes four claims about buying off the shelf — and slips in a rumor you've heard around the shop. Call each one true or false before you get the answer.</p>
+    </div>
+    <div class="stage stage--pad" data-reveal>
+      <div class="claims" id="claims">
+        <div class="claim" data-truth="true" data-yes="True — faster deployment. Often it really is download, run, boom: software. Enterprise rollouts add back-end complexity, but buying is still the fast lane compared to building." data-no="It's actually true. Buying dramatically cuts time to implementation — often it's download, run, done. That speed is advantage number one.">
+          <span class="ctag">Claim 01</span>
+          <p class="ctext">"You'll be live faster with this than with anything you could build."</p>
+          <div class="cbtns"><button class="btn" data-size="sm" data-pick="true">True</button><button class="btn" data-size="sm" data-pick="false">False</button></div>
+          <div class="feedback" role="status"></div>
+        </div>
+        <div class="claim" data-truth="true" data-yes="True — knowledge infusion. Commercial products carry industry best practices and the experience of everyone who built and bought them. Lotus 1-2-3 lost, Excel won — and even Google Sheets still feels like what Excel taught the world a spreadsheet is." data-no="It's actually true — this is knowledge infusion. You inherit the accumulated wisdom of the market, the way every modern spreadsheet still carries what Excel normalized after it beat Lotus 1-2-3.">
+          <span class="ctag">Claim 02</span>
+          <p class="ctext">"Buy this and you inherit the whole industry's know-how, even if your team has none."</p>
+          <div class="cbtns"><button class="btn" data-size="sm" data-pick="true">True</button><button class="btn" data-size="sm" data-pick="false">False</button></div>
+          <div class="feedback" role="status"></div>
+        </div>
+        <div class="claim" data-truth="true" data-yes="True — economy of scale. You don't bear the total development cost; you pay a small marginal price for your licenses. Cheaper than building, and sometimes cheaper than renting in total cost of ownership." data-no="It's actually true. Thousands of customers split the development cost, so you pay a marginal license price — far less than building, sometimes even less than renting over a lifetime.">
+          <span class="ctag">Claim 03</span>
+          <p class="ctext">"You'll pay a fraction of what this software cost to create."</p>
+          <div class="cbtns"><button class="btn" data-size="sm" data-pick="true">True</button><button class="btn" data-size="sm" data-pick="false">False</button></div>
+          <div class="feedback" role="status"></div>
+        </div>
+        <div class="claim" data-truth="false" data-yes="False — and here's why: a vendor has to SELL this thing. A mature product with a real customer base is market-tested and reasonably bug free. Quality is an advantage of buying, not a sacrifice." data-no="This one's the rumor. Market survival is a quality filter — if the product were bad, nobody would buy it, and it wouldn't still be on the market. Mature commercial software is tested by thousands of customers before you.">
+          <span class="ctag">Shop rumor</span>
+          <p class="ctext">"Off-the-shelf software is usually lower quality than what you'd build in-house."</p>
+          <div class="cbtns"><button class="btn" data-size="sm" data-pick="true">True</button><button class="btn" data-size="sm" data-pick="false">False</button></div>
+          <div class="feedback" role="status"></div>
+        </div>
+      </div>
+      <div class="feedback" data-tone="success" id="claimsDone" role="status">Four for four: <strong>faster deployment, knowledge infusion, economy-of-scale cost, market-tested quality.</strong> Buying is the solid, conservative road — which is exactly why the next ten minutes of the demo hurt.</div>
+      <div class="memo" id="memo1"><span class="memo-tag">&#8618; shop memo</span>The room is nodding. Then the machinist asks the vendor to enter one of your custom hospital doors — an architectural order. Scroll on.</div>
+    </div>
+  </div>
+</section>
+
+<section id="doorfit">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">The signature analogy &middot; fit of the process model</span>
+      <h2>Will a big-box door fit this doorway?</h2>
+      <p>A stock door from the home improvement store measures 3'0" &times; 7'0" — the trade calls it a "three oh seven oh." The doorway below is from a real architectural spec. Make your call.</p>
+    </div>
+    <div class="stage stage--pad stage--live bp" data-reveal>
+      <div class="doorfit">
+        <figure class="door-figure card">
+          <svg viewBox="0 0 300 340" role="img" aria-label="Blueprint of a doorway opening measuring two feet eleven and five eighths inches wide by six feet ten and three quarters inches tall, with a stock three foot by seven foot door overlaid to show the mismatch">
+            <rect x="60" y="30" width="180" height="280" fill="none" stroke="currentColor" stroke-width="2.5" opacity=".75"/>
+            <line x1="60" y1="18" x2="240" y2="18" stroke="currentColor" stroke-width="1" opacity=".5" stroke-dasharray="5 4"/>
+            <text x="150" y="12" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11" fill="currentColor">2' 11 5/8"</text>
+            <line x1="48" y1="30" x2="48" y2="310" stroke="currentColor" stroke-width="1" opacity=".5" stroke-dasharray="5 4"/>
+            <text x="38" y="175" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11" fill="currentColor" transform="rotate(-90 38 175)">6' 10 3/4"</text>
+            <circle cx="222" cy="176" r="5" fill="none" stroke="currentColor" stroke-width="2" opacity=".6"/>
+            <g id="gapLayer">
+              <rect x="56" y="22" width="190" height="292" fill="none" stroke="#b0532f" stroke-width="2.5" stroke-dasharray="8 5"/>
+              <text x="150" y="336" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11" fill="#b0532f">stock 3'0" x 7'0" — proud on every edge</text>
+              <line x1="240" y1="60" x2="246" y2="60" stroke="#b0532f" stroke-width="2.5"/>
+              <text x="252" y="64" font-family="IBM Plex Mono, monospace" font-size="10" fill="#b0532f">+3/8"</text>
+              <line x1="150" y1="310" x2="150" y2="314" stroke="#b0532f" stroke-width="2.5"/>
+              <text x="158" y="326" font-family="IBM Plex Mono, monospace" font-size="10" fill="#b0532f">+1 1/4"</text>
+            </g>
+          </svg>
+          <figcaption class="door-cap">Architectural opening &middot; hospital job &middot; sheet A-401</figcaption>
+        </figure>
+        <div>
+          <p class="setup" style="font-size:var(--fs-lg)">The stock door: does it fit?</p>
+          <div class="predict-row" role="group" aria-label="Your prediction">
+            <button class="btn" data-size="lg" data-fit="yes" aria-pressed="false">Fits — fractions of an inch don't matter</button>
+            <button class="btn" data-size="lg" data-fit="no" aria-pressed="false">Won't fit — the building wins</button>
+          </div>
+          <div class="feedback" id="fitFeedback" role="status"></div>
+          <div class="memo" id="memo2"><span class="memo-tag">&#8618; shop memo</span>Swap the words: the doorway is your <strong>business process</strong>; the stock door is the <strong>packaged software</strong>. Generalized to fit as many businesses as possible — close, standard, and possibly wrong by five eighths of an inch. On the demo screen, the package just choked on your custom-order workflow.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="shadowit">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Not easy to modify &middot; disadvantage two</span>
+      <h2>The sticker says $50,000. What does the gap really cost?</h2>
+      <p>Packaged software resists modification — so people go <em>around</em> it. In the meeting, the workarounds start flying. Approve each one and watch what grows under the sticker price.</p>
+    </div>
+    <div class="stage stage--pad" data-reveal>
+      <div class="sticker">
+        <div class="metric"><span class="metric__label">Sticker price</span><span class="metric__value">$50,000</span></div>
+        <div class="metric"><span class="metric__label">Hidden annual cost</span><span class="metric__value" data-tone="primary" id="hiddenCost">$0</span></div>
+        <div class="metric"><span class="metric__label">Side systems</span><span class="metric__value" id="sideSystems">0</span></div>
+        <div class="metric"><span class="metric__label">People quietly maintaining them</span><span class="metric__value" id="shadowPeople">0</span></div>
+      </div>
+      <div class="workarounds" id="workarounds">
+        <button class="wa" data-cost="9000" data-people="1" aria-pressed="false">
+          <strong>The measurements spreadsheet</strong>
+          <span>"Easy — we keep custom specs in a spreadsheet and paste them in." A bolt-on beside the package.</span>
+          <span class="wa-cost">+$9,000/yr &middot; +1 quiet owner</span>
+        </button>
+        <button class="wa" data-cost="6000" data-people="1" aria-pressed="false">
+          <strong>The screen mask</strong>
+          <span>A skin over the vendor's screens so they look like the old system nobody wants to let go of.</span>
+          <span class="wa-cost">+$6,000/yr &middot; +1 quiet owner</span>
+        </button>
+        <button class="wa" data-cost="11000" data-people="1" aria-pressed="false">
+          <strong>The user exit</strong>
+          <span>Step out of the package to run the tolerance calculator, then carry the answer back in by hand.</span>
+          <span class="wa-cost">+$11,000/yr &middot; +1 quiet owner</span>
+        </button>
+        <button class="wa" data-cost="14000" data-people="1" aria-pressed="false">
+          <strong>The nightly re-entry script</strong>
+          <span>Workflow programming that re-keys architectural orders into the package after hours.</span>
+          <span class="wa-cost">+$14,000/yr &middot; +1 quiet owner</span>
+        </button>
+      </div>
+      <div class="feedback" data-tone="danger" id="shadowDone" role="status"><span><strong>$40,000 a year and four side systems that appear on no org chart — this is shadow I T.</strong> A crew quietly maintaining little solutions so the primary solution can work. None of it was on the invoice, and it never stops accruing. And remember the third disadvantage riding along: the hardware, the network, and the people under all of this are yours too — when you buy, you own the infrastructure.</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="ledger">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">The decision ledger &middot; entry two</span>
+      <h2>Ink the Buy column.</h2>
+      <p>Weigh it honestly: four real advantages against a generalized fit, workaround sprawl, and an infrastructure bill with your name on it.</p>
+    </div>
+    <div class="stage stage--pad" data-reveal>
+      <button class="btn" data-variant="primary" id="inkBtn">Ink the Buy column &#8594;</button>
+      <div class="ledger-grid" id="ledgerGrid" role="table" aria-label="Decision ledger with Buy column being added">
+        <div class="lg-h" role="columnheader">Criterion</div><div class="lg-h lg-now-h" role="columnheader">Buy &middot; today</div><div class="lg-h" role="columnheader">Build</div><div class="lg-h" role="columnheader">Rent</div>
+        <div class="lg-crit" role="rowheader">Control<span>who decides how it works</span></div><div class="lg-cell lg-now">Medium — your copy, their design</div><div class="lg-cell">&mdash;</div><div class="lg-cell">&mdash;</div>
+        <div class="lg-crit" role="rowheader">Responsibility<span>who carries it when it breaks</span></div><div class="lg-cell lg-now">High — your hardware, your support</div><div class="lg-cell">&mdash;</div><div class="lg-cell">&mdash;</div>
+        <div class="lg-crit" role="rowheader">Speed to deploy<span>how fast the floor gets help</span></div><div class="lg-cell lg-now">Fast — install and go</div><div class="lg-cell">&mdash;</div><div class="lg-cell">&mdash;</div>
+        <div class="lg-crit" role="rowheader">Cost shape<span>how the money leaves</span></div><div class="lg-cell lg-now">Big check + hidden workaround costs</div><div class="lg-cell">&mdash;</div><div class="lg-cell">&mdash;</div>
+      </div>
+      <div class="feedback" data-tone="info" id="ledgerNote" role="status">Buy: inked. A clear-eyed trade — and for many businesses still a good one. But two columns are still blank.</div>
+    </div>
+  </div>
+</section>
+
+<section id="recall">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Before you go &middot; the episode in one breath</span>
+      <h2>Say each answer out loud. Then check.</h2>
+      <p>Four lines, in the video's own words. If one stalls, that's the section to replay.</p>
+    </div>
+    <ol class="recall" id="recallList" data-reveal>
+      <li>
+        <button type="button"><span class="recall__q">The four advantages of buying:&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;<strong>faster deployment</strong> (download, run, boom); <strong>knowledge infusion</strong> (the product carries the market's accumulated best practices — Excel taught the world what a spreadsheet feels like); <strong>lower cost</strong> through economy of scale; and <strong>market-tested quality</strong>.</div>
+      </li>
+      <li>
+        <button type="button"><span class="recall__q">The five-eighths-inch problem is&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;the <strong>fit of the generalized process model</strong>: packaged software is the 3'0"&times;7'0" big-box door — close, standard, and possibly wrong by five eighths of an inch for <em>your</em> doorway. You may have to change how you do business to fit how the software works.</div>
+      </li>
+      <li>
+        <button type="button"><span class="recall__q">Shadow IT is born when&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;someone says <strong>"easy — we'll keep it in a spreadsheet and paste it in."</strong> Purchased software resists modification, so people bolt on workarounds — side systems quietly kept alive so the primary solution can work. Real overhead, real cost, never on the sticker price.</div>
+      </li>
+      <li>
+        <button type="button"><span class="recall__q">The disadvantage buyers forget entirely:&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;<strong>when you buy it, you own it</strong> — you supply everything it needs to live: hardware, networking, and the personnel to keep it healthy. Buy Excel, and the computer it runs on is your problem.</div>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section class="closer">
+  <div class="wrap">
+    <h2>"Nobody on earth knows doors like we do. Why don't we just build it?"</h2>
+    <p>The machinist says it as the vendor packs up the projector — and the room lights up, because that idea always sounds like destiny. Next episode: the build pitch, the four narrow reasons building ever makes sense, and a completely true story about a machine from Italy.</p>
+    <p class="tease">Episode 3: what the word "ownership" actually costs.</p>
+  </div>
+</section>
+
+</main>
+
+<script src="_system/interactions.js"></script>
+<script>
+(function(){
+  "use strict";
+  IS311.reveal("[data-reveal]");
+
+  var progress = document.getElementById("progress");
+  document.addEventListener("scroll", function(){
+    var h = document.documentElement;
+    progress.style.width = (h.scrollTop / (h.scrollHeight - h.clientHeight) * 100) + "%";
+  }, { passive: true });
+
+  var epBadge = document.getElementById("epBadge");
+
+  /* ---- claim deck ---- */
+  var claims = Array.prototype.slice.call(document.querySelectorAll("#claims .claim"));
+  var claimsDone = document.getElementById("claimsDone");
+  var claimsCount = 0;
+  claims.forEach(function(card){
+    var truth = card.getAttribute("data-truth");
+    var fb = card.querySelector(".feedback");
+    card.querySelectorAll("[data-pick]").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        if (card.classList.contains("is-done")) return;
+        if (btn.getAttribute("data-pick") === truth) {
+          card.classList.add("is-done");
+          fb.setAttribute("data-tone", "success");
+          fb.textContent = card.getAttribute("data-yes");
+          fb.classList.add("is-shown");
+          claimsCount++;
+          IS311.announce("Correct. " + claimsCount + " of " + claims.length + " checked.");
+          if (claimsCount === claims.length) {
+            claimsDone.classList.add("is-shown");
+            document.getElementById("memo1").classList.add("is-shown");
+            IS311.pulseOnce(claimsDone);
+            IS311.announce("All four claims checked.");
+          }
+        } else {
+          fb.setAttribute("data-tone", "danger");
+          fb.textContent = card.getAttribute("data-no");
+          fb.classList.add("is-shown");
+          IS311.announce("Not quite — read the rebuttal and call it again.");
+        }
+      });
+    });
+  });
+
+  /* ---- door fit ---- */
+  var fitBtns = document.querySelectorAll("[data-fit]");
+  var gapLayer = document.getElementById("gapLayer");
+  var fitFeedback = document.getElementById("fitFeedback");
+  var fitAnswered = false;
+  fitBtns.forEach(function(btn){
+    btn.addEventListener("click", function(){
+      fitBtns.forEach(function(b){ b.setAttribute("aria-pressed", "false"); });
+      btn.setAttribute("aria-pressed", "true");
+      var guess = btn.getAttribute("data-fit");
+      gapLayer.classList.add("is-shown");
+      fitFeedback.setAttribute("data-tone", guess === "no" ? "success" : "danger");
+      fitFeedback.innerHTML = (guess === "no"
+        ? "Right — <strong>the building wins.</strong> "
+        : "That's the trap most buyers fall into. <strong>The building wins.</strong> ")
+        + "The stock door runs 3/8\" proud in width and 1 1/4\" in height. To a layperson both doors look identical; the architecture disagrees. An architectural door — the kind a company like Oshkosh Door builds — is made for one specific opening.";
+      fitFeedback.classList.add("is-shown");
+      if (!fitAnswered) { fitAnswered = true; document.getElementById("memo2").classList.add("is-shown"); }
+      IS311.announce(guess === "no" ? "Correct — the stock door does not fit." : "It does not fit — the building wins.");
+    });
+  });
+
+  /* ---- shadow IT accumulator ---- */
+  var was = Array.prototype.slice.call(document.querySelectorAll("#workarounds .wa"));
+  var hiddenCostEl = document.getElementById("hiddenCost");
+  var sideSystemsEl = document.getElementById("sideSystems");
+  var shadowPeopleEl = document.getElementById("shadowPeople");
+  var shadowDone = document.getElementById("shadowDone");
+  var totalCost = 0, totalPeople = 0, approved = 0;
+  was.forEach(function(wa){
+    wa.addEventListener("click", function(){
+      if (wa.getAttribute("aria-pressed") === "true") return;
+      wa.setAttribute("aria-pressed", "true");
+      approved++;
+      var prev = totalCost;
+      totalCost += Number(wa.getAttribute("data-cost"));
+      totalPeople += Number(wa.getAttribute("data-people"));
+      IS311.countUp(hiddenCostEl, totalCost, { from: prev, format: function(n){ return "$" + Math.round(n).toLocaleString(); } });
+      sideSystemsEl.textContent = approved;
+      shadowPeopleEl.textContent = totalPeople;
+      IS311.announce("Workaround approved. Hidden cost now " + totalCost.toLocaleString() + " dollars a year across " + approved + " side systems.");
+      if (approved === was.length) {
+        shadowDone.classList.add("is-shown");
+        IS311.pulseOnce(shadowDone);
+        epBadge.textContent = "Shadow I T · born";
+        IS311.announce("All four workarounds approved. Shadow I T is born: forty thousand dollars a year that was never on the sticker.");
+      }
+    });
+  });
+
+  /* ---- ledger ---- */
+  var inkBtn = document.getElementById("inkBtn");
+  var ledgerGrid = document.getElementById("ledgerGrid");
+  inkBtn.addEventListener("click", function(){
+    ledgerGrid.classList.add("is-inked");
+    document.getElementById("ledgerNote").classList.add("is-shown");
+    inkBtn.disabled = true;
+    inkBtn.textContent = "Buy column inked";
+    epBadge.textContent = "Buy road · surveyed";
+    epBadge.setAttribute("data-tone", "success");
+    IS311.pulseOnce(ledgerGrid);
+    IS311.announce("Buy column inked in the decision ledger.");
+  });
+
+  /* ---------------- Recall: the video in one breath ---------------- */
+  IS311.recall(document.getElementById("recallList"));
+})();
+</script>
+<!-- IS311_TUTOR_START -->
+<style>
+  .ist311-fab{position:fixed;right:24px;bottom:24px;z-index:2147482000;display:inline-flex;align-items:center;gap:10px;
+    padding:12px 18px 12px 15px;border:0;cursor:pointer;border-radius:var(--radius-full,999px);
+    font-family:var(--font-display,system-ui);font-weight:700;font-size:15px;color:hsl(var(--ink,240 6% 10%));
+    background:linear-gradient(135deg,hsl(var(--gold,48 100% 51%)),hsl(var(--gold-deep,44 100% 44%)));
+    box-shadow:var(--shadow-lg,0 16px 40px -12px rgba(20,20,24,.22));
+    transition:transform var(--dur-fast,200ms) var(--ease-out,ease),box-shadow var(--dur-fast,200ms) var(--ease-out,ease)}
+  .ist311-fab:hover{transform:translateY(-2px);box-shadow:var(--shadow-lg),var(--shadow-gold,0 8px 24px -8px rgba(196,158,0,.45))}
+  .ist311-fab:focus-visible{outline:3px solid var(--ring,rgba(196,158,0,.55));outline-offset:3px}
+  .ist311-fab svg{width:22px;height:22px;display:block}
+  .ist311-fab .ist311-dot{width:9px;height:9px;border-radius:50%;background:hsl(var(--ink,240 6% 10%));animation:ist311pulse 2.6s infinite}
+  @keyframes ist311pulse{0%{box-shadow:0 0 0 0 hsl(var(--ink,240 6% 10%) / .45)}70%{box-shadow:0 0 0 10px transparent}100%{box-shadow:0 0 0 0 transparent}}
+  .ist311-scrim{position:fixed;inset:0;z-index:2147482050;background:hsl(var(--ink,240 6% 10%) / .34);
+    -webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity var(--dur-base,320ms)}
+  .ist311-panel{position:fixed;right:0;top:0;height:100dvh;height:100vh;width:min(440px,100vw);z-index:2147482100;
+    display:flex;flex-direction:column;transform:translateX(104%);transition:transform var(--dur-slow,520ms) var(--ease-out,ease);
+    background:hsl(var(--bone,42 45% 97%) / .88);-webkit-backdrop-filter:blur(22px) saturate(1.4);backdrop-filter:blur(22px) saturate(1.4);
+    border-left:1px solid var(--border,rgba(20,20,24,.12));box-shadow:-24px 0 60px hsl(var(--ink,240 6% 10%) / .28)}
+  .ist311-panel[hidden],.ist311-scrim[hidden]{display:none}
+  .ist311-open .ist311-panel{transform:translateX(0)}
+  .ist311-open .ist311-scrim{opacity:1;pointer-events:auto}
+  .ist311-head{display:flex;align-items:center;gap:12px;padding:15px 15px 13px;border-bottom:1px solid var(--border,rgba(20,20,24,.12));
+    font-family:var(--font-display,system-ui)}
+  .ist311-ring{width:34px;height:34px;flex:0 0 auto;border-radius:50%;border:3px solid hsl(var(--gold,48 100% 51%));display:grid;place-items:center;
+    font-weight:800;font-size:11px;color:hsl(var(--ink,240 6% 10%));background:var(--surface-2,rgba(255,255,255,.86))}
+  .ist311-title{font-weight:800;font-size:15px;color:hsl(var(--ink,240 6% 10%));line-height:1.15}
+  .ist311-sub{font-size:11.5px;color:var(--muted-foreground,#5A5A62);font-family:var(--font-mono,monospace);letter-spacing:.01em;margin-top:1px}
+  .ist311-x{margin-left:auto;width:34px;height:34px;border:0;border-radius:var(--radius-sm,8px);cursor:pointer;background:hsl(var(--ink,240 6% 10%) / .06);
+    color:hsl(var(--ink,240 6% 10%));font-size:21px;line-height:1;display:grid;place-items:center;transition:background var(--dur-instant,120ms)}
+  .ist311-x:hover{background:hsl(var(--ink,240 6% 10%) / .13)}
+  .ist311-x:focus-visible{outline:3px solid var(--ring,rgba(196,158,0,.55));outline-offset:2px}
+  .ist311-body{flex:1;min-height:0;position:relative;background:#fff}
+  .ist311-body iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+  .ist311-load{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;
+    color:var(--muted-foreground,#5A5A62);font-family:var(--font-mono,monospace);font-size:13px}
+  @media (prefers-reduced-motion:reduce){.ist311-fab,.ist311-panel,.ist311-scrim{transition:none}.ist311-fab .ist311-dot{animation:none}}
+</style>
+<button class="ist311-fab" type="button" id="ist311-fab" aria-haspopup="dialog" aria-expanded="false" aria-controls="ist311-panel">
+  <span class="ist311-dot" aria-hidden="true"></span>
+  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4.2 5.6A2.4 2.4 0 0 1 6.6 3.2h10.8A2.4 2.4 0 0 1 19.8 5.6v6.6a2.4 2.4 0 0 1-2.4 2.4H10l-4.1 3.3a.55.55 0 0 1-.9-.43V14.6a2.4 2.4 0 0 1-.6-1.6z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="9" cy="9" r="1" fill="currentColor"/><circle cx="12.4" cy="9" r="1" fill="currentColor"/><circle cx="15.8" cy="9" r="1" fill="currentColor"/></svg>
+  Ask the AI Tutor
+</button>
+<div class="ist311-scrim" id="ist311-scrim" hidden></div>
+<aside class="ist311-panel" id="ist311-panel" role="dialog" aria-modal="true" aria-label="IS 311 AI Tutor" hidden>
+  <div class="ist311-head">
+    <span class="ist311-ring" aria-hidden="true">311</span>
+    <div>
+      <div class="ist311-title">IS 311 AI Tutor</div>
+      <div class="ist311-sub">Module 6 &middot; ask about this lesson</div>
+    </div>
+    <button class="ist311-x" type="button" id="ist311-close" aria-label="Close AI Tutor">&times;</button>
+  </div>
+  <div class="ist311-body">
+    <div class="ist311-load" id="ist311-load">Loading the tutor&hellip;</div>
+    <iframe id="ist311-frame" title="IS 311 AI Tutor" data-src="https://www.playlab.ai/embedded/cmt33u8fa1jz7m50x1e9ayc7e" allow="clipboard-write" loading="lazy"></iframe>
+  </div>
+</aside>
+<script>
+(function(){
+  // b-roll capture guard: the capture fitter loads pages with ?cap=N and only
+  // hides sections inside <main>; a fixed pill would land in every frame.
+  if (new URLSearchParams(location.search).has('cap')) {
+    ['ist311-fab','ist311-panel','ist311-scrim'].forEach(function(id){
+      var n=document.getElementById(id); if(n&&n.parentNode){n.parentNode.removeChild(n);}
+    });
+    return;
+  }
+  var root=document.documentElement,
+      fab=document.getElementById('ist311-fab'),
+      panel=document.getElementById('ist311-panel'),
+      scrim=document.getElementById('ist311-scrim'),
+      closeBtn=document.getElementById('ist311-close'),
+      frame=document.getElementById('ist311-frame'),
+      load=document.getElementById('ist311-load'),
+      lastFocus=null, loaded=false;
+  function openPanel(){
+    if(!loaded){ loaded=true; frame.src=frame.getAttribute('data-src');
+      frame.addEventListener('load',function(){ load.style.display='none'; }); }
+    lastFocus=document.activeElement;
+    panel.hidden=false; scrim.hidden=false;
+    requestAnimationFrame(function(){ root.classList.add('ist311-open'); });
+    fab.setAttribute('aria-expanded','true');
+    closeBtn.focus();
+    document.addEventListener('keydown',onKey);
+  }
+  function closePanel(){
+    root.classList.remove('ist311-open');
+    fab.setAttribute('aria-expanded','false');
+    document.removeEventListener('keydown',onKey);
+    setTimeout(function(){ panel.hidden=true; scrim.hidden=true; },400);
+    if(lastFocus&&lastFocus.focus){lastFocus.focus();}else{fab.focus();}
+  }
+  function onKey(e){ if(e.key==='Escape'||e.key==='Esc'){ closePanel(); } }
+  fab.addEventListener('click',openPanel);
+  closeBtn.addEventListener('click',closePanel);
+  scrim.addEventListener('click',closePanel);
+})();
+</script>
+<!-- IS311_TUTOR_END -->
+</body>
+</html>

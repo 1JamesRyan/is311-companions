@@ -1,0 +1,227 @@
+/* =========================================================================
+   IS 311 · S5-Beta component kit
+   Vanilla-CSS primitives in the spirit of shadcn/ui: composable, variant-
+   driven via data-attributes, accessible by default. No build step, no
+   Tailwind runtime — just classes + tokens from theme.css.
+
+   Import order: theme.css, then this file.
+   ========================================================================= */
+
+/* ---------------------------------------------------------------------
+   Layout shell — sticky header, progress rail, page container
+   --------------------------------------------------------------------- */
+.site-header {
+  position: sticky; top: 0; z-index: 100;
+  background: hsl(var(--bone) / .92);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--border);
+}
+.site-header__inner {
+  max-width: var(--maxw); margin: 0 auto; padding: 0 var(--gutter);
+  height: 56px; display: flex; align-items: center; justify-content: space-between; gap: 16px;
+}
+.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--foreground); font-weight: 800; letter-spacing: -.02em; }
+.brand-ring { width: 13px; height: 13px; border-radius: 50%; border: 3px solid var(--primary); flex: none; }
+.brand-label { font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .1em; color: var(--muted-foreground); text-transform: uppercase; }
+.header-progress { position: absolute; left: 0; bottom: -1px; height: 2px; width: 0%; background: var(--primary-deep); transition: width var(--dur-fast) linear; }
+
+section { position: relative; padding: clamp(56px, 9vh, 108px) 0; }
+.section-head { max-width: 680px; margin-bottom: clamp(28px, 4vw, 44px); }
+.section-head h2 { margin: .4rem 0 .6rem; }
+.section-head p { color: var(--muted-foreground); font-size: var(--fs-lg); max-width: 58ch; }
+
+/* ---------------------------------------------------------------------
+   Surfaces — three levels only. Pick the LOWEST one that reads correctly;
+   reserve level-2 for the thing the student is actually manipulating.
+   --------------------------------------------------------------------- */
+.card {
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+.card--solid { background: var(--surface-1-solid); }
+.card--pad { padding: clamp(20px, 3vw, 32px); }
+/* The "stage" — the one surface per page that says "this is what you're doing." Use once or twice per page, not on every tile. */
+.stage {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+}
+.stage--pad { padding: clamp(22px, 3.4vw, 40px); }
+/* Optional: a single hairline gold top-edge to mark "this is the active/live element" — cheaper and less loud than a full glow */
+.stage--live { border-top: 2px solid var(--primary); }
+
+/* ---------------------------------------------------------------------
+   Buttons — variant + size via data-attributes, one component, N looks
+   --------------------------------------------------------------------- */
+.btn {
+  --btn-fg: var(--foreground);
+  --btn-bg: var(--surface-1-solid);
+  --btn-bd: var(--border);
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: var(--fs-sm);
+  line-height: 1;
+  color: var(--btn-fg);
+  background: var(--btn-bg);
+  border: 1px solid var(--btn-bd);
+  padding: 10px 18px;
+  border-radius: var(--radius);
+  cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  transition: transform var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast), background var(--dur-fast), border-color var(--dur-fast);
+}
+.btn:hover { transform: translateY(-1px); box-shadow: var(--shadow); }
+.btn:active { transform: translateY(0); }
+.btn[disabled] { opacity: .5; cursor: not-allowed; transform: none; box-shadow: none; }
+
+.btn[data-variant="primary"] { --btn-fg: var(--primary-foreground); --btn-bg: var(--primary); --btn-bd: hsl(var(--gold-deep)); box-shadow: var(--shadow-sm); }
+.btn[data-variant="primary"]:hover { box-shadow: var(--shadow-gold); }
+.btn[data-variant="outline"] { --btn-bg: transparent; }
+.btn[data-variant="ghost"] { --btn-bg: transparent; --btn-bd: transparent; }
+.btn[data-variant="ghost"]:hover { --btn-bg: hsl(var(--ink) / .05); box-shadow: none; }
+.btn[data-variant="destructive"] { --btn-fg: hsl(0 0% 100%); --btn-bg: var(--danger-fg); --btn-bd: var(--danger-fg); }
+
+.btn[data-size="sm"] { padding: 6px 12px; font-size: var(--fs-xs); border-radius: var(--radius-sm); }
+.btn[data-size="lg"] { padding: 13px 26px; font-size: var(--fs-base); }
+.btn[data-size="icon"] { padding: 9px; width: 38px; height: 38px; }
+
+/* ---------------------------------------------------------------------
+   Badges / chips — status + tags
+   --------------------------------------------------------------------- */
+.badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-family: var(--font-mono); font-size: var(--fs-2xs); font-weight: 600;
+  letter-spacing: .06em; text-transform: uppercase;
+  padding: 4px 10px; border-radius: var(--radius-full);
+  background: hsl(var(--ink) / .06); color: var(--muted-foreground);
+  border: 1px solid var(--border-soft);
+}
+.badge[data-tone="primary"] { background: hsl(var(--gold) / .16); color: var(--primary-deep); border-color: hsl(var(--gold-deep) / .3); }
+.badge[data-tone="success"] { background: var(--success-bg); color: var(--success-fg); border-color: var(--success-bd); }
+.badge[data-tone="danger"]  { background: var(--danger-bg);  color: var(--danger-fg);  border-color: var(--danger-bd); }
+
+/* Draggable / clickable chip (for sorters, classifiers, builders) */
+.chip {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: var(--surface-1-solid); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 9px 14px;
+  font-size: var(--fs-sm); font-weight: 600; cursor: grab;
+  box-shadow: var(--shadow-sm);
+  transition: transform var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast), border-color var(--dur-fast);
+  touch-action: none;
+}
+.chip:hover { transform: translateY(-1px); box-shadow: var(--shadow); }
+.chip:active, .chip.is-dragging { cursor: grabbing; box-shadow: var(--shadow-lg); }
+.chip:focus-visible { border-color: var(--primary-deep); }
+.chip[aria-pressed="true"] { border-color: var(--primary-deep); background: hsl(var(--gold) / .12); }
+
+/* ---------------------------------------------------------------------
+   Feedback states — the ONE consistent way "correct / incorrect / hint"
+   ever renders, anywhere in the course
+   --------------------------------------------------------------------- */
+.feedback {
+  /* block, not flex: pages inject mixed inline HTML (text + <strong>/<em>),
+     and a flex row turns those runs into awkward side-by-side columns */
+  display: block;
+  padding: 12px 14px; border-radius: var(--radius);
+  font-size: var(--fs-sm); border: 1px solid transparent;
+  opacity: 0; max-height: 0; overflow: hidden; margin-top: 0;
+  transition: opacity var(--dur-base), max-height var(--dur-base) var(--ease-out), margin-top var(--dur-base);
+}
+.feedback:has(> svg) { display: flex; align-items: flex-start; gap: 10px; } /* icon + message keeps the row */
+.feedback p { margin: 0 0 6px; } .feedback p:last-child { margin-bottom: 0; }
+.feedback.is-shown { opacity: 1; max-height: 460px; margin-top: 10px; } /* 240 clipped long data-why rebuttals */
+.feedback[data-tone="success"] { background: var(--success-bg); border-color: var(--success-bd); color: var(--success-fg); }
+.feedback[data-tone="danger"]  { background: var(--danger-bg);  border-color: var(--danger-bd);  color: var(--danger-fg); }
+.feedback[data-tone="info"]    { background: var(--info-bg);    border-color: var(--info-bd);    color: var(--info-fg); }
+.feedback svg { width: 18px; height: 18px; flex: none; margin-top: 1px; }
+
+/* A short, ONE-TIME "this changed" pulse — not an infinite loop. Attach via .is-pulsing, remove after animationend. */
+@keyframes pulse-once { 0% { box-shadow: 0 0 0 0 hsl(var(--gold) / .5); } 100% { box-shadow: 0 0 0 10px hsl(var(--gold) / 0); } }
+.is-pulsing { animation: pulse-once 700ms var(--ease-out) 1; }
+
+/* ---------------------------------------------------------------------
+   Metrics / live numbers — for calculators, counters, gauges
+   --------------------------------------------------------------------- */
+.metric { display: flex; flex-direction: column; gap: 2px; }
+.metric__label { font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .1em; text-transform: uppercase; color: var(--muted-foreground); }
+.metric__value { font-family: var(--font-mono); font-size: var(--fs-2xl); font-weight: 600; font-variant-numeric: tabular-nums; }
+.metric__value[data-tone="primary"] { color: var(--primary-deep); }
+
+.bar { height: 8px; border-radius: var(--radius-full); background: hsl(var(--ink) / .08); overflow: hidden; }
+.bar__fill { height: 100%; border-radius: var(--radius-full); background: var(--primary-deep); transition: width var(--dur-slow) var(--ease-out); }
+.bar__fill[data-tone="muted"] { background: hsl(var(--ink) / .3); }
+
+/* ---------------------------------------------------------------------
+   Form controls — range slider, toggle switch, tabs (a11y-real, not fake divs)
+   --------------------------------------------------------------------- */
+input[type="range"] { -webkit-appearance: none; appearance: none; width: 100%; height: 4px; border-radius: var(--radius-full); background: hsl(var(--ink) / .12); outline: none; }
+input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; border-radius: 50%; background: var(--primary); border: 3px solid var(--surface-1-solid); box-shadow: var(--shadow); cursor: pointer; transition: transform var(--dur-fast); }
+input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.12); }
+input[type="range"]::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; background: var(--primary); border: 3px solid var(--surface-1-solid); box-shadow: var(--shadow); cursor: pointer; }
+
+.switch { position: relative; display: inline-flex; width: 42px; height: 24px; border-radius: var(--radius-full); background: hsl(var(--ink) / .18); border: none; cursor: pointer; padding: 3px; transition: background var(--dur-fast); }
+.switch::after { content: ""; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: var(--shadow-sm); transition: transform var(--dur-fast) var(--ease-out); }
+.switch[aria-checked="true"] { background: var(--primary-deep); }
+.switch[aria-checked="true"]::after { transform: translateX(18px); }
+
+.tablist { display: flex; gap: 4px; padding: 4px; background: hsl(var(--ink) / .05); border-radius: var(--radius); width: fit-content; }
+.tab { font-family: var(--font-display); font-weight: 600; font-size: var(--fs-sm); padding: 7px 16px; border-radius: var(--radius-sm); border: none; background: transparent; color: var(--muted-foreground); cursor: pointer; transition: background var(--dur-fast), color var(--dur-fast); }
+.tab[aria-selected="true"] { background: var(--surface-1-solid); color: var(--foreground); box-shadow: var(--shadow-sm); }
+.tabpanel[hidden] { display: none; }
+[hidden] { display: none !important; } /* .btn's inline-flex (and any display rule) must not defeat the hidden attribute */
+
+/* Stepper / progress dots — for multi-stage mechanics (sprints, pipelines, journeys) */
+.stepper { display: flex; align-items: center; gap: 6px; }
+.stepper__dot { width: 8px; height: 8px; border-radius: 50%; background: hsl(var(--ink) / .16); transition: background var(--dur-fast), width var(--dur-fast); }
+.stepper__dot.is-done { background: var(--primary-deep); }
+.stepper__dot.is-active { background: var(--primary); width: 22px; border-radius: var(--radius-full); }
+
+/* ---------------------------------------------------------------------
+   Callouts — asides that don't compete with the interactive stage
+   --------------------------------------------------------------------- */
+.callout { border-left: 3px solid var(--primary-deep); background: hsl(var(--gold) / .07); padding: 14px 18px; border-radius: 0 var(--radius) var(--radius) 0; font-size: var(--fs-sm); }
+.callout p + p { margin-top: 8px; }
+.callout--quote { border-left-color: hsl(var(--ink) / .2); background: transparent; font-style: italic; color: var(--muted-foreground); padding-left: 16px; }
+
+kbd { font-family: var(--font-mono); font-size: .82em; background: hsl(var(--ink) / .06); border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 5px; padding: 1px 6px; }
+
+/* ---------------------------------------------------------------------
+   Reveal — a SINGLE, cheap, once-only entrance. No stagger-of-50-tiles.
+   JS (interactions.js) toggles .is-in on IntersectionObserver; CSS just
+   does the transition. Falls open immediately under reduced-motion.
+   --------------------------------------------------------------------- */
+/* Hiding is scoped to html.is311-js (added by interactions.js line 1) so the
+   page degrades to fully-visible wherever scripts are blocked. */
+html.is311-js [data-reveal] { opacity: 0; transform: translateY(14px); transition: opacity var(--dur-slow) var(--ease-out), transform var(--dur-slow) var(--ease-out); }
+html.is311-js [data-reveal].is-in { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { html.is311-js [data-reveal] { opacity: 1; transform: none; } }
+
+/* ---------------------------------------------------------------------
+   Grids — layout utilities, used deliberately per family (not one grid for everything)
+   --------------------------------------------------------------------- */
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(20px, 3vw, 40px); align-items: start; }
+.grid-2--panel { grid-template-columns: 1.15fr .85fr; }
+@media (max-width: 860px) { .grid-2, .grid-2--panel { grid-template-columns: 1fr; } }
+.cluster { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.stack { display: flex; flex-direction: column; gap: var(--sp-3); }
+
+/* ---------------------------------------------------------------------
+   Recall card — the end-of-page "video in one breath" retrieval list.
+   Prompts are the narration's own words; the student answers out loud,
+   then taps to check. Wire with IS311.recall(listEl).
+   --------------------------------------------------------------------- */
+.recall { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-2); counter-reset: recall; }
+.recall li { border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; background: var(--surface-1-solid); }
+.recall li > button { width: 100%; display: flex; align-items: baseline; gap: var(--sp-3); padding: var(--sp-3) var(--sp-4); background: none; border: none; cursor: pointer; font: inherit; color: var(--foreground); text-align: left; }
+.recall li > button::before { counter-increment: recall; content: counter(recall, decimal-leading-zero); font-family: var(--font-mono); font-size: var(--fs-2xs); color: var(--muted-foreground); }
+.recall__q { font-weight: 600; font-size: var(--fs-base); flex: 1; }
+.recall__hint { font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .08em; text-transform: uppercase; color: var(--muted-foreground); flex: none; transition: opacity var(--dur-fast); }
+.recall li.is-open .recall__hint { opacity: 0; }
+.recall__a { max-height: 0; opacity: 0; overflow: hidden; padding: 0 var(--sp-4) 0 calc(var(--sp-4) + 26px); color: var(--muted-foreground); font-size: var(--fs-sm); transition: max-height var(--dur-base) var(--ease-out), opacity var(--dur-base), padding var(--dur-base); }
+.recall li.is-open .recall__a { max-height: 200px; opacity: 1; padding-bottom: var(--sp-4); }
+.recall li.is-open { border-color: var(--success-bd); }
+.recall__a strong { color: var(--foreground); }

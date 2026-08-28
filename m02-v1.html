@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>IS 311 · Module 02 · Video 1 — Disruptive Technology: The Paper Valley</title>
+<meta name="description" content="Interactive companion to UW Oshkosh IS 311 Module 2, Video 1: place the crossing on the disruption curve yourself, judge four vintage technologies as toy or threat, sort disruption's impact across business, individual, and society — all through the true story of the Fox River valley's paper industry." />
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="_system/theme.css" />
+<link rel="stylesheet" href="_system/components.css" />
+
+<style>
+/* Page-specific styling only (pv- = Paper Valley). Everything else from _system. */
+
+.pv-hero { padding: clamp(96px, 14vh, 150px) 0 clamp(50px, 7vh, 80px); }
+.pv-hero h1 { font-size: var(--fs-4xl); line-height: .98; max-width: 16ch; margin: .6rem 0 1rem; }
+.pv-hero .lede { font-size: var(--fs-lg); color: var(--muted-foreground); max-width: 50ch; margin-bottom: var(--sp-6); }
+.pv-towns { font-family: var(--font-mono); font-size: var(--fs-xs); letter-spacing: .08em; text-transform: uppercase; color: var(--subtle-foreground); margin-bottom: var(--sp-5); }
+.pv-towns b { color: var(--primary-deep); font-weight: 600; }
+.pv-question { border-left: 3px solid var(--primary-deep); padding: var(--sp-5) var(--sp-6); background: var(--surface-1); border-radius: 0 var(--radius-lg) var(--radius-lg) 0; }
+.pv-question p { font-size: var(--fs-xl); font-weight: 500; line-height: 1.5; letter-spacing: -.01em; }
+.pv-question em { font-style: normal; color: var(--primary-deep); font-weight: 700; }
+.pv-question .cite { display: block; margin-top: var(--sp-3); font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .1em; text-transform: uppercase; color: var(--muted-foreground); }
+
+/* Ledger thread notes — this module's earned-callback device */
+.pv-ledger { border-top: 3px double hsl(var(--ink) / .35); background: hsl(var(--gold) / .06); padding: var(--sp-3) var(--sp-4); border-radius: 0 0 var(--radius) var(--radius); font-size: var(--fs-sm); color: var(--muted-foreground); opacity: 0; max-height: 0; overflow: hidden; margin-top: 0; transition: opacity var(--dur-base), max-height var(--dur-base) var(--ease-out), margin-top var(--dur-base); }
+.pv-ledger.is-shown { opacity: 1; max-height: 220px; margin-top: var(--sp-5); }
+.pv-ledger .pv-ledger__tag { display: block; font-family: var(--font-mono); font-size: .62rem; letter-spacing: .14em; text-transform: uppercase; color: var(--primary-deep); margin-bottom: 4px; }
+
+/* 1990 golden-age broadsheet card */
+.pv-broadsheet { padding: clamp(22px, 3.4vw, 40px); border-top: 3px double hsl(var(--ink) / .4); }
+.pv-broadsheet .pv-dateline { font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .14em; text-transform: uppercase; color: var(--muted-foreground); display: flex; justify-content: space-between; gap: var(--sp-4); border-bottom: 1px solid var(--border); padding-bottom: var(--sp-2); margin-bottom: var(--sp-4); flex-wrap: wrap; }
+.pv-broadsheet h3 { font-size: var(--fs-2xl); letter-spacing: -.02em; margin-bottom: var(--sp-2); }
+.pv-broadsheet p { color: var(--muted-foreground); max-width: 62ch; }
+.pv-broadsheet .pv-hang { margin-top: var(--sp-4); font-size: var(--fs-lg); font-weight: 600; color: var(--foreground); max-width: 52ch; }
+
+/* Sustaining vs disruptive compare */
+.pv-compare { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--border); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; }
+@media (max-width: 700px) { .pv-compare { grid-template-columns: 1fr; } }
+.pv-compare__col { background: var(--surface-1-solid); padding: clamp(20px, 3vw, 30px); }
+.pv-compare__col h3 { font-size: var(--fs-lg); margin-bottom: 4px; }
+.pv-compare__col .q { font-family: var(--font-mono); font-size: var(--fs-sm); color: var(--primary-deep); margin-bottom: var(--sp-3); }
+.pv-compare__col ul { margin: 0 0 var(--sp-3); padding-left: 1.1em; color: var(--muted-foreground); font-size: var(--fs-sm); display: flex; flex-direction: column; gap: 6px; }
+.pv-compare__col .eg { font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .06em; color: var(--subtle-foreground); }
+.pv-compare__col .eg b { color: var(--foreground); font-weight: 600; }
+
+/* The chart */
+.pv-chartwrap { position: relative; }
+.pv-chartwrap svg { width: 100%; height: auto; display: block; }
+.pv-axis { stroke: hsl(var(--ink) / .3); stroke-width: 1.5; }
+.pv-goodline { stroke: hsl(var(--ink) / .4); stroke-width: 2; stroke-dasharray: 7 7; }
+.pv-incumbent { stroke: hsl(var(--ink) / .55); stroke-width: 3; fill: none; }
+.pv-disruptor { stroke: var(--primary-deep); stroke-width: 3.5; fill: none; }
+.pv-newcurve { stroke: var(--success-fg); stroke-width: 3.5; fill: none; }
+.pv-stub { stroke: var(--primary-deep); stroke-width: 3.5; fill: none; opacity: .8; }
+.pv-lab { font-family: var(--font-mono); font-size: 13px; fill: hsl(var(--muted)); }
+.pv-lab--good { fill: hsl(var(--ink) / .55); }
+.pv-lab--line { font-family: var(--font-display); font-weight: 700; font-size: 14px; fill: hsl(var(--ink) / .75); }
+.pv-lab--dis { fill: var(--primary-deep); }
+.pv-lab--new { fill: var(--success-fg); }
+.pv-pin circle { fill: var(--primary-deep); stroke: var(--background); stroke-width: 2.5; }
+.pv-pin--ink circle { fill: hsl(var(--ink) / .7); }
+.pv-pin--new circle { fill: var(--success-fg); }
+.pv-pin text { font-family: var(--font-mono); font-size: 12.5px; font-weight: 600; fill: hsl(var(--ink) / .85); }
+.pv-pin { opacity: 0; transition: opacity var(--dur-base); }
+.pv-pin.is-lit { opacity: 1; }
+.pv-guessline { stroke: hsl(var(--gold-deep)); stroke-width: 2; stroke-dasharray: 3 5; }
+.pv-guesslab { font-family: var(--font-mono); font-size: 12.5px; font-weight: 600; fill: var(--primary-deep); }
+.pv-crossring { fill: none; stroke: var(--primary-deep); stroke-width: 2; opacity: 0; transition: opacity var(--dur-base); }
+.pv-crossring.is-lit { opacity: 1; }
+.pv-curve-controls { display: flex; align-items: center; gap: var(--sp-5); flex-wrap: wrap; margin-top: var(--sp-4); }
+.pv-curve-controls .pv-slider { flex: 1 1 260px; min-width: 220px; }
+.pv-slider-lab { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .08em; text-transform: uppercase; color: var(--muted-foreground); margin-bottom: 6px; }
+.pv-slider-lab output { color: var(--primary-deep); font-weight: 600; }
+.pv-readout { min-height: 58px; margin-top: var(--sp-4); font-size: var(--fs-sm); color: var(--muted-foreground); }
+.pv-readout b { color: var(--foreground); }
+
+/* Memo cards (toy or threat) */
+.pv-memos { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(14px, 2vw, 24px); }
+@media (max-width: 860px) { .pv-memos { grid-template-columns: 1fr; } }
+.pv-memo { padding: clamp(18px, 2.4vw, 26px); background-image: repeating-linear-gradient(transparent 0 27px, hsl(var(--ink) / .045) 27px 28px); }
+.pv-memo__head { display: flex; justify-content: space-between; gap: var(--sp-3); font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .1em; text-transform: uppercase; color: var(--muted-foreground); border-bottom: 1px solid var(--border); padding-bottom: var(--sp-2); margin-bottom: var(--sp-3); flex-wrap: wrap; }
+.pv-memo__head .re { color: var(--foreground); font-weight: 600; }
+.pv-memo__body { font-family: var(--font-mono); font-size: var(--fs-sm); color: hsl(var(--ink) / .8); line-height: 28px; margin-bottom: var(--sp-4); }
+.pv-vote { display: flex; gap: var(--sp-3); flex-wrap: wrap; }
+.pv-vote .btn[aria-pressed="true"] { background: var(--primary); border-color: hsl(var(--gold-deep)); }
+.pv-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: var(--sp-2); }
+.pv-tally { margin-top: var(--sp-5); }
+
+/* Three tells strip */
+.pv-tells { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(12px, 2vw, 20px); margin-bottom: clamp(22px, 3vw, 34px); }
+@media (max-width: 780px) { .pv-tells { grid-template-columns: 1fr; } }
+.pv-tell { padding: var(--sp-4) var(--sp-5); }
+.pv-tell .num { font-family: var(--font-mono); font-size: var(--fs-2xs); color: var(--primary-deep); letter-spacing: .1em; }
+.pv-tell h3 { font-size: var(--fs-base); margin: 4px 0 2px; }
+.pv-tell p { font-size: var(--fs-xs); color: var(--muted-foreground); }
+
+/* Impact sorter */
+.pv-tray { display: flex; flex-wrap: wrap; gap: var(--sp-3); margin: var(--sp-4) 0 var(--sp-6); min-height: 52px; }
+.pv-chip { max-width: 340px; text-align: left; font-weight: 500; line-height: 1.35; }
+.pv-chip[data-placed="1"] { cursor: default; box-shadow: none; border-color: var(--success-bd); background: var(--success-bg); }
+.pv-zones { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(12px, 2vw, 20px); }
+@media (max-width: 860px) { .pv-zones { grid-template-columns: 1fr; } }
+.pv-zone { padding: var(--sp-4) var(--sp-4) var(--sp-5); min-height: 210px; border: 1.5px dashed var(--border); border-radius: var(--radius-lg); background: var(--surface-1); transition: border-color var(--dur-fast), background var(--dur-fast); }
+.pv-zone.is-drop-hover, .pv-zone:focus-visible { border-color: var(--primary-deep); background: hsl(var(--gold) / .07); }
+.pv-zone h3 { font-size: var(--fs-base); }
+.pv-zone .pv-zone__sub { font-size: var(--fs-xs); color: var(--muted-foreground); margin: 2px 0 var(--sp-3); }
+.pv-zone__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-2); }
+
+/* New curve / payoff */
+.pv-metrics { display: flex; gap: clamp(20px, 4vw, 48px); flex-wrap: wrap; margin: var(--sp-6) 0; }
+.pv-metrics .metric__value { font-size: var(--fs-xl); }
+.pv-fieldcard { padding: clamp(20px, 3vw, 32px); }
+.pv-fieldcard h3 { font-size: var(--fs-xl); margin-bottom: var(--sp-2); }
+.pv-fieldcard p { color: var(--muted-foreground); max-width: 60ch; }
+.pv-fieldcard ul { margin: var(--sp-3) 0 0; padding-left: 1.2em; color: var(--foreground); font-size: var(--fs-base); display: flex; flex-direction: column; gap: 8px; }
+
+.pv-closer { text-align: center; padding: clamp(50px, 8vh, 90px) 0 clamp(80px, 10vh, 120px); }
+.pv-closer h2 { font-size: var(--fs-3xl); max-width: 22ch; margin: 0 auto var(--sp-3); }
+.pv-closer p { color: var(--muted-foreground); max-width: 52ch; margin: 0 auto; }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="site-header__inner">
+    <a class="brand" href="#top"><span class="brand-ring" aria-hidden="true"></span>IS 311 <span class="brand-label">&middot; UW Oshkosh</span></a>
+    <div class="cluster">
+      <span class="badge">Module 2 &middot; Video 1 of 2</span>
+      <span class="badge" data-tone="danger" id="curveBadge">Old curve &middot; fading</span>
+    </div>
+  </div>
+  <div class="header-progress" id="progress"></div>
+</header>
+
+<main id="top">
+
+<section class="pv-hero" id="hero">
+  <div class="wrap">
+    <span class="kicker">Module 2 &middot; Disruption</span>
+    <h1>Why did the Paper Valley almost die?</h1>
+    <p class="lede">The Fox River valley — a twenty-minute drive from campus — was the paper-making capital of the world. Best engineers, deepest pockets. Then it got gutted by something that looked like a toy.</p>
+    <p class="pv-towns">Neenah &middot; Menasha &middot; Appleton &middot; Kimberly &middot; Kaukauna <b>&rarr;</b> Green Bay</p>
+    <div class="pv-question card" data-reveal>
+      <p>The thing that ends up rewriting an industry usually shows up looking <em>worse</em> — cheaper, clunkier, easy to laugh at. So how do you spot it before it wins?</p>
+      <span class="cite">The misconception this whole module exists to break</span>
+    </div>
+  </div>
+</section>
+
+<section id="valley-1990">
+  <div class="wrap">
+    <div class="stage pv-broadsheet" data-reveal>
+      <div class="pv-dateline"><span>The Valley Ledger</span><span>Fox River valley &middot; 1990</span></div>
+      <h3>The golden age, as far as anyone can tell.</h3>
+      <p>Mills line the river from Neenah down to Green Bay. Printing and writing paper made here fills offices and mailboxes across the planet. The engineers are the best in the business, and the business is very, very good.</p>
+      <p class="pv-hang">Within thirty years, some of these mills will be gone — and not one of them will be beaten at making paper. So what kills them?</p>
+    </div>
+  </div>
+</section>
+
+<section id="two-kinds">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Two kinds of change</span>
+      <h2>One of these keeps leaders on top. The other ends them.</h2>
+      <p>Most technological change is the safe kind. The dangerous kind almost never looks dangerous — it looks cheap, clunky, and beneath your best customers' notice.</p>
+    </div>
+    <div class="pv-compare" data-reveal>
+      <div class="pv-compare__col">
+        <h3>Sustaining technology</h3>
+        <div class="q">"The product you know, but better."</div>
+        <ul>
+          <li>Improves in ways the market already expects</li>
+          <li>Driven by science and customer demand — predictable</li>
+          <li>Mostly helps the companies already winning</li>
+        </ul>
+        <span class="eg"><b>e.g.</b> a faster paper machine &middot; this year's slightly better phone camera</span>
+      </div>
+      <div class="pv-compare__col">
+        <h3>Disruptive technology</h3>
+        <div class="q">"Worse today. Aimed somewhere you're not looking."</div>
+        <ul>
+          <li>Improves in ways the market does not expect</li>
+          <li>Enters cheap and simple, at the low end or a new market</li>
+          <li>Underperforms at first — then climbs, fast</li>
+        </ul>
+        <span class="eg"><b>e.g.</b> email vs. the letter &middot; DVDs by mail &middot; a black-car app</span>
+      </div>
+    </div>
+    <div class="pv-ledger is-shown" style="opacity:1;max-height:none;margin-top:var(--sp-5)"><span class="pv-ledger__tag">&#8618; the valley ledger</span>Picture a mill manager in Neenah in 1995, reading a memo about "electronic mail." No letterhead. Ugly. Half the office can't use it. Calling it a toy felt completely safe — hold that thought.</div>
+  </div>
+</section>
+
+<section id="curve">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">The signature picture &middot; predict, then verify</span>
+      <h2>When did screens cross "good enough" for everyday documents?</h2>
+      <p>Bills, statements, memos, letters. The dashed line is what those jobs actually require. Digital starts far below it. Slide to the year you think it crossed — then watch what really happened to the Valley.</p>
+    </div>
+    <div class="stage stage--pad stage--live" data-reveal>
+      <div class="pv-chartwrap">
+        <svg viewBox="0 0 900 470" role="img" aria-label="A performance-over-time chart from 1990 to 2025. A dashed good-enough line crosses the middle. The paper industry's sustaining line rises slowly, already above the good-enough line. The digital-documents line starts far below in 1990, climbs steeply, crosses good enough in the late two-thousands, and overtakes. A third line, packaging demand, rises steeply toward 2025. Event pins mark 1995 email dismissed as a toy, 2008 e-billing mainstream, 2017 mill closures, and 2021 the new Green Bay Packaging mill.">
+          <line class="pv-axis" x1="60" y1="430" x2="880" y2="430"></line>
+          <line class="pv-axis" x1="60" y1="40" x2="60" y2="430"></line>
+          <text class="pv-lab" x="60" y="452">1990</text>
+          <text class="pv-lab" x="280" y="452">2000</text>
+          <text class="pv-lab" x="514" y="452">2010</text>
+          <text class="pv-lab" x="748" y="452">2020</text>
+          <text class="pv-lab" x="60" y="28">performance &#8593;</text>
+          <line class="pv-goodline" x1="60" y1="240" x2="880" y2="240"></line>
+          <text class="pv-lab pv-lab--good" x="66" y="230">good enough — what everyday documents need</text>
+          <path class="pv-incumbent" id="pvIncumbent" d="M60,190 C300,172 620,152 880,140"></path>
+          <text class="pv-lab--line" x="676" y="130">paper (sustaining)</text>
+          <path class="pv-stub" id="pvStub" d="M60,425 C120,422 160,419 200,414"></path>
+          <text class="pv-lab pv-lab--dis" id="pvStubQ" x="212" y="418" font-weight="700">?</text>
+          <path class="pv-disruptor" id="pvDisruptor" d="M60,425 C230,415 400,360 482,240 C540,155 700,85 880,58" style="opacity:0"></path>
+          <text class="pv-lab--line pv-lab--dis" id="pvDisLab" x="560" y="118" style="opacity:0">digital documents (disruptive)</text>
+          <path class="pv-newcurve" id="pvNewcurve" d="M505,428 C620,420 700,330 880,175" style="opacity:0"></path>
+          <text class="pv-lab--line pv-lab--new" id="pvNewLab" x="600" y="352" style="opacity:0">packaging (the new curve)</text>
+          <circle class="pv-crossring" id="pvCrossring" cx="482" cy="240" r="14"></circle>
+          <g class="pv-pin" id="pin1995"><circle cx="177" cy="414" r="6"></circle><text x="188" y="404">1995 &middot; email — "a toy"</text></g>
+          <g class="pv-pin" id="pin2008"><circle cx="482" cy="240" r="6"></circle><text x="494" y="222">2008 &middot; e-billing mainstream — the crossing</text></g>
+          <g class="pv-pin pv-pin--ink" id="pin2017"><circle cx="693" cy="148" r="6"></circle><text x="688" y="176" text-anchor="end">2017 &middot; the mills go quiet</text></g>
+          <g class="pv-pin pv-pin--new" id="pin2021"><circle cx="786" cy="256" r="6"></circle><text x="778" y="286" text-anchor="end">2021 &middot; new Green Bay Packaging mill</text></g>
+          <g id="pvGuess" style="opacity:0"><line class="pv-guessline" id="pvGuessLine" x1="528" y1="52" x2="528" y2="430"></line><text class="pv-guesslab" id="pvGuessLab" x="528" y="44" text-anchor="middle">your call &middot; 2010</text></g>
+        </svg>
+      </div>
+      <div class="pv-curve-controls">
+        <div class="pv-slider">
+          <div class="pv-slider-lab"><span>Your call: the crossing year</span><output id="pvYearOut" for="pvYear">2010</output></div>
+          <input type="range" id="pvYear" min="1995" max="2025" step="1" value="2010" aria-label="Your guess for the year digital crossed good enough for everyday documents" />
+        </div>
+        <button class="btn" data-variant="primary" id="pvLock" type="button">Lock in my call</button>
+      </div>
+      <div class="pv-readout" id="pvReadout">Move the slider to place your call. The chart won't argue with you until you commit.</div>
+      <div class="feedback" id="pvCurveFb" role="status"></div>
+    </div>
+    <div class="pv-ledger" id="pvThread1"><span class="pv-ledger__tag">&#8618; the valley ledger</span>Nobody rang a bell at the crossing. Demand didn't announce it was leaving — it quietly bled out, while the best customers kept asking for better paper. Which raises the real question: could anyone have seen it early?</div>
+  </div>
+</section>
+
+<section id="toy-or-threat">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">The incumbent's desk &middot; four vintage memos</span>
+      <h2>Toy or threat? Make the call they had to make.</h2>
+      <p>Each memo below is written the way an incumbent executive saw it at the time. Vote before you peek — that's the only honest way to test your eye. Then check the verdict against the three tells of a true disruption.</p>
+    </div>
+    <div class="pv-tells" data-reveal>
+      <div class="pv-tell card card--solid"><span class="num">Tell 01</span><h3>Redefines the problem</h3><p>Not a better version of the old thing — a reframing of what the customer is actually trying to do.</p></div>
+      <div class="pv-tell card card--solid"><span class="num">Tell 02</span><h3>Changes who competes</h3><p>Pricing, delivery, access, the business model — the rules get rewritten, and new players walk in.</p></div>
+      <div class="pv-tell card card--solid"><span class="num">Tell 03</span><h3>Behavioral shift</h3><p>People change what they do and what they expect. The old habit doesn't shrink — it disappears.</p></div>
+    </div>
+    <div class="pv-memos">
+      <article class="pv-memo card card--solid" data-key="email" data-reveal>
+        <div class="pv-memo__head"><span>1995 &middot; internal memo</span><span class="re">RE: Electronic mail</span></div>
+        <p class="pv-memo__body">"Messages typed between computers. No letterhead, no signature, and the formatting breaks if you look at it wrong. Our customers print everything that matters. This is a fad for the computer lab."</p>
+        <div class="pv-vote" role="group" aria-label="Your call on electronic mail">
+          <button class="btn" type="button" data-vote="toy" aria-pressed="false">A toy — ignore it</button>
+          <button class="btn" type="button" data-vote="threat" aria-pressed="false">A threat — move now</button>
+        </div>
+        <div class="feedback" role="status"><div><span class="pv-vlead"></span> <span class="pv-vtext"></span><div class="pv-tags"></div></div></div>
+      </article>
+      <article class="pv-memo card card--solid" data-key="camera" data-reveal>
+        <div class="pv-memo__head"><span>1996 &middot; internal memo</span><span class="re">RE: Digital cameras</span></div>
+        <p class="pv-memo__body">"Point-three megapixels, chews through batteries in an hour, and the photos look like fog. Film has a century of chemistry behind it. No serious photographer will ever switch."</p>
+        <div class="pv-vote" role="group" aria-label="Your call on digital cameras">
+          <button class="btn" type="button" data-vote="toy" aria-pressed="false">A toy — ignore it</button>
+          <button class="btn" type="button" data-vote="threat" aria-pressed="false">A threat — move now</button>
+        </div>
+        <div class="feedback" role="status"><div><span class="pv-vlead"></span> <span class="pv-vtext"></span><div class="pv-tags"></div></div></div>
+      </article>
+      <article class="pv-memo card card--solid" data-key="dvd" data-reveal>
+        <div class="pv-memo__head"><span>1999 &middot; internal memo</span><span class="re">RE: DVDs by mail</span></div>
+        <p class="pv-memo__body">"A website that mails movie discs in little paper envelopes. No stores, no new-releases wall, no Friday-night browsing. We have thousands of locations; they have a warehouse."</p>
+        <div class="pv-vote" role="group" aria-label="Your call on DVDs by mail">
+          <button class="btn" type="button" data-vote="toy" aria-pressed="false">A toy — ignore it</button>
+          <button class="btn" type="button" data-vote="threat" aria-pressed="false">A threat — move now</button>
+        </div>
+        <div class="feedback" role="status"><div><span class="pv-vlead"></span> <span class="pv-vtext"></span><div class="pv-tags"></div></div></div>
+      </article>
+      <article class="pv-memo card card--solid" data-key="phonecam" data-reveal>
+        <div class="pv-memo__head"><span>2003 &middot; internal memo</span><span class="re">RE: Cameras on phones</span></div>
+        <p class="pv-memo__body">"A grainy camera bolted onto a telephone. Blurry, slow, a gimmick for teenagers. Nobody will shoot anything that matters on a phone."</p>
+        <div class="pv-vote" role="group" aria-label="Your call on phone cameras">
+          <button class="btn" type="button" data-vote="toy" aria-pressed="false">A toy — ignore it</button>
+          <button class="btn" type="button" data-vote="threat" aria-pressed="false">A threat — move now</button>
+        </div>
+        <div class="feedback" role="status"><div><span class="pv-vlead"></span> <span class="pv-vtext"></span><div class="pv-tags"></div></div></div>
+      </article>
+    </div>
+    <div class="feedback pv-tally" id="pvTally" role="status"></div>
+    <div class="pv-ledger" id="pvThread2"><span class="pv-ledger__tag">&#8618; the valley ledger</span>Every memo above was defensible. That's the trap: "toy" is the default read, which is why you check the three tells instead of trusting your gut — the Valley's gut was world-class, and it was wrong.</div>
+  </div>
+</section>
+
+<section id="impact">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">The blast radius</span>
+      <h2>One disruption, three levels of impact. Who takes the biggest hit?</h2>
+      <p>Business, individual, society — the same technology can land hardest at different levels depending on the question. Drag each card to the level that takes the biggest hit (or click a card, then a column).</p>
+    </div>
+    <div class="stage stage--pad" data-reveal>
+      <div class="pv-tray" id="pvTray" aria-label="Cards to sort">
+        <button class="chip pv-chip" type="button" data-key="trucks" aria-pressed="false">Self-driving freight trucks start running highway routes — no driver in the cab.</button>
+        <button class="chip pv-chip" type="button" data-key="parking" aria-pressed="false">A city rewrites parking and zoning rules to get ready for autonomous cars.</button>
+        <button class="chip pv-chip" type="button" data-key="rental" aria-pressed="false">A video-rental chain watches its stores-plus-late-fees revenue model stop working.</button>
+        <button class="chip pv-chip" type="button" data-key="ai" aria-pressed="false">A I tools force new questions about authorship, truth, and what counts as real.</button>
+        <button class="chip pv-chip" type="button" data-key="millworker" aria-pressed="false">A machine tender at a writing-paper mill retrains to run a corrugated-box line.</button>
+        <button class="chip pv-chip" type="button" data-key="bank" aria-pressed="false">A bank rethinks what its branches are even for as customers move to the app.</button>
+      </div>
+      <div class="pv-zones">
+        <div class="pv-zone" data-dropzone data-level="business" tabindex="0" role="button" aria-label="Place the selected card in the Business level">
+          <h3>Business</h3><p class="pv-zone__sub">New revenue models, new competitors, shifted customer expectations.</p>
+          <ul class="pv-zone__list"></ul>
+        </div>
+        <div class="pv-zone" data-dropzone data-level="individual" tabindex="0" role="button" aria-label="Place the selected card in the Individual level">
+          <h3>Individual</h3><p class="pv-zone__sub">Jobs transformed or lost, new skills required, lifelong learning.</p>
+          <ul class="pv-zone__list"></ul>
+        </div>
+        <div class="pv-zone" data-dropzone data-level="society" tabindex="0" role="button" aria-label="Place the selected card in the Society level">
+          <h3>Society</h3><p class="pv-zone__sub">Infrastructure, regulation, ethics — and society plays catch-up.</p>
+          <ul class="pv-zone__list"></ul>
+        </div>
+      </div>
+      <div class="feedback" id="pvSortFb" role="status"></div>
+    </div>
+    <div class="pv-ledger" id="pvThread3"><span class="pv-ledger__tag">&#8618; the valley ledger</span>The Valley took all three at once: business models (the mills), individuals (family paychecks), society (whole towns built around a smokestack). Which is why what happened next matters to more than shareholders.</div>
+  </div>
+</section>
+
+<section id="new-curve">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">The counter-move</span>
+      <h2>The Valley's answer wasn't to save the letter. It was to jump curves.</h2>
+      <p>Every email that killed a letter fed e-commerce — and every online order ships in a corrugated box. The same disruption that gutted writing paper fed packaging demand. Tissue, specialty papers, and above all: boxes.</p>
+    </div>
+    <div class="pv-metrics" data-reveal>
+      <div class="metric"><span class="metric__label">2021</span><span class="metric__value" data-tone="primary">A brand-new mill</span></div>
+      <div class="metric"><span class="metric__label">The first</span><span class="metric__value">new WI paper mill in decades</span></div>
+      <div class="metric"><span class="metric__label">Built for</span><span class="metric__value">packaging — the new curve</span></div>
+    </div>
+    <p class="text-muted" data-reveal style="max-width:62ch">Green Bay Packaging opened it — in the same industry email was supposed to have killed. The people who read the curve early didn't waste their energy defending the old product. Nobody could. They moved to where the new curve was headed.</p>
+    <div class="pv-fieldcard stage stage--live" data-reveal style="margin-top:var(--sp-8)">
+      <h3>Your field has a 1995 memo too.</h3>
+      <p>Somewhere in the industry you're headed for, there's a thing the experts laugh at right now. Two questions find it:</p>
+      <ul>
+        <li>What in my field looks like a toy today?</li>
+        <li>Who's being served cheaply, at the low end, or not at all?</li>
+      </ul>
+      <p style="margin-top:var(--sp-3)">That's the lens for your <strong>team emerging-technology presentation</strong> (argue where your technology sits on the curve) and your <strong>individual reflection</strong>: how will technology impact my career and my business?</p>
+    </div>
+  </div>
+</section>
+
+<section id="recall">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Before you go &middot; the video in one breath</span>
+      <h2>Say each answer out loud. Then check.</h2>
+      <p>Four lines, in the video's own words. If one stalls, that's the section to replay.</p>
+    </div>
+    <ol class="recall" id="recallList" data-reveal>
+      <li>
+        <button type="button"><span class="recall__q">Sustaining technology&hellip; while disruptive technology&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;makes the existing product better in ways the market <strong>expects</strong>, and mostly keeps the current leaders on top. Disruptive improves in ways the market <strong>doesn't expect</strong> — it shows up cheaper, clunkier, aimed at the low end, looking like a toy&hellip; then its steeper slope does the work.</div>
+      </li>
+      <li>
+        <button type="button"><span class="recall__q">The crossing is&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;the moment the disruptor becomes <strong>good enough for the mainstream customer</strong> — then the game flips and demand for the old product quietly bleeds out. For everyday documents, digital crossed in the <strong>late two-thousands</strong>; nobody rang a bell.</div>
+      </li>
+      <li>
+        <button type="button"><span class="recall__q">The three tells of a true disruption:&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;it <strong>redefines the problem</strong>, it <strong>changes how companies compete</strong>, and it triggers a <strong>behavioral shift</strong>. See all three and you're looking at a disruption, not an upgrade — email vs the letter goes three for three.</div>
+      </li>
+      <li>
+        <button type="button"><span class="recall__q">The Valley's answer wasn't to save the letter. It was to&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;<strong>jump curves</strong> — tissue, specialty papers, above all <strong>packaging</strong>: every online order ships in a corrugated box. In 2021 Green Bay Packaging opened the first new Wisconsin paper mill in decades, riding the curve the disruption itself created.</div>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section class="pv-closer">
+  <div class="wrap">
+    <h2>You can't stop the crossing. You can choose your curve.</h2>
+    <p>Nobody out-papered the Paper Valley — the game got redefined underneath it, and the prepared rode the new curve. Next: the Module 2 recap, a diagnosis clinic where you sit at the desk and make the calls yourself.</p>
+  </div>
+</section>
+
+</main>
+
+<script src="_system/interactions.js"></script>
+<script>
+(function(){
+  "use strict";
+  IS311.reveal("[data-reveal]");
+
+  var progress = document.getElementById("progress");
+  document.addEventListener("scroll", function(){
+    var h = document.documentElement;
+    progress.style.width = (h.scrollTop / (h.scrollHeight - h.clientHeight) * 100) + "%";
+  }, { passive: true });
+
+  var done = { curve: false, toy: false, impact: false };
+  var badge = document.getElementById("curveBadge");
+  function checkBadge(){
+    if (done.curve && done.toy && done.impact) {
+      badge.textContent = "New curve · rising";
+      badge.setAttribute("data-tone", "success");
+      IS311.pulseOnce(badge);
+    }
+  }
+
+  /* ---------------- The curve: place the crossing, then verify ---------------- */
+  var YEAR0 = 1990, YEARSPAN = 35, X0 = 60, XSPAN = 820;
+  function yearToX(y){ return X0 + (y - YEAR0) * (XSPAN / YEARSPAN); }
+  var slider = document.getElementById("pvYear");
+  var yearOut = document.getElementById("pvYearOut");
+  var guessG = document.getElementById("pvGuess");
+  var guessLine = document.getElementById("pvGuessLine");
+  var guessLab = document.getElementById("pvGuessLab");
+  var lockBtn = document.getElementById("pvLock");
+  var readout = document.getElementById("pvReadout");
+  var curveFb = document.getElementById("pvCurveFb");
+  var disPath = document.getElementById("pvDisruptor");
+  var newPath = document.getElementById("pvNewcurve");
+
+  function placeGuess(){
+    var y = parseInt(slider.value, 10);
+    var x = yearToX(y);
+    yearOut.textContent = y;
+    guessG.style.opacity = 1;
+    guessLine.setAttribute("x1", x); guessLine.setAttribute("x2", x);
+    var tx = Math.min(Math.max(x, 105), 800);
+    guessLab.setAttribute("x", tx);
+    guessLab.textContent = "your call · " + y;
+  }
+  slider.addEventListener("input", placeGuess);
+
+  var pinMsgs = {
+    pin1995: "<b>1995.</b> Email reaches the mainstream office. To the incumbents it's a toy: ugly, unreliable, no letterhead. The line is still far below good enough — and climbing.",
+    pin2008: "<b>Late two-thousands.</b> E-billing and screens go mainstream — digital crosses good enough for everyday documents. Nobody rings a bell. Demand for printing and writing paper starts quietly bleeding out.",
+    pin2017: "<b>2017 and after.</b> Appleton Coated enters receivership; Kimberly-Clark closes Neenah-area plants in the late twenty-tens. The crossing shows up in the real world years after it happened on the chart.",
+    pin2021: "<b>2021.</b> Green Bay Packaging opens a brand-new mill — the first new Wisconsin paper mill in decades. Not for writing paper: for packaging, riding the new curve the disruption itself created."
+  };
+  function lightPin(id){
+    document.getElementById(id).classList.add("is-lit");
+    readout.innerHTML = pinMsgs[id];
+  }
+  function endState(){
+    document.getElementById("pvDisLab").style.opacity = 1;
+    document.getElementById("pvNewLab").style.opacity = 1;
+    document.getElementById("pvCrossring").classList.add("is-lit");
+    ["pin1995","pin2008","pin2017","pin2021"].forEach(function(id){ document.getElementById(id).classList.add("is-lit"); });
+    readout.innerHTML = pinMsgs.pin2021;
+    document.getElementById("pvThread1").classList.add("is-shown");
+    done.curve = true; checkBadge();
+    IS311.announce("The curve is drawn. Digital crossed good enough in the late two-thousands; the Valley's new mill rides the packaging curve.");
+  }
+  function feedbackFor(y){
+    if (y <= 2004) return { tone: "info", html: "<b>You called " + y + " — earlier than it played out.</b> Back then email was everywhere, but paper bills and print still ruled the mainstream; the line was still climbing below good enough. Betting early is the cheaper mistake, though — the incumbents made the opposite one." };
+    if (y <= 2012) return { tone: "success", html: "<b>You called " + y + " — right in the window.</b> Somewhere in the late two-thousands, screens quietly became good enough for everyday documents, and the mainstream stopped needing the old product. Watch the two lines after the crossing." };
+    return { tone: "info", html: "<b>You called " + y + " — by then it was already over.</b> The crossing was years in the rearview; the closures were the lagging evidence, not the event. That lag is exactly the incumbent's trap: the numbers still look okay after the line has been crossed." };
+  }
+  lockBtn.addEventListener("click", function(){
+    if (lockBtn.disabled) return;
+    placeGuess();
+    lockBtn.disabled = true;
+    slider.disabled = true;
+    var y = parseInt(slider.value, 10);
+    var fb = feedbackFor(y);
+    curveFb.setAttribute("data-tone", fb.tone);
+    curveFb.innerHTML = fb.html;
+    curveFb.classList.add("is-shown");
+    document.getElementById("pvStub").style.opacity = 0;
+    document.getElementById("pvStubQ").style.opacity = 0;
+
+    var dl = disPath.getTotalLength();
+    var nl = newPath.getTotalLength();
+    disPath.style.opacity = 1;
+    newPath.style.strokeDasharray = nl + " " + nl;
+    newPath.style.strokeDashoffset = nl;
+    var finished = false;
+    function finish(){
+      if (finished) return;
+      finished = true;
+      disPath.style.strokeDashoffset = 0;
+      newPath.style.opacity = 1;
+      newPath.style.strokeDashoffset = 0;
+      endState();
+    }
+    if (IS311.reduceMotion || document.hidden) { finish(); return; }
+    disPath.style.strokeDasharray = dl + " " + dl;
+    disPath.style.strokeDashoffset = dl;
+    var D1 = 2600, D2 = 1400;
+    var fired = {};
+    setTimeout(finish, D1 + D2 + 1200);
+    var cues = [
+      { at: D1 * 0.143, fn: function(){ lightPin("pin1995"); } },
+      { at: D1 * 0.514, fn: function(){ lightPin("pin2008"); document.getElementById("pvCrossring").classList.add("is-lit"); } },
+      { at: D1 * 0.77,  fn: function(){ lightPin("pin2017"); } },
+      { at: D1, fn: function(){ document.getElementById("pvDisLab").style.opacity = 1; newPath.style.opacity = 1; } },
+      { at: D1 + D2 * 0.75, fn: function(){ lightPin("pin2021"); document.getElementById("pvNewLab").style.opacity = 1; } }
+    ];
+    var start = null;
+    function frame(ts){
+      if (start === null) start = ts;
+      var el = ts - start;
+      var p1 = Math.min(1, el / D1);
+      disPath.style.strokeDashoffset = dl * (1 - p1);
+      if (el > D1) {
+        var p2 = Math.min(1, (el - D1) / D2);
+        newPath.style.strokeDashoffset = nl * (1 - p2);
+      }
+      cues.forEach(function(c, i){ if (el >= c.at && !fired[i]) { fired[i] = true; c.fn(); } });
+      if (el < D1 + D2 && !finished) requestAnimationFrame(frame);
+      else finish();
+    }
+    requestAnimationFrame(frame);
+  });
+
+  /* ---------------- Toy or threat ---------------- */
+  var memoData = {
+    email: {
+      toyLead: "That's the exact call the Valley's corner offices made — and in 1995 it felt airtight.",
+      threatLead: "Sharp — in 1995, almost nobody signing paychecks agreed with you.",
+      verdict: "Thirty years on: email never beat paper at being paper. It redefined the job — moving information without moving anything — and demand for printing and writing paper bled out underneath a whole industry.",
+      tags: ["Redefines the problem", "Changes who competes", "Behavioral shift"]
+    },
+    camera: {
+      toyLead: "So said some of the best engineers in imaging — right up until the crossing.",
+      threatLead: "Good eye. The fog-quality photos were hiding a steeper slope.",
+      verdict: "Thirty years on: photos became free, instant, and shareable — a redefined problem. The mainstream film market evaporated, and the camera moved into the phone and erased the point-and-shoot.",
+      tags: ["Redefines the problem", "Behavioral shift"]
+    },
+    dvd: {
+      toyLead: "The incumbents agreed with you — they even passed on buying the envelope company when they had the chance.",
+      threatLead: "Good call — though at the time, the market-share numbers said you were being paranoid.",
+      verdict: "Thirty years on: the envelope company became a streaming giant, and the thousands of stores are gone. Subscription pricing with no late fees rewrote how the whole category made money.",
+      tags: ["Changes who competes", "Behavioral shift"]
+    },
+    phonecam: {
+      toyLead: "A very defensible call in 2003. That's what makes disruption disruptive.",
+      threatLead: "Right — and notice your reasoning had nothing to do with image quality.",
+      verdict: "Thirty years on: it's the only camera most people own. Capturing and sharing became one motion, photography became conversation, and phone makers — not camera makers — set the rules.",
+      tags: ["Redefines the problem", "Changes who competes", "Behavioral shift"]
+    }
+  };
+  var memoEls = document.querySelectorAll(".pv-memo");
+  var votes = {};
+  var tally = document.getElementById("pvTally");
+  memoEls.forEach(function(memo){
+    var key = memo.getAttribute("data-key");
+    var data = memoData[key];
+    var btns = memo.querySelectorAll("[data-vote]");
+    var fb = memo.querySelector(".feedback");
+    btns.forEach(function(btn){
+      btn.addEventListener("click", function(){
+        if (votes[key]) return;
+        var v = btn.getAttribute("data-vote");
+        votes[key] = v;
+        btns.forEach(function(b){ b.setAttribute("aria-pressed", b === btn ? "true" : "false"); b.disabled = true; });
+        fb.setAttribute("data-tone", v === "toy" ? "danger" : "success");
+        memo.querySelector(".pv-vlead").innerHTML = "<strong>" + (v === "toy" ? data.toyLead : data.threatLead) + "</strong>";
+        memo.querySelector(".pv-vtext").textContent = data.verdict;
+        var tagWrap = memo.querySelector(".pv-tags");
+        data.tags.forEach(function(t){
+          var s = document.createElement("span");
+          s.className = "badge"; s.setAttribute("data-tone", "primary");
+          s.textContent = t;
+          tagWrap.appendChild(s);
+        });
+        fb.classList.add("is-shown");
+        IS311.announce(v === "toy" ? "Verdict: it was a threat. So did the incumbents call it a toy." : "Verdict: threat confirmed.");
+        if (Object.keys(votes).length === memoEls.length) {
+          var toys = Object.keys(votes).filter(function(k){ return votes[k] === "toy"; }).length;
+          tally.setAttribute("data-tone", "info");
+          tally.innerHTML = "<b>" + toys + " of 4 read as toys to you.</b> " + (toys >= 2
+            ? "Which means you just did, honestly, what the smartest incumbents did. That's the point: “toy” is the default read — so you check the three tells instead of trusting your gut."
+            : "You out-called the incumbents — partly because you know how these stories end. The discipline is applying the three tells when you don't.");
+          tally.classList.add("is-shown");
+          document.getElementById("pvThread2").classList.add("is-shown");
+          done.toy = true; checkBadge();
+        }
+      });
+    });
+  });
+
+  /* ---------------- Impact sorter ---------------- */
+  var sortData = {
+    trucks: { level: "individual",
+      why: "Driving is one of the most common jobs in the country — the first, deepest hit is jobs and skills. Individual level.",
+      not: { business: "Freight companies mostly adapt — some even profit. The person in the cab can't adopt the technology that replaced them; the deepest hit isn't the firm's.",
+             society: "Rules and roads adjust later. The impact that arrives first and cuts deepest lands on livelihoods." } },
+    parking: { level: "society",
+      why: "Zoning, ordinances, liability — that's the public rulebook being rewritten. Society playing catch-up, in writing.",
+      not: { business: "No company's revenue model is at stake in a parking ordinance — this is the public rulebook changing.",
+             individual: "No single job or skill set is on the line here; it's the city's shared infrastructure and rules." } },
+    rental: { level: "business",
+      why: "A revenue model — stores plus late fees — stops working. That's the business level taking the direct hit.",
+      not: { individual: "Clerk jobs went with the stores, but the model collapsed first; the jobs were the aftershock, not the epicenter.",
+             society: "No laws had to change for movie rental to move online. The blast stayed inside the industry." } },
+    ai: { level: "society",
+      why: "Truth, authorship, what counts as real — those are ethics-and-rules questions bigger than any firm or worker. Society plays catch-up.",
+      not: { business: "Companies feel it, but the hard questions — what's real, who wrote it — belong to courts, schools, and lawmakers.",
+             individual: "It touches individuals, but the struggle here is over shared rules and trust, not one person's job description." } },
+    millworker: { level: "individual",
+      why: "One person's skills, one person's paycheck, one retraining decision — the individual level, and the module's hopeful version of it.",
+      not: { business: "The mill's strategy set the stage, but this card is about one worker's skills and livelihood.",
+             society: "Zoom out far enough and the towns changed too — but this card is one person's job transforming." } },
+    bank: { level: "business",
+      why: "What a branch is even for is a business-model question: channels, costs, customer relationships.",
+      not: { individual: "Teller roles evolve slowly, but the card's question — what's a branch for — is about the firm's model.",
+             society: "Regulators don't much care where you deposit a check. This one stays inside the business." } }
+  };
+  var levelNames = { business: "Business", individual: "Individual", society: "Society" };
+  var chips = Array.prototype.slice.call(document.querySelectorAll(".pv-chip"));
+  var zones = Array.prototype.slice.call(document.querySelectorAll(".pv-zone"));
+  var sortFb = document.getElementById("pvSortFb");
+  var selected = null;
+  var placedCount = 0;
+  var lastDragAt = 0;
+
+  function attempt(chip, zone){
+    var key = chip.getAttribute("data-key");
+    var data = sortData[key];
+    var level = zone.getAttribute("data-level");
+    if (level === data.level) {
+      chip.setAttribute("data-placed", "1");
+      chip.setAttribute("aria-pressed", "false");
+      chip.disabled = true;
+      var li = document.createElement("li");
+      zone.querySelector(".pv-zone__list").appendChild(li);
+      li.appendChild(chip);
+      selected = null;
+      placedCount++;
+      sortFb.setAttribute("data-tone", "success");
+      sortFb.innerHTML = "<b>" + levelNames[level] + " — placed.</b> " + data.why;
+      sortFb.classList.add("is-shown");
+      IS311.announce("Correct. " + data.why);
+      if (placedCount === chips.length) {
+        sortFb.setAttribute("data-tone", "success");
+        sortFb.innerHTML = "<b>All six placed.</b> Notice the pattern the recap will drill: the same technology can hit different levels depending on the question — and society is always the slowest to move. Society plays catch-up.";
+        document.getElementById("pvThread3").classList.add("is-shown");
+        done.impact = true; checkBadge();
+        IS311.announce("All six placed. Society plays catch-up.");
+      }
+    } else {
+      chip.setAttribute("aria-pressed", "false");
+      selected = null;
+      sortFb.setAttribute("data-tone", "danger");
+      sortFb.innerHTML = "<b>Not " + levelNames[level].toLowerCase() + ".</b> " + data.not[level] + " Try the card again.";
+      sortFb.classList.add("is-shown");
+      IS311.announce("Not quite. " + data.not[level]);
+    }
+  }
+
+  chips.forEach(function(chip){
+    chip.addEventListener("click", function(){
+      if (chip.getAttribute("data-placed") === "1") return;
+      if (Date.now() - lastDragAt < 350) return;
+      var wasSelected = chip === selected;
+      chips.forEach(function(c){ if (c.getAttribute("data-placed") !== "1") c.setAttribute("aria-pressed", "false"); });
+      if (wasSelected) { selected = null; return; }
+      selected = chip;
+      chip.setAttribute("aria-pressed", "true");
+      IS311.announce("Card selected. Now choose Business, Individual, or Society.");
+    });
+    IS311.dragDrop(chip, {
+      dropZoneSelector: "#impact [data-dropzone]",
+      onDrop: function(zone, item){
+        if (item.getAttribute("data-placed") === "1") return;
+        if (zone) { lastDragAt = Date.now(); attempt(item, zone); }
+      }
+    });
+  });
+  zones.forEach(function(zone){
+    function act(){
+      if (!selected) {
+        sortFb.setAttribute("data-tone", "info");
+        sortFb.textContent = "Pick a card first, then choose its level.";
+        sortFb.classList.add("is-shown");
+        return;
+      }
+      attempt(selected, zone);
+    }
+    zone.addEventListener("click", act);
+    zone.addEventListener("keydown", function(e){
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); act(); }
+    });
+  });
+
+  /* ---------------- Recall: the video in one breath ---------------- */
+  IS311.recall(document.getElementById("recallList"));
+})();
+</script>
+<!-- IS311_TUTOR_START -->
+<style>
+  .ist311-fab{position:fixed;right:24px;bottom:24px;z-index:2147482000;display:inline-flex;align-items:center;gap:10px;
+    padding:12px 18px 12px 15px;border:0;cursor:pointer;border-radius:var(--radius-full,999px);
+    font-family:var(--font-display,system-ui);font-weight:700;font-size:15px;color:hsl(var(--ink,240 6% 10%));
+    background:linear-gradient(135deg,hsl(var(--gold,48 100% 51%)),hsl(var(--gold-deep,44 100% 44%)));
+    box-shadow:var(--shadow-lg,0 16px 40px -12px rgba(20,20,24,.22));
+    transition:transform var(--dur-fast,200ms) var(--ease-out,ease),box-shadow var(--dur-fast,200ms) var(--ease-out,ease)}
+  .ist311-fab:hover{transform:translateY(-2px);box-shadow:var(--shadow-lg),var(--shadow-gold,0 8px 24px -8px rgba(196,158,0,.45))}
+  .ist311-fab:focus-visible{outline:3px solid var(--ring,rgba(196,158,0,.55));outline-offset:3px}
+  .ist311-fab svg{width:22px;height:22px;display:block}
+  .ist311-fab .ist311-dot{width:9px;height:9px;border-radius:50%;background:hsl(var(--ink,240 6% 10%));animation:ist311pulse 2.6s infinite}
+  @keyframes ist311pulse{0%{box-shadow:0 0 0 0 hsl(var(--ink,240 6% 10%) / .45)}70%{box-shadow:0 0 0 10px transparent}100%{box-shadow:0 0 0 0 transparent}}
+  .ist311-scrim{position:fixed;inset:0;z-index:2147482050;background:hsl(var(--ink,240 6% 10%) / .34);
+    -webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity var(--dur-base,320ms)}
+  .ist311-panel{position:fixed;right:0;top:0;height:100dvh;height:100vh;width:min(440px,100vw);z-index:2147482100;
+    display:flex;flex-direction:column;transform:translateX(104%);transition:transform var(--dur-slow,520ms) var(--ease-out,ease);
+    background:hsl(var(--bone,42 45% 97%) / .88);-webkit-backdrop-filter:blur(22px) saturate(1.4);backdrop-filter:blur(22px) saturate(1.4);
+    border-left:1px solid var(--border,rgba(20,20,24,.12));box-shadow:-24px 0 60px hsl(var(--ink,240 6% 10%) / .28)}
+  .ist311-panel[hidden],.ist311-scrim[hidden]{display:none}
+  .ist311-open .ist311-panel{transform:translateX(0)}
+  .ist311-open .ist311-scrim{opacity:1;pointer-events:auto}
+  .ist311-head{display:flex;align-items:center;gap:12px;padding:15px 15px 13px;border-bottom:1px solid var(--border,rgba(20,20,24,.12));
+    font-family:var(--font-display,system-ui)}
+  .ist311-ring{width:34px;height:34px;flex:0 0 auto;border-radius:50%;border:3px solid hsl(var(--gold,48 100% 51%));display:grid;place-items:center;
+    font-weight:800;font-size:11px;color:hsl(var(--ink,240 6% 10%));background:var(--surface-2,rgba(255,255,255,.86))}
+  .ist311-title{font-weight:800;font-size:15px;color:hsl(var(--ink,240 6% 10%));line-height:1.15}
+  .ist311-sub{font-size:11.5px;color:var(--muted-foreground,#5A5A62);font-family:var(--font-mono,monospace);letter-spacing:.01em;margin-top:1px}
+  .ist311-x{margin-left:auto;width:34px;height:34px;border:0;border-radius:var(--radius-sm,8px);cursor:pointer;background:hsl(var(--ink,240 6% 10%) / .06);
+    color:hsl(var(--ink,240 6% 10%));font-size:21px;line-height:1;display:grid;place-items:center;transition:background var(--dur-instant,120ms)}
+  .ist311-x:hover{background:hsl(var(--ink,240 6% 10%) / .13)}
+  .ist311-x:focus-visible{outline:3px solid var(--ring,rgba(196,158,0,.55));outline-offset:2px}
+  .ist311-body{flex:1;min-height:0;position:relative;background:#fff}
+  .ist311-body iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+  .ist311-load{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;
+    color:var(--muted-foreground,#5A5A62);font-family:var(--font-mono,monospace);font-size:13px}
+  @media (prefers-reduced-motion:reduce){.ist311-fab,.ist311-panel,.ist311-scrim{transition:none}.ist311-fab .ist311-dot{animation:none}}
+</style>
+<button class="ist311-fab" type="button" id="ist311-fab" aria-haspopup="dialog" aria-expanded="false" aria-controls="ist311-panel">
+  <span class="ist311-dot" aria-hidden="true"></span>
+  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4.2 5.6A2.4 2.4 0 0 1 6.6 3.2h10.8A2.4 2.4 0 0 1 19.8 5.6v6.6a2.4 2.4 0 0 1-2.4 2.4H10l-4.1 3.3a.55.55 0 0 1-.9-.43V14.6a2.4 2.4 0 0 1-.6-1.6z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="9" cy="9" r="1" fill="currentColor"/><circle cx="12.4" cy="9" r="1" fill="currentColor"/><circle cx="15.8" cy="9" r="1" fill="currentColor"/></svg>
+  Ask the AI Tutor
+</button>
+<div class="ist311-scrim" id="ist311-scrim" hidden></div>
+<aside class="ist311-panel" id="ist311-panel" role="dialog" aria-modal="true" aria-label="IS 311 AI Tutor" hidden>
+  <div class="ist311-head">
+    <span class="ist311-ring" aria-hidden="true">311</span>
+    <div>
+      <div class="ist311-title">IS 311 AI Tutor</div>
+      <div class="ist311-sub">Module 2 &middot; ask about this lesson</div>
+    </div>
+    <button class="ist311-x" type="button" id="ist311-close" aria-label="Close AI Tutor">&times;</button>
+  </div>
+  <div class="ist311-body">
+    <div class="ist311-load" id="ist311-load">Loading the tutor&hellip;</div>
+    <iframe id="ist311-frame" title="IS 311 AI Tutor" data-src="https://www.playlab.ai/embedded/cmt33u8fa1jz7m50x1e9ayc7e" allow="clipboard-write" loading="lazy"></iframe>
+  </div>
+</aside>
+<script>
+(function(){
+  // b-roll capture guard: the capture fitter loads pages with ?cap=N and only
+  // hides sections inside <main>; a fixed pill would land in every frame.
+  if (new URLSearchParams(location.search).has('cap')) {
+    ['ist311-fab','ist311-panel','ist311-scrim'].forEach(function(id){
+      var n=document.getElementById(id); if(n&&n.parentNode){n.parentNode.removeChild(n);}
+    });
+    return;
+  }
+  var root=document.documentElement,
+      fab=document.getElementById('ist311-fab'),
+      panel=document.getElementById('ist311-panel'),
+      scrim=document.getElementById('ist311-scrim'),
+      closeBtn=document.getElementById('ist311-close'),
+      frame=document.getElementById('ist311-frame'),
+      load=document.getElementById('ist311-load'),
+      lastFocus=null, loaded=false;
+  function openPanel(){
+    if(!loaded){ loaded=true; frame.src=frame.getAttribute('data-src');
+      frame.addEventListener('load',function(){ load.style.display='none'; }); }
+    lastFocus=document.activeElement;
+    panel.hidden=false; scrim.hidden=false;
+    requestAnimationFrame(function(){ root.classList.add('ist311-open'); });
+    fab.setAttribute('aria-expanded','true');
+    closeBtn.focus();
+    document.addEventListener('keydown',onKey);
+  }
+  function closePanel(){
+    root.classList.remove('ist311-open');
+    fab.setAttribute('aria-expanded','false');
+    document.removeEventListener('keydown',onKey);
+    setTimeout(function(){ panel.hidden=true; scrim.hidden=true; },400);
+    if(lastFocus&&lastFocus.focus){lastFocus.focus();}else{fab.focus();}
+  }
+  function onKey(e){ if(e.key==='Escape'||e.key==='Esc'){ closePanel(); } }
+  fab.addEventListener('click',openPanel);
+  closeBtn.addEventListener('click',closePanel);
+  scrim.addEventListener('click',closePanel);
+})();
+</script>
+<!-- IS311_TUTOR_END -->
+</body>
+</html>

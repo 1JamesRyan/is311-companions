@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>IS 311 · Module 05 · Video 1 — Why Garage Airplanes Fly: Systems Analysis &amp; the SDLC</title>
+<meta name="description" content="Interactive companion to UW Oshkosh IS 311 Module 5, Video 1: read three deceptively simple desk requests, assemble the six SDLC phases against a homebuilt-airplane build, weigh build-vs-buy, and judge predictive vs adaptive projects." />
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="_system/theme.css" />
+<link rel="stylesheet" href="_system/components.css" />
+
+<style>
+/* Page-specific styling only — everything else comes from _system. */
+
+.hero { padding: clamp(96px, 14vh, 150px) 0 clamp(50px, 7vh, 80px); }
+.hero h1 { font-size: var(--fs-4xl); line-height: .98; max-width: 18ch; margin: .6rem 0 1rem; }
+.hero p.lede { font-size: var(--fs-lg); color: var(--muted-foreground); max-width: 48ch; margin-bottom: var(--sp-6); }
+.paradox-quote { border-left: 3px solid var(--primary-deep); padding: var(--sp-5) var(--sp-6); background: var(--surface-1); border-radius: 0 var(--radius-lg) var(--radius-lg) 0; }
+.paradox-quote p { font-size: var(--fs-xl); font-weight: 500; line-height: 1.5; letter-spacing: -.01em; }
+.paradox-quote em { font-style: normal; color: var(--primary-deep); font-weight: 700; }
+.paradox-quote .cite { display: block; margin-top: var(--sp-3); font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .1em; text-transform: uppercase; color: var(--muted-foreground); }
+.stat-strip { display: flex; gap: var(--sp-6); margin-top: var(--sp-6); flex-wrap: wrap; }
+.stat-strip .metric { min-width: 150px; }
+
+/* the module's B-plot callback — a builder's log entry */
+.log-note { border-left: 3px solid var(--primary-deep); background: hsl(var(--gold) / .06); padding: var(--sp-3) var(--sp-4); border-radius: 0 var(--radius) var(--radius) 0; font-size: var(--fs-sm); color: var(--muted-foreground); opacity: 0; max-height: 0; overflow: hidden; margin-top: 0; transition: opacity var(--dur-base), max-height var(--dur-base) var(--ease-out), margin-top var(--dur-base); }
+.log-note.is-shown { opacity: 1; max-height: 220px; margin-top: var(--sp-5); }
+.log-note .log-tag { display: block; font-family: var(--font-mono); font-size: .62rem; letter-spacing: .14em; text-transform: uppercase; color: var(--primary-deep); margin-bottom: 4px; }
+
+.mission-setup { font-size: var(--fs-xl); font-weight: 600; margin: var(--sp-3) 0 var(--sp-2); max-width: 48ch; letter-spacing: -.01em; }
+.mission-chips { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-top: var(--sp-4); }
+.mission-chips .chip { cursor: default; }
+
+/* ---- Act 1: read the request ---- */
+.rq-grid { display: flex; flex-direction: column; gap: var(--sp-5); }
+.rq-card { padding: clamp(20px, 3vw, 30px); }
+.rq-card__head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); margin-bottom: var(--sp-3); }
+.rq-card__dept { font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .14em; text-transform: uppercase; color: var(--primary-deep); font-weight: 600; }
+.rq-card__quote { font-size: var(--fs-lg); font-weight: 500; max-width: 56ch; }
+.rq-card__prompt { margin-top: var(--sp-4); font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--muted-foreground); text-transform: uppercase; letter-spacing: .1em; }
+.choice-list { display: grid; grid-template-columns: 1fr; gap: var(--sp-2); margin-top: var(--sp-3); }
+.choice { text-align: left; padding: var(--sp-3) var(--sp-4); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-1-solid); cursor: pointer; font: inherit; font-size: var(--fs-sm); transition: border-color var(--dur-fast), background var(--dur-fast); }
+.choice:hover { border-color: hsl(var(--gold-deep) / .5); }
+.choice[aria-pressed="true"] { border-color: var(--primary-deep); background: hsl(var(--gold) / .1); }
+.choice[data-correct="true"][aria-pressed="true"] { border-color: var(--success-fg); background: var(--success-bg); }
+.choice[data-correct="false"][aria-pressed="true"] { border-color: var(--danger-fg); background: var(--danger-bg); }
+.choice[disabled] { cursor: default; opacity: .75; }
+
+/* ---- Act 2: SDLC sequencer ---- */
+.seq { display: grid; grid-template-columns: .9fr 1.1fr; gap: clamp(20px, 3vw, 44px); align-items: start; }
+@media (max-width: 860px) { .seq { grid-template-columns: 1fr; } }
+.seq-tray { display: flex; flex-direction: column; gap: var(--sp-2); }
+.seq-tray__label, .seq-slots__label { font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .12em; text-transform: uppercase; color: var(--muted-foreground); margin-bottom: var(--sp-2); }
+.seq-card { text-align: left; font: inherit; font-weight: 600; font-size: var(--fs-sm); padding: var(--sp-3) var(--sp-4); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-1-solid); cursor: pointer; box-shadow: var(--shadow-sm); transition: transform var(--dur-fast) var(--ease-out), border-color var(--dur-fast), opacity var(--dur-fast); }
+.seq-card:hover { transform: translateY(-1px); border-color: hsl(var(--gold-deep) / .5); }
+.seq-card.is-placed { opacity: .28; pointer-events: none; text-decoration: line-through; }
+.seq-card.is-no { animation: seq-shake 320ms var(--ease-out) 1; border-color: var(--danger-fg); }
+@keyframes seq-shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 65% { transform: translateX(4px); } }
+@media (prefers-reduced-motion: reduce) { .seq-card.is-no { animation: none; } }
+.seq-slots { display: flex; flex-direction: column; gap: var(--sp-2); counter-reset: slot; }
+.seq-slot { border: 1px dashed var(--border); border-radius: var(--radius); padding: var(--sp-3) var(--sp-4); min-height: 58px; display: flex; align-items: center; gap: var(--sp-3); counter-increment: slot; }
+.seq-slot::before { content: counter(slot); font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--subtle-foreground); width: 18px; flex: none; }
+.seq-slot.is-filled { border-style: solid; border-color: var(--success-bd); background: var(--success-bg); }
+.seq-slot__phase { font-weight: 700; font-size: var(--fs-sm); }
+.seq-slot__twin { display: block; font-weight: 400; font-size: var(--fs-xs); color: var(--muted-foreground); margin-top: 2px; }
+.seq-slot__twin::before { content: "\2708 "; color: var(--primary-deep); }
+
+/* ---- Build vs buy ---- */
+.fork-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--border); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; }
+@media (max-width: 640px) { .fork-cols { grid-template-columns: 1fr; } }
+.fork-col { background: var(--surface-1-solid); padding: clamp(20px, 3vw, 30px); }
+.fork-col h3 { font-size: var(--fs-lg); margin-bottom: 4px; }
+.fork-col .q { font-family: var(--font-mono); font-size: var(--fs-sm); color: var(--primary-deep); margin-bottom: var(--sp-3); }
+.fork-col ul { margin: 0; padding-left: 1.1em; color: var(--muted-foreground); font-size: var(--fs-sm); display: flex; flex-direction: column; gap: 6px; }
+.fork-callout { margin-top: var(--sp-5); }
+
+/* ---- Act 3: predictive-or-adaptive judge ---- */
+.jg-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-4); }
+@media (max-width: 860px) { .jg-grid { grid-template-columns: 1fr; } }
+.jg-card { padding: clamp(18px, 2.4vw, 26px); display: flex; flex-direction: column; gap: var(--sp-3); }
+.jg-card h3 { font-size: var(--fs-lg); }
+.jg-card .factors { font-size: var(--fs-xs); color: var(--muted-foreground); }
+.jg-card .factors strong { color: var(--foreground); font-weight: 600; }
+.jg-btns { display: flex; gap: var(--sp-2); margin-top: auto; }
+.jg-btns .btn[aria-pressed="true"][data-good="yes"] { background: var(--success-bg); border-color: var(--success-bd); color: var(--success-fg); }
+.jg-btns .btn[aria-pressed="true"][data-good="no"] { background: var(--danger-bg); border-color: var(--danger-bd); color: var(--danger-fg); }
+.jg-verdict { margin-top: var(--sp-5); }
+
+.closer { text-align: center; padding: clamp(50px, 8vh, 90px) 0 clamp(80px, 10vh, 120px); }
+.closer h2 { font-size: var(--fs-3xl); max-width: 22ch; margin: 0 auto var(--sp-3); }
+.closer p { color: var(--muted-foreground); max-width: 52ch; margin: 0 auto; }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="site-header__inner">
+    <a class="brand" href="#top"><span class="brand-ring" aria-hidden="true"></span>IS 311 <span class="brand-label">&middot; UW Oshkosh</span></a>
+    <div class="cluster">
+      <span class="badge">Module 5 &middot; Video 1 of 3</span>
+      <span class="badge" data-tone="danger" id="buildBadge">Build log &middot; no mission yet</span>
+    </div>
+  </div>
+  <div class="header-progress" id="progress"></div>
+</header>
+
+<main id="top">
+
+<section class="hero">
+  <div class="wrap">
+    <span class="kicker">Module 5 &middot; The Garage Airplane</span>
+    <h1>Why do garage airplanes fly &mdash; and funded software fails?</h1>
+    <p class="lede">Every July, Wittman Regional in Oshkosh becomes the busiest control tower on Earth &mdash; and a huge share of the aircraft overhead were built in garages by schoolteachers, farmers, and accountants. Their secret is a methodology. This module steals it.</p>
+    <div class="paradox-quote card" data-reveal>
+      <p>Professional software projects &mdash; funded, staffed, managed &mdash; routinely fail or disappoint. Amateurs in garages routinely build airplanes that <em>fly</em>.</p>
+      <span class="cite">The paradox this module exists to resolve</span>
+    </div>
+    <div class="stat-strip">
+      <div class="metric"><span class="metric__label">One week each July</span><span class="metric__value" style="font-size:var(--fs-base)">Busiest tower on Earth</span></div>
+      <div class="metric"><span class="metric__label">Visitors</span><span class="metric__value" style="font-size:var(--fs-base)">600,000+</span></div>
+      <div class="metric"><span class="metric__label">Homebuilts</span><span class="metric__value" style="font-size:var(--fs-base)">Years, in a garage</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="mission">
+  <div class="wrap">
+    <div class="stage stage--pad" data-reveal>
+      <span class="badge" data-tone="primary">The builder</span>
+      <p class="mission-setup">Picture a Winnebago County schoolteacher building a two-seat kit plane in her garage. Her first step is not buying parts. It's a question.</p>
+      <p class="text-muted">The homebuilt world drills it into every new builder before a single dollar moves &mdash; and it is exactly the move that failed software projects skip. In our field, this move has a name: <strong>analysis</strong>.</p>
+      <div class="mission-chips" aria-label="The mission questions">
+        <span class="chip">What will I actually fly?</span>
+        <span class="chip">How far, how often?</span>
+        <span class="chip">From what runways?</span>
+        <span class="chip">Grass strip or pavement?</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="requests">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Act 1 &middot; Read the request</span>
+      <h2>Three requests land on your desk. None of them means what it says.</h2>
+      <p>Each one sounds perfectly reasonable &mdash; and each hides a harder problem underneath. Before the video's answer, make your own call: what is <em>actually</em> being asked for?</p>
+    </div>
+    <div class="rq-grid">
+      <div class="card rq-card" data-reveal>
+        <div class="rq-card__head">
+          <span class="rq-card__dept">Request 1 &middot; Marketing</span>
+          <span class="badge" id="rqBadge0">Unread</span>
+        </div>
+        <p class="rq-card__quote">&ldquo;We want to better anticipate customer needs by tracking buying patterns and trends.&rdquo;</p>
+        <p class="rq-card__prompt">What's the real problem to solve first?</p>
+        <div class="choice-list" data-rq="0">
+          <button class="choice" data-correct="false" aria-pressed="false" data-why="Tool-first thinking — the exact trap this module opens with. Before any tool can find a pattern, something has to be true about the data the tool is fed. What?">Pick the right analytics tool &mdash; dashboards that surface trends</button>
+          <button class="choice" data-correct="true" aria-pressed="false" data-why="Right. If the data is messy, the shiny new tool just charts noise. Marketing asked for analytics — the real project might be data quality.">Find out how sales data is collected and organized today</button>
+          <button class="choice" data-correct="false" aria-pressed="false" data-why="Plausible — but it quietly assumes the current data and reports are trustworthy, and nobody has checked that yet. There's a deeper question underneath.">Train marketing to get more from the reports they already have</button>
+        </div>
+        <div class="feedback" role="status" id="rqFb0"></div>
+      </div>
+
+      <div class="card rq-card" data-reveal>
+        <div class="rq-card__head">
+          <span class="rq-card__dept">Request 2 &middot; Sales</span>
+          <span class="badge" id="rqBadge1">Unread</span>
+        </div>
+        <p class="rq-card__quote">&ldquo;We want to collect information and start orders on tablets in the showroom &mdash; and it has to work with the existing sales system.&rdquo;</p>
+        <p class="rq-card__prompt">What's the real requirement?</p>
+        <div class="choice-list" data-rq="1">
+          <button class="choice" data-correct="false" aria-pressed="false" data-why="The hardware is almost beside the point — any decent tablet works. Read the request again: the last clause is doing all the work.">Choose which tablets to buy for the showroom</button>
+          <button class="choice" data-correct="false" aria-pressed="false" data-why="Connectivity serves the request; it isn't the request. What has to be true for a showroom order to exist only once, in one system, with no re-keying?">Faster showroom Wi-Fi so devices stay connected</button>
+          <button class="choice" data-correct="true" aria-pressed="false" data-why="That's the one. The tablets are the visible ten percent. The real requirement — and the real cost — is integration, so orders flow straight into the system already running the business.">Integration with the existing sales system, so orders aren't re-keyed by hand</button>
+        </div>
+        <div class="feedback" role="status" id="rqFb1"></div>
+      </div>
+
+      <div class="card rq-card" data-reveal>
+        <div class="rq-card__head">
+          <span class="rq-card__dept">Request 3 &middot; H R</span>
+          <span class="badge" id="rqBadge2">Unread</span>
+        </div>
+        <p class="rq-card__quote">&ldquo;We want to automate r&eacute;sum&eacute; screening, so only applicants with the right keywords reach a hiring manager.&rdquo;</p>
+        <p class="rq-card__prompt">What's the question an analyst must ask?</p>
+        <div class="choice-list" data-rq="2">
+          <button class="choice" data-correct="false" aria-pressed="false" data-why="Even a perfect matcher leaves the real question standing: what happens to the applicants the filter rejects? Matching quality isn't the deepest issue here.">Which screening software has the best keyword matching?</button>
+          <button class="choice" data-correct="false" aria-pressed="false" data-why="That's the benefit H R hopes for, not the problem to analyze. Faster is only better if the automated 'no' pile doesn't contain the people you needed.">How much manager reading time will automation save?</button>
+          <button class="choice" data-correct="true" aria-pressed="false" data-why="Exactly. Automating a screening decision changes who ever gets seen by a human. What happens when the filter is wrong — and should a person stay in the loop? That's a process-and-risk question wearing a software costume.">What happens when the filter is wrong &mdash; and should a human stay in the loop?</button>
+        </div>
+        <div class="feedback" role="status" id="rqFb2"></div>
+      </div>
+    </div>
+    <div class="log-note" id="log1"><span class="log-tag">&#9992; build log &middot; entry 1</span>Three for three: the solution analyst's whole job is looking underneath the surface request. It's the builder's mission question, wearing a lanyard. The solution is rarely as simple as buying new software.</div>
+  </div>
+</section>
+
+<section id="sdlc">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Act 2 &middot; Six phases, two builds</span>
+      <h2>Assemble the S D L C &mdash; the garage already runs it.</h2>
+      <p>The system development life cycle structures everything required to build, launch, and maintain a solution. Click the phases in order. Each one snaps in beside its twin from the airplane build.</p>
+    </div>
+    <div class="stage stage--pad stage--live seq" data-reveal>
+      <div>
+        <div class="seq-tray__label">Phases &middot; shuffled</div>
+        <div class="seq-tray" id="seqTray">
+          <button class="seq-card" data-phase="3">Design the system components</button>
+          <button class="seq-card" data-phase="5">Complete final tests &amp; deploy</button>
+          <button class="seq-card" data-phase="0">Identify the problem &amp; obtain approval</button>
+          <button class="seq-card" data-phase="4">Build or acquire, then test &amp; integrate</button>
+          <button class="seq-card" data-phase="1">Plan &amp; monitor the project</button>
+          <button class="seq-card" data-phase="2">Discover &amp; understand the details</button>
+        </div>
+        <div class="feedback" role="status" id="seqFb"></div>
+      </div>
+      <div>
+        <div class="seq-slots__label">The life cycle &middot; with its garage twin</div>
+        <div class="seq-slots" id="seqSlots">
+          <div class="seq-slot"><span class="text-subtle" data-empty>Phase one goes here&hellip;</span></div>
+          <div class="seq-slot"><span class="text-subtle" data-empty>Then&hellip;</span></div>
+          <div class="seq-slot"><span class="text-subtle" data-empty>Then&hellip;</span></div>
+          <div class="seq-slot"><span class="text-subtle" data-empty>Then&hellip;</span></div>
+          <div class="seq-slot"><span class="text-subtle" data-empty>Then&hellip;</span></div>
+          <div class="seq-slot"><span class="text-subtle" data-empty>Last&hellip;</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="log-note" id="log2"><span class="log-tag">&#9992; build log &middot; entry 2</span>Same six phases, different vocabulary. And notice where the leverage lives: skip the early phases and the failure doesn't disappear &mdash; it just arrives later, when it's expensive. Planning isn't bureaucracy. It's why her airplane flies.</div>
+  </div>
+</section>
+
+<section id="fork">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">The fork in the hangar</span>
+      <h2>Plans or kit? Build or buy?</h2>
+      <p>Every analyst &mdash; and every builder &mdash; hits this fork. Neither side is automatically right; it depends on money, skills, and mission.</p>
+    </div>
+    <div class="fork-cols" data-reveal>
+      <div class="fork-col">
+        <h3>Build &middot; raw plans</h3>
+        <div class="q">Custom software &middot; scratch-built airframe</div>
+        <ul>
+          <li>Cheapest on day one</li>
+          <li>Exactly fits your mission</li>
+          <li>Years more of your life</li>
+          <li>You maintain every piece, forever</li>
+        </ul>
+      </div>
+      <div class="fork-col">
+        <h3>Buy &middot; the kit</h3>
+        <div class="q">Packaged software &middot; kit aircraft</div>
+        <ul>
+          <li>Costs more up front</li>
+          <li>Saves a thousand build hours</li>
+          <li>Proven, already-tested design</li>
+          <li>Less custom fit &mdash; you adapt to it</li>
+        </ul>
+      </div>
+    </div>
+    <div class="callout fork-callout" data-reveal>
+      <p><strong>The trap analysts exist to catch:</strong> the cheapest solution up front is often the most expensive over time, once heavy customization and constant maintenance send in the real bill. That's <strong>total cost of ownership</strong> &mdash; and it's why systems are <strong>socio-technical</strong>: people, workflows, and culture are part of the price tag, not a footnote.</p>
+    </div>
+  </div>
+</section>
+
+<section id="judge">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Act 3 &middot; Match strategy to context</span>
+      <h2>Predictive or adaptive? Judge all four.</h2>
+      <p>Predictive locks the spec before work begins; adaptive delivers in repeating cycles and adjusts. Neither is best. Read each project's context &mdash; size, uncertainty, risk, culture &mdash; and make the call.</p>
+    </div>
+    <div class="jg-grid">
+      <div class="card jg-card" data-reveal data-answer="predictive">
+        <h3>State tax processing system</h3>
+        <p class="factors"><strong>Uncertainty:</strong> low &mdash; rules set by statute &middot; <strong>Risk:</strong> errors mean audits &amp; lawsuits &middot; <strong>Culture:</strong> large, formal</p>
+        <div class="jg-btns">
+          <button class="btn" aria-pressed="false" data-pick="predictive">Predictive</button>
+          <button class="btn" aria-pressed="false" data-pick="adaptive">Adaptive</button>
+        </div>
+        <div class="feedback" role="status"></div>
+      </div>
+      <div class="card jg-card" data-reveal data-answer="adaptive"
+        data-right="High uncertainty, fast feedback, small stakes per release — short cycles burn down exactly this kind of risk."
+        data-wrong="By the time a locked, fully documented spec ships, the market has moved and the startup is out of runway. High uncertainty is what adaptive cycles are built to burn down.">
+        <h3>Startup mobile app</h3>
+        <p class="factors"><strong>Uncertainty:</strong> high &mdash; nobody knows what users want yet &middot; <strong>Risk:</strong> low per release &middot; <strong>Culture:</strong> five people, informal</p>
+        <div class="jg-btns">
+          <button class="btn" aria-pressed="false" data-pick="predictive">Predictive</button>
+          <button class="btn" aria-pressed="false" data-pick="adaptive">Adaptive</button>
+        </div>
+        <div class="feedback" role="status"></div>
+      </div>
+      <div class="card jg-card" data-reveal data-answer="predictive"
+        data-right="Regulated, safety-critical, and the requirements are largely known — this context happily pays for ceremony and documentation."
+        data-wrong="Move fast and break things is a poor motto when the things are patient records. Regulated, safety-critical, stable requirements: this context pays for ceremony.">
+        <h3>Hospital patient-records system</h3>
+        <p class="factors"><strong>Uncertainty:</strong> low &mdash; requirements largely known &middot; <strong>Risk:</strong> patient safety, heavy regulation &middot; <strong>Culture:</strong> formal, audited</p>
+        <div class="jg-btns">
+          <button class="btn" aria-pressed="false" data-pick="predictive">Predictive</button>
+          <button class="btn" aria-pressed="false" data-pick="adaptive">Adaptive</button>
+        </div>
+        <div class="feedback" role="status"></div>
+      </div>
+      <div class="card jg-card" data-reveal data-answer="adaptive"
+        data-right="Small project, shifting needs, low cost per miss — perfect conditions for shipping small improvements and adjusting each semester."
+        data-wrong="Freeze a spec in September and it ships stale in May. Small team, shifting student needs, low risk if a feature flops — iterate.">
+        <h3>Campus event app for U W O students</h3>
+        <p class="factors"><strong>Uncertainty:</strong> needs shift every semester &middot; <strong>Risk:</strong> low &mdash; a flopped feature costs little &middot; <strong>Culture:</strong> small team, quick decisions</p>
+        <div class="jg-btns">
+          <button class="btn" aria-pressed="false" data-pick="predictive">Predictive</button>
+          <button class="btn" aria-pressed="false" data-pick="adaptive">Adaptive</button>
+        </div>
+        <div class="feedback" role="status"></div>
+      </div>
+    </div>
+    <div class="feedback jg-verdict" data-tone="success" id="jgVerdict" role="status">
+      Four for four. Notice what you never asked: <strong>which methodology is best</strong>. You asked what the context demands &mdash; size, uncertainty, risk, culture. Even the builder splits the difference: her wing spar is pure waterfall, her instrument panel is agile. Rigor and adaptability are teammates that take turns.
+    </div>
+    <div class="log-note" id="log3"><span class="log-tag">&#9992; build log &middot; entry 3</span>Mission defined. But one thread is hanging: before anyone designs or builds, someone must pin down what the system should actually <em>do</em>. Next video, the builder interviews the most qualified user she'll ever meet &mdash; herself &mdash; builds exactly what she asks for&hellip; and it's wrong.</div>
+  </div>
+</section>
+
+<section id="recall">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Before you go &middot; the video in one breath</span>
+      <h2>Say each answer out loud. Then check.</h2>
+      <p>Four lines, in the video's own words. If one stalls, that's the act to replay.</p>
+    </div>
+    <ol class="recall" id="recallList" data-reveal>
+      <li>
+        <button type="button"><span class="recall__q">The most expensive sentence in business is&hellip; and the move that kills it is&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;<strong>"the company needs a new app."</strong> The killer is <strong>analysis</strong> — the builder's question: <em>what is your mission?</em> When someone leads with the technology, the real issue is almost always messy data, a broken process, or an undefined problem.</div>
+      </li>
+      <li>
+        <button type="button"><span class="recall__q">A solution analyst is&hellip; and problem solving means&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;someone who <strong>develops solutions to business problems using information systems technology</strong> — at the intersection of business and tech, asking tough questions, not placing orders. Problem solving = understand the problem in detail, <strong>generate alternatives</strong>, identify the best one, plan implementation <em>and</em> ongoing support.</div>
+      </li>
+      <li>
+        <button type="button"><span class="recall__q">The six SDLC phases:&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;<strong>identify</strong> the problem and get approval &middot; <strong>plan</strong> and monitor &middot; <strong>discover</strong> the details &middot; <strong>design</strong> the components &middot; <strong>build/acquire</strong>, test, integrate &middot; <strong>final tests and deploy</strong>. Skipping the early phases doesn't make a project faster — it makes the failure arrive <strong>later, when it's expensive</strong>.</div>
+      </li>
+      <li>
+        <button type="button"><span class="recall__q">Predictive vs adaptive &mdash; and which is best?&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;<strong>Predictive/waterfall</strong>: specs locked up front, high ceremony, control — but change gets expensive and wrong assumptions surface late. <strong>Adaptive/agile</strong>: incremental cycles, adjust as you learn. <strong>Neither is best</strong> — match to size, uncertainty, risk, and culture. The wing spar is waterfall; the instrument panel is agile.</div>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section class="closer">
+  <div class="wrap">
+    <h2>Match the solution strategy to the business context.</h2>
+    <p>Analysis before parts. Phases before code. And no single best methodology &mdash; ever. Next: gathering requirements, and why watching a user beats interviewing one.</p>
+  </div>
+</section>
+
+</main>
+
+<script src="_system/interactions.js"></script>
+<script>
+(function(){
+  "use strict";
+  IS311.reveal("[data-reveal]");
+
+  // header progress
+  var progress = document.getElementById("progress");
+  document.addEventListener("scroll", function(){
+    var h = document.documentElement;
+    progress.style.width = (h.scrollTop / (h.scrollHeight - h.clientHeight) * 100) + "%";
+  }, { passive: true });
+
+  /* ---------------- Act 1: read the request ---------------- */
+  var rqSolved = [false, false, false];
+  document.querySelectorAll(".choice-list").forEach(function(list){
+    var idx = parseInt(list.getAttribute("data-rq"), 10);
+    var fb = document.getElementById("rqFb" + idx);
+    var badge = document.getElementById("rqBadge" + idx);
+    list.querySelectorAll(".choice").forEach(function(choice){
+      choice.addEventListener("click", function(){
+        if (rqSolved[idx]) return;
+        list.querySelectorAll(".choice").forEach(function(c){ c.setAttribute("aria-pressed", c === choice ? "true" : "false"); });
+        var correct = choice.getAttribute("data-correct") === "true";
+        fb.setAttribute("data-tone", correct ? "success" : "danger");
+        fb.textContent = choice.getAttribute("data-why");
+        fb.classList.add("is-shown");
+        if (correct) {
+          rqSolved[idx] = true;
+          badge.textContent = "Read ✓";
+          badge.setAttribute("data-tone", "success");
+          list.querySelectorAll(".choice").forEach(function(c){ c.setAttribute("disabled", ""); });
+          IS311.announce("Correct. Request " + (idx + 1) + " decoded.");
+          if (rqSolved.every(Boolean)) {
+            document.getElementById("log1").classList.add("is-shown");
+            IS311.announce("All three requests decoded.");
+          }
+        } else {
+          IS311.announce("Not quite. Read the request again and retry.");
+        }
+      });
+    });
+  });
+
+  /* ---------------- Act 2: SDLC sequencer ---------------- */
+  var PHASES = [
+    { name: "Identify the problem & obtain approval", twin: "Define the mission; get the family on board." },
+    { name: "Plan & monitor the project", twin: "Budget money, time, and shop space." },
+    { name: "Discover & understand the details", twin: "Study the plans; grill builders at the E A A chapter." },
+    { name: "Design the system components", twin: "Work out how engine, wings, and panel fit together." },
+    { name: "Build or acquire, then test & integrate", twin: "Rivet, inspect, fix — one subassembly at a time." },
+    { name: "Complete final tests & deploy", twin: "Airworthiness inspection, then the Phase 1 fly-off." }
+  ];
+  var WHY_EARLY = [
+    "Identification is the very first move — the mission question. Nothing exists before it.",
+    "Plan and monitor what, exactly? Nothing has been approved yet. A phase comes before this one.",
+    "Careful — digging into details before the project is identified, approved, and planned means you may be detailing the wrong problem entirely.",
+    "Design is built out of discovered details. Skip discovery and you're designing from assumptions — the mistake that costs the most to fix later.",
+    "Build before design and you get a garage full of parts that don't fit together. Something has to say how the pieces connect first.",
+    "Final tests and deployment are the last gate. The builder doesn't call the F A A inspector before the airplane exists."
+  ];
+  var seqNext = 0;
+  var seqFb = document.getElementById("seqFb");
+  var slots = document.querySelectorAll("#seqSlots .seq-slot");
+  document.querySelectorAll("#seqTray .seq-card").forEach(function(card){
+    card.addEventListener("click", function(){
+      var phase = parseInt(card.getAttribute("data-phase"), 10);
+      if (phase === seqNext) {
+        var slot = slots[seqNext];
+        slot.innerHTML = "<div><span class=\"seq-slot__phase\">" + PHASES[phase].name + "</span><span class=\"seq-slot__twin\">" + PHASES[phase].twin + "</span></div>";
+        slot.classList.add("is-filled");
+        card.classList.add("is-placed");
+        card.setAttribute("disabled", "");
+        IS311.pulseOnce(slot);
+        seqNext++;
+        if (seqNext === PHASES.length) {
+          seqFb.setAttribute("data-tone", "success");
+          seqFb.textContent = "All six, in order. Each phase builds on the one before it — which is why requirements misunderstood in discovery poison design and build downstream.";
+          seqFb.classList.add("is-shown");
+          document.getElementById("log2").classList.add("is-shown");
+          IS311.announce("Life cycle complete. All six phases placed.");
+        } else {
+          seqFb.classList.remove("is-shown");
+          IS311.announce("Placed. " + (PHASES.length - seqNext) + " phases to go.");
+        }
+      } else {
+        card.classList.remove("is-no");
+        void card.offsetWidth;
+        card.classList.add("is-no");
+        seqFb.setAttribute("data-tone", "danger");
+        seqFb.textContent = WHY_EARLY[phase];
+        seqFb.classList.add("is-shown");
+        IS311.announce("Not yet. " + WHY_EARLY[phase]);
+      }
+    });
+  });
+
+  /* ---------------- Act 3: predictive-or-adaptive judge ---------------- */
+  var jgCards = document.querySelectorAll(".jg-card");
+  var jgDone = 0;
+  var TAX_RIGHT = "Low uncertainty plus a high cost of error: document everything up front. Waterfall country.";
+  var TAX_WRONG = "What would you iterate toward? The tax code is known, stable, and non-negotiable — and a wrong increment means bad tax bills and lawsuits. When uncertainty is low and risk is high, control wins.";
+  jgCards.forEach(function(cardEl, i){
+    var answer = cardEl.getAttribute("data-answer");
+    var right = cardEl.getAttribute("data-right") || TAX_RIGHT;
+    var wrong = cardEl.getAttribute("data-wrong") || TAX_WRONG;
+    var fb = cardEl.querySelector(".feedback");
+    var solved = false;
+    cardEl.querySelectorAll(".jg-btns .btn").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        if (solved) return;
+        var pick = btn.getAttribute("data-pick");
+        cardEl.querySelectorAll(".jg-btns .btn").forEach(function(b){
+          b.setAttribute("aria-pressed", b === btn ? "true" : "false");
+          b.setAttribute("data-good", b === btn ? (pick === answer ? "yes" : "no") : "");
+        });
+        var correct = pick === answer;
+        fb.setAttribute("data-tone", correct ? "success" : "danger");
+        fb.textContent = correct ? right : wrong;
+        fb.classList.add("is-shown");
+        if (correct) {
+          solved = true;
+          jgDone++;
+          IS311.announce("Correct call.");
+          if (jgDone === jgCards.length) {
+            document.getElementById("jgVerdict").classList.add("is-shown");
+            document.getElementById("log3").classList.add("is-shown");
+            var badge = document.getElementById("buildBadge");
+            badge.textContent = "Build log · mission defined";
+            badge.setAttribute("data-tone", "success");
+            IS311.pulseOnce(badge);
+            IS311.announce("Four for four. Mission defined.");
+          }
+        } else {
+          IS311.announce("Not that one — reread the context factors and try again.");
+        }
+      });
+    });
+  });
+
+  /* ---------------- Recall: the video in one breath ---------------- */
+  IS311.recall(document.getElementById("recallList"));
+})();
+</script>
+<!-- IS311_TUTOR_START -->
+<style>
+  .ist311-fab{position:fixed;right:24px;bottom:24px;z-index:2147482000;display:inline-flex;align-items:center;gap:10px;
+    padding:12px 18px 12px 15px;border:0;cursor:pointer;border-radius:var(--radius-full,999px);
+    font-family:var(--font-display,system-ui);font-weight:700;font-size:15px;color:hsl(var(--ink,240 6% 10%));
+    background:linear-gradient(135deg,hsl(var(--gold,48 100% 51%)),hsl(var(--gold-deep,44 100% 44%)));
+    box-shadow:var(--shadow-lg,0 16px 40px -12px rgba(20,20,24,.22));
+    transition:transform var(--dur-fast,200ms) var(--ease-out,ease),box-shadow var(--dur-fast,200ms) var(--ease-out,ease)}
+  .ist311-fab:hover{transform:translateY(-2px);box-shadow:var(--shadow-lg),var(--shadow-gold,0 8px 24px -8px rgba(196,158,0,.45))}
+  .ist311-fab:focus-visible{outline:3px solid var(--ring,rgba(196,158,0,.55));outline-offset:3px}
+  .ist311-fab svg{width:22px;height:22px;display:block}
+  .ist311-fab .ist311-dot{width:9px;height:9px;border-radius:50%;background:hsl(var(--ink,240 6% 10%));animation:ist311pulse 2.6s infinite}
+  @keyframes ist311pulse{0%{box-shadow:0 0 0 0 hsl(var(--ink,240 6% 10%) / .45)}70%{box-shadow:0 0 0 10px transparent}100%{box-shadow:0 0 0 0 transparent}}
+  .ist311-scrim{position:fixed;inset:0;z-index:2147482050;background:hsl(var(--ink,240 6% 10%) / .34);
+    -webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity var(--dur-base,320ms)}
+  .ist311-panel{position:fixed;right:0;top:0;height:100dvh;height:100vh;width:min(440px,100vw);z-index:2147482100;
+    display:flex;flex-direction:column;transform:translateX(104%);transition:transform var(--dur-slow,520ms) var(--ease-out,ease);
+    background:hsl(var(--bone,42 45% 97%) / .88);-webkit-backdrop-filter:blur(22px) saturate(1.4);backdrop-filter:blur(22px) saturate(1.4);
+    border-left:1px solid var(--border,rgba(20,20,24,.12));box-shadow:-24px 0 60px hsl(var(--ink,240 6% 10%) / .28)}
+  .ist311-panel[hidden],.ist311-scrim[hidden]{display:none}
+  .ist311-open .ist311-panel{transform:translateX(0)}
+  .ist311-open .ist311-scrim{opacity:1;pointer-events:auto}
+  .ist311-head{display:flex;align-items:center;gap:12px;padding:15px 15px 13px;border-bottom:1px solid var(--border,rgba(20,20,24,.12));
+    font-family:var(--font-display,system-ui)}
+  .ist311-ring{width:34px;height:34px;flex:0 0 auto;border-radius:50%;border:3px solid hsl(var(--gold,48 100% 51%));display:grid;place-items:center;
+    font-weight:800;font-size:11px;color:hsl(var(--ink,240 6% 10%));background:var(--surface-2,rgba(255,255,255,.86))}
+  .ist311-title{font-weight:800;font-size:15px;color:hsl(var(--ink,240 6% 10%));line-height:1.15}
+  .ist311-sub{font-size:11.5px;color:var(--muted-foreground,#5A5A62);font-family:var(--font-mono,monospace);letter-spacing:.01em;margin-top:1px}
+  .ist311-x{margin-left:auto;width:34px;height:34px;border:0;border-radius:var(--radius-sm,8px);cursor:pointer;background:hsl(var(--ink,240 6% 10%) / .06);
+    color:hsl(var(--ink,240 6% 10%));font-size:21px;line-height:1;display:grid;place-items:center;transition:background var(--dur-instant,120ms)}
+  .ist311-x:hover{background:hsl(var(--ink,240 6% 10%) / .13)}
+  .ist311-x:focus-visible{outline:3px solid var(--ring,rgba(196,158,0,.55));outline-offset:2px}
+  .ist311-body{flex:1;min-height:0;position:relative;background:#fff}
+  .ist311-body iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+  .ist311-load{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;
+    color:var(--muted-foreground,#5A5A62);font-family:var(--font-mono,monospace);font-size:13px}
+  @media (prefers-reduced-motion:reduce){.ist311-fab,.ist311-panel,.ist311-scrim{transition:none}.ist311-fab .ist311-dot{animation:none}}
+</style>
+<button class="ist311-fab" type="button" id="ist311-fab" aria-haspopup="dialog" aria-expanded="false" aria-controls="ist311-panel">
+  <span class="ist311-dot" aria-hidden="true"></span>
+  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4.2 5.6A2.4 2.4 0 0 1 6.6 3.2h10.8A2.4 2.4 0 0 1 19.8 5.6v6.6a2.4 2.4 0 0 1-2.4 2.4H10l-4.1 3.3a.55.55 0 0 1-.9-.43V14.6a2.4 2.4 0 0 1-.6-1.6z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="9" cy="9" r="1" fill="currentColor"/><circle cx="12.4" cy="9" r="1" fill="currentColor"/><circle cx="15.8" cy="9" r="1" fill="currentColor"/></svg>
+  Ask the AI Tutor
+</button>
+<div class="ist311-scrim" id="ist311-scrim" hidden></div>
+<aside class="ist311-panel" id="ist311-panel" role="dialog" aria-modal="true" aria-label="IS 311 AI Tutor" hidden>
+  <div class="ist311-head">
+    <span class="ist311-ring" aria-hidden="true">311</span>
+    <div>
+      <div class="ist311-title">IS 311 AI Tutor</div>
+      <div class="ist311-sub">Module 5 &middot; ask about this lesson</div>
+    </div>
+    <button class="ist311-x" type="button" id="ist311-close" aria-label="Close AI Tutor">&times;</button>
+  </div>
+  <div class="ist311-body">
+    <div class="ist311-load" id="ist311-load">Loading the tutor&hellip;</div>
+    <iframe id="ist311-frame" title="IS 311 AI Tutor" data-src="https://www.playlab.ai/embedded/cmt33u8fa1jz7m50x1e9ayc7e" allow="clipboard-write" loading="lazy"></iframe>
+  </div>
+</aside>
+<script>
+(function(){
+  // b-roll capture guard: the capture fitter loads pages with ?cap=N and only
+  // hides sections inside <main>; a fixed pill would land in every frame.
+  if (new URLSearchParams(location.search).has('cap')) {
+    ['ist311-fab','ist311-panel','ist311-scrim'].forEach(function(id){
+      var n=document.getElementById(id); if(n&&n.parentNode){n.parentNode.removeChild(n);}
+    });
+    return;
+  }
+  var root=document.documentElement,
+      fab=document.getElementById('ist311-fab'),
+      panel=document.getElementById('ist311-panel'),
+      scrim=document.getElementById('ist311-scrim'),
+      closeBtn=document.getElementById('ist311-close'),
+      frame=document.getElementById('ist311-frame'),
+      load=document.getElementById('ist311-load'),
+      lastFocus=null, loaded=false;
+  function openPanel(){
+    if(!loaded){ loaded=true; frame.src=frame.getAttribute('data-src');
+      frame.addEventListener('load',function(){ load.style.display='none'; }); }
+    lastFocus=document.activeElement;
+    panel.hidden=false; scrim.hidden=false;
+    requestAnimationFrame(function(){ root.classList.add('ist311-open'); });
+    fab.setAttribute('aria-expanded','true');
+    closeBtn.focus();
+    document.addEventListener('keydown',onKey);
+  }
+  function closePanel(){
+    root.classList.remove('ist311-open');
+    fab.setAttribute('aria-expanded','false');
+    document.removeEventListener('keydown',onKey);
+    setTimeout(function(){ panel.hidden=true; scrim.hidden=true; },400);
+    if(lastFocus&&lastFocus.focus){lastFocus.focus();}else{fab.focus();}
+  }
+  function onKey(e){ if(e.key==='Escape'||e.key==='Esc'){ closePanel(); } }
+  fab.addEventListener('click',openPanel);
+  closeBtn.addEventListener('click',closePanel);
+  scrim.addEventListener('click',closePanel);
+})();
+</script>
+<!-- IS311_TUTOR_END -->
+</body>
+</html>

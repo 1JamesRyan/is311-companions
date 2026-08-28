@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>IS 311 · Module 11 · Video 1 — Social Engineering: Hacking Humans</title>
+<meta name="description" content="Interactive companion to UW Oshkosh IS 311 Module 11, Video 1: hunt the four red flags in a CFO wire-fraud email at the fictional Fox Valley Outfitters, choose the out-of-band verification move, guess the real breach statistics, and judge five scenarios that are all social engineering." />
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="_system/theme.css" />
+<link rel="stylesheet" href="_system/components.css" />
+
+<style>
+/* Page-specific styling only — everything else comes from _system.
+   Namespace: fv1- (Fox Valley, video 1) for anything not one-off. */
+
+.hero { padding: clamp(96px, 14vh, 150px) 0 clamp(50px, 7vh, 80px); }
+.hero h1 { font-size: var(--fs-4xl); line-height: .98; max-width: 16ch; margin: .6rem 0 1rem; }
+.hero p.lede { font-size: var(--fs-lg); color: var(--muted-foreground); max-width: 52ch; margin-bottom: var(--sp-6); }
+.hero-grid { display: grid; grid-template-columns: 1.2fr .8fr; gap: clamp(24px, 4vw, 56px); align-items: start; }
+@media (max-width: 860px) { .hero-grid { grid-template-columns: 1fr; } }
+
+/* the attacker's play-card — the module's running motif */
+.playcard { background: var(--surface-inverse); color: var(--foreground-inverse); border-radius: var(--radius-lg); padding: clamp(18px, 2.6vw, 28px); box-shadow: var(--shadow-lg); transform: rotate(1.2deg); }
+.playcard__head { font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .18em; text-transform: uppercase; color: hsl(var(--gold)); margin-bottom: var(--sp-4); display: flex; justify-content: space-between; gap: var(--sp-3); }
+.playcard ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-3); }
+.playcard li { display: flex; gap: var(--sp-3); align-items: baseline; font-size: var(--fs-sm); }
+.playcard .mv { font-family: var(--font-mono); font-size: var(--fs-2xs); color: hsl(var(--bone) / .55); flex: none; width: 5.2em; }
+.playcard .nm { font-weight: 700; }
+.playcard .st { margin-left: auto; font-family: var(--font-mono); font-size: .62rem; letter-spacing: .1em; text-transform: uppercase; color: hsl(var(--bone) / .45); flex: none; }
+.playcard li.is-live .st { color: hsl(var(--gold)); }
+.playcard li.is-dead .nm { text-decoration: line-through; text-decoration-thickness: 2px; text-decoration-color: hsl(var(--gold)); }
+.playcard li.is-dead .st { color: hsl(var(--gold)); }
+.playcard__foot { margin-top: var(--sp-4); font-size: var(--fs-xs); color: hsl(var(--bone) / .6); border-top: 1px solid hsl(var(--bone) / .14); padding-top: var(--sp-3); }
+
+/* running-thread callback note (m01's thread-note, restyled to the play-card motif) */
+.playnote { border-left: 3px solid var(--primary-deep); background: hsl(var(--gold) / .06); padding: var(--sp-3) var(--sp-4); border-radius: 0 var(--radius) var(--radius) 0; font-size: var(--fs-sm); color: var(--muted-foreground); opacity: 0; max-height: 0; overflow: hidden; margin-top: 0; transition: opacity var(--dur-base), max-height var(--dur-base) var(--ease-out), margin-top var(--dur-base); }
+.playnote.is-shown { opacity: 1; max-height: 220px; margin-top: var(--sp-5); }
+.playnote .tag { display: block; font-family: var(--font-mono); font-size: .62rem; letter-spacing: .14em; text-transform: uppercase; color: var(--primary-deep); margin-bottom: 4px; }
+
+/* ---- inbox simulator ---- */
+.fv1-mailgrid { display: grid; grid-template-columns: 1.25fr .75fr; gap: clamp(20px, 3vw, 36px); align-items: start; }
+@media (max-width: 900px) { .fv1-mailgrid { grid-template-columns: 1fr; } }
+.fv1-mail { font-size: var(--fs-sm); }
+.fv1-mail__chrome { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-3) var(--sp-4); border-bottom: 1px solid var(--border); font-family: var(--font-mono); font-size: var(--fs-2xs); color: var(--muted-foreground); letter-spacing: .06em; }
+.fv1-mail__chrome .dot { width: 10px; height: 10px; border-radius: 50%; background: hsl(var(--ink) / .15); flex: none; }
+.fv1-mail__meta { padding: var(--sp-4) var(--sp-5) 0; display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; font-size: var(--fs-xs); color: var(--muted-foreground); }
+.fv1-mail__meta dt { font-family: var(--font-mono); text-transform: uppercase; letter-spacing: .08em; font-size: .64rem; }
+.fv1-mail__meta dd { margin: 0; color: var(--foreground); }
+.fv1-mail__body { padding: var(--sp-4) var(--sp-5) var(--sp-5); display: flex; flex-direction: column; gap: var(--sp-3); }
+.fv1-mail__subject { font-weight: 700; font-size: var(--fs-base); }
+.fv1-sig { margin-top: var(--sp-2); font-size: var(--fs-xs); color: var(--muted-foreground); }
+.fv1-sig strong { display: block; color: var(--foreground); font-size: var(--fs-sm); }
+.fv1-flag { background: none; border: none; padding: 0 2px; margin: 0 -2px; font: inherit; color: inherit; cursor: pointer; border-radius: 4px; border-bottom: 2px dotted hsl(var(--ink) / .25); text-align: left; transition: background var(--dur-fast), border-color var(--dur-fast); }
+.fv1-flag:hover { background: hsl(var(--gold) / .14); }
+.fv1-flag.is-found { background: hsl(var(--gold) / .18); border-bottom-color: var(--primary-deep); }
+.fv1-flag[disabled] { cursor: default; }
+.fv1-attach { display: inline-flex; align-items: center; gap: 10px; border: 1px dashed var(--border); border-radius: var(--radius); padding: 8px 14px; background: var(--surface-1-solid); font: inherit; cursor: pointer; text-align: left; }
+.fv1-attach .ext { font-family: var(--font-mono); font-weight: 600; font-size: var(--fs-2xs); background: var(--danger-bg); color: var(--danger-fg); border-radius: 6px; padding: 4px 7px; }
+.fv1-attach.is-found { border-color: var(--primary-deep); background: hsl(var(--gold) / .12); }
+.fv1-situation { display: block; width: 100%; margin-top: var(--sp-3); font: inherit; text-align: left; background: hsl(var(--ink) / .04); border: 1px dashed var(--border); border-radius: var(--radius); padding: var(--sp-3) var(--sp-4); font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .05em; color: var(--muted-foreground); cursor: pointer; }
+.fv1-situation:hover { background: hsl(var(--gold) / .1); }
+.fv1-situation.is-found { border-color: var(--primary-deep); background: hsl(var(--gold) / .12); }
+.fv1-flagpanel h3 { font-size: var(--fs-lg); margin-bottom: 2px; }
+.fv1-flagpanel .sub { font-size: var(--fs-xs); color: var(--muted-foreground); margin-bottom: var(--sp-4); }
+.fv1-fp-progress { display: flex; align-items: center; gap: var(--sp-3); margin-bottom: var(--sp-4); }
+.fv1-fp-progress .bar { flex: 1; }
+.fv1-fp-count { font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--muted-foreground); }
+.fv1-fp-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-2); }
+.fv1-fp-list li { border: 1px solid var(--border-soft); border-radius: var(--radius); padding: var(--sp-3); font-size: var(--fs-xs); color: var(--subtle-foreground); }
+.fv1-fp-list .t { display: block; font-weight: 700; color: var(--muted-foreground); font-size: var(--fs-sm); }
+.fv1-fp-list .why { display: none; margin-top: 4px; color: var(--muted-foreground); }
+.fv1-fp-list li.is-found { border-color: var(--success-bd); background: var(--success-bg); }
+.fv1-fp-list li.is-found .t { color: var(--success-fg); }
+.fv1-fp-list li.is-found .t::before { content: "\2713\0020"; }
+.fv1-fp-list li.is-found .why { display: block; }
+.fv1-wirebar { display: flex; align-items: center; gap: var(--sp-4); margin-top: var(--sp-5); flex-wrap: wrap; }
+.fv1-wirebar .btn.is-dead { text-decoration: line-through; opacity: .55; pointer-events: none; }
+
+/* ---- decision ---- */
+.fv1-choices { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--sp-3); margin: var(--sp-4) 0; }
+@media (max-width: 640px) { .fv1-choices { grid-template-columns: 1fr; } }
+.fv1-choice { text-align: left; padding: var(--sp-4); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-1-solid); cursor: pointer; font: inherit; transition: border-color var(--dur-fast), background var(--dur-fast); }
+.fv1-choice:hover { border-color: hsl(var(--gold-deep) / .5); }
+.fv1-choice strong { display: block; font-size: var(--fs-sm); margin-bottom: 2px; }
+.fv1-choice span { font-size: var(--fs-xs); color: var(--muted-foreground); }
+.fv1-choice[aria-pressed="true"][data-correct="true"] { border-color: var(--success-fg); background: var(--success-bg); }
+.fv1-choice[aria-pressed="true"][data-correct="false"] { border-color: var(--danger-fg); background: var(--danger-bg); }
+
+/* ---- the two numbers ---- */
+.fv1-stat { display: grid; grid-template-columns: 1fr auto; gap: clamp(16px, 3vw, 40px); align-items: center; padding: var(--sp-5) 0; border-bottom: 1px solid var(--border-soft); }
+.fv1-stat:last-of-type { border-bottom: none; }
+@media (max-width: 720px) { .fv1-stat { grid-template-columns: 1fr; } }
+.fv1-stat .q { font-weight: 600; max-width: 44ch; }
+.fv1-stat .src { display: block; font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .08em; text-transform: uppercase; color: var(--subtle-foreground); margin-top: 4px; }
+.fv1-guessrow { display: flex; align-items: center; gap: var(--sp-4); margin-top: var(--sp-3); }
+.fv1-guessrow input[type="range"] { max-width: 260px; }
+.fv1-stat .metric__value { min-width: 3.2ch; }
+
+/* ---- instinct deck ---- */
+.fv1-deck { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--sp-4); }
+.fv1-card { display: flex; flex-direction: column; gap: var(--sp-3); padding: clamp(16px, 2.2vw, 24px); }
+.fv1-card .num { font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .12em; text-transform: uppercase; color: var(--primary-deep); }
+.fv1-card .scene { font-size: var(--fs-sm); flex: 1; }
+.fv1-card .judge { display: flex; gap: var(--sp-2); }
+.fv1-card .reveal { display: none; border-top: 1px solid var(--border-soft); padding-top: var(--sp-3); font-size: var(--fs-xs); color: var(--muted-foreground); }
+.fv1-card .reveal .tac { display: block; font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .1em; text-transform: uppercase; color: var(--success-fg); margin-bottom: 4px; }
+.fv1-card.is-judged .reveal { display: block; }
+.fv1-card.is-judged .judge { display: none; }
+.fv1-tally { margin-top: var(--sp-6); text-align: center; padding: clamp(20px, 3vw, 32px); }
+.fv1-tally .punch { font-size: var(--fs-2xl); font-weight: 800; letter-spacing: -.02em; }
+.fv1-tally .punch em { font-style: normal; color: var(--primary-deep); }
+.fv1-tally p { color: var(--muted-foreground); max-width: 56ch; margin: var(--sp-2) auto 0; font-size: var(--fs-sm); }
+
+/* ---- field guide ---- */
+.fv1-guide { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: var(--sp-4); }
+.fv1-guide .card { padding: clamp(16px, 2.2vw, 24px); }
+.fv1-guide h3 { font-size: var(--fs-base); margin-bottom: 4px; }
+.fv1-guide .def { font-size: var(--fs-sm); color: var(--muted-foreground); }
+.fv1-guide .note { margin-top: var(--sp-2); font-size: var(--fs-xs); color: var(--subtle-foreground); }
+.fv1-guide .note strong { color: var(--muted-foreground); }
+
+.closer { text-align: center; padding: clamp(50px, 8vh, 90px) 0 clamp(80px, 10vh, 120px); }
+.closer h2 { font-size: var(--fs-3xl); max-width: 22ch; margin: 0 auto var(--sp-3); }
+.closer p { color: var(--muted-foreground); max-width: 54ch; margin: 0 auto; }
+.closer .playcard { max-width: 420px; margin: var(--sp-8) auto 0; text-align: left; transform: rotate(-1deg); }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="site-header__inner">
+    <a class="brand" href="#top"><span class="brand-ring" aria-hidden="true"></span>IS 311 <span class="brand-label">&middot; UW Oshkosh</span></a>
+    <div class="cluster">
+      <span class="badge">Module 11 &middot; Video 1 of 4</span>
+      <span class="badge" data-tone="danger" id="moveBadge">Move one &middot; in motion</span>
+    </div>
+  </div>
+  <div class="header-progress" id="progress"></div>
+</header>
+
+<main id="top">
+
+<section class="hero">
+  <div class="wrap">
+    <div class="hero-grid">
+      <div>
+        <span class="kicker">Anatomy of a breach &middot; move one of four</span>
+        <h1>The attack that opens with &ldquo;Urgent.&rdquo;</h1>
+        <p class="lede">When a company gets breached this year, the attack won't open with code. It'll open with an email that reads like a hundred emails you've already answered. No exploit anywhere in it — just a story built to make you act before you think.</p>
+        <div class="cluster">
+          <span class="badge" data-tone="primary">Fox Valley Outfitters is invented</span>
+          <span class="badge">The play is real</span>
+        </div>
+      </div>
+      <div class="playcard" data-reveal aria-label="The attacker's play-card: four moves, move one in motion">
+        <div class="playcard__head"><span>The play</span><span>Target: F.V. Outfitters, Oshkosh</span></div>
+        <ol>
+          <li class="is-live"><span class="mv">Move 01</span><span class="nm">The con</span><span class="st">in motion</span></li>
+          <li><span class="mv">Move 02</span><span class="nm">The toolkit</span><span class="st">packed</span></li>
+          <li><span class="mv">Move 03</span><span class="nm">The walls</span><span class="st">scouted</span></li>
+          <li><span class="mv">Move 04</span><span class="nm">The getaway</span><span class="st">&mdash;</span></li>
+        </ol>
+        <div class="playcard__foot">Two weeks of public reading: the LinkedIn org chart, the press release naming the biggest supplier, the post about Friday's party. Move one isn't aimed at a server. It's aimed at the newest name on the payroll.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="inbox">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Friday &middot; 4:45 PM &middot; you're alone</span>
+      <h2>Everything about this email checks out. Find what doesn't.</h2>
+      <p>You're nine days into your first accounting job at Fox Valley Outfitters. Tracy Smith really is the C&thinsp;F&thinsp;O. The supplier really is the biggest one. Four red flags are hiding in plain sight — click every part of the message (and the situation) that should make you pause.</p>
+    </div>
+
+    <div class="stage stage--pad stage--live fv1-mailgrid" data-reveal>
+      <article class="card card--solid fv1-mail" aria-label="The suspicious email, rendered as it appears in your inbox">
+        <div class="fv1-mail__chrome"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span>FVO Mail &middot; Inbox (1)</span></div>
+        <dl class="fv1-mail__meta">
+          <dt>From</dt><dd>Tracy Smith &lt;t.smith@foxvalleyoutfitters.com&gt;</dd>
+          <dt>To</dt><dd>you@foxvalleyoutfitters.com</dd>
+          <dt>Sent</dt><dd>Friday, 4:45 PM</dd>
+        </dl>
+        <div class="fv1-mail__body">
+          <p class="fv1-mail__subject">Subject: <button class="fv1-flag" data-flag="urgency" type="button" aria-label="Flag the subject line as a warning sign">Urgent action needed</button></p>
+          <p>I just received an angry call from our largest supplier saying they have yet to receive payment for an invoice they sent four months ago. <button class="fv1-flag" data-flag="urgency" type="button" aria-label="Flag the pressure language as a warning sign">I don't need this hassle right now.</button></p>
+          <p>I have attached an Excel spreadsheet showing our transactions with them over the last fifteen months. Please review it and <button class="fv1-flag" data-flag="wire" type="button" aria-label="Flag the wire transfer instruction as a warning sign">wire the $150,432.26 we are past due to account 32-16548973</button>.</p>
+          <p>Thank you for your immediate attention to this matter.</p>
+          <button class="fv1-attach fv1-flag-attach" data-flag="macro" type="button" aria-label="Flag the macro-enabled spreadsheet attachment as a warning sign">
+            <span class="ext">XLSM</span>
+            <span><strong>Supplier.xlsm</strong><br /><span class="text-subtle" style="font-size:var(--fs-2xs)">Excel Macro-Enabled Workbook &middot; 84 KB</span></span>
+          </button>
+          <div class="fv1-sig"><strong>Tracy Smith</strong>Chief Financial Officer &middot; Fox Valley Outfitters &middot; (920) 555-0117</div>
+        </div>
+        <button class="fv1-situation" data-flag="isolation" type="button" aria-label="Flag the situation itself — you are alone and brand new — as a warning sign">STATUS &middot; Office: empty — everyone left for the company party &middot; You: hired 9 days ago &middot; No one to ask</button>
+      </article>
+
+      <aside class="fv1-flagpanel" aria-label="Red flag tracker">
+        <h3>What smells wrong?</h3>
+        <p class="sub">The attacker engineered every line. Four flags to find.</p>
+        <div class="fv1-fp-progress">
+          <div class="bar" aria-hidden="true"><div class="bar__fill" id="flagFill" style="width:0%"></div></div>
+          <span class="fv1-fp-count" id="flagCount">0 / 4</span>
+        </div>
+        <ul class="fv1-fp-list" id="flagList">
+          <li data-flag="urgency"><span class="t">Manufactured urgency</span><span class="why">"Urgent," "immediate," an angry supplier, "right now." Panic is the point — it switches off the part of your brain that stops and verifies.</span></li>
+          <li data-flag="wire"><span class="t">Wire to a brand-new account</span><span class="why">A six-figure payment to an account number you've never paid before. That's the seam where the attacker slips in their own account.</span></li>
+          <li data-flag="macro"><span class="t">A macro-enabled .xlsm</span><span class="why">The "m" means it can run code. "Review the spreadsheet" is bait to get you to open it and click enable.</span></li>
+          <li data-flag="isolation"><span class="t">Engineered isolation</span><span class="why">Late Friday, everyone at the party, a brand-new hire who doesn't want to look foolish questioning the C F O. The party was public — the timing was written into the play.</span></li>
+        </ul>
+        <div class="fv1-wirebar">
+          <button class="btn" data-variant="destructive" id="wireBtn" type="button">Wire it — the C&thinsp;F&thinsp;O is waiting</button>
+        </div>
+        <div class="feedback" id="wireFeedback" role="status"></div>
+      </aside>
+    </div>
+    <div class="playnote" id="note1"><span class="tag">&#8618; the play-card</span>All four flags, zero exploits. Nothing in this email breaks a system — it's a story with props, aimed at a person. So the counter-move can't be technical either. What is it?</div>
+  </div>
+</section>
+
+<section id="decision">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">4:46 PM &middot; your move</span>
+      <h2>Four ways to respond. One survives.</h2>
+      <p>You're not going to just wire it. But three of these "careful" moves still lose — each hands the play back to the attacker. Pick yours.</p>
+    </div>
+    <div class="stage stage--pad" data-reveal>
+      <div class="fv1-choices" id="choices">
+        <button class="fv1-choice" data-correct="false" aria-pressed="false" type="button"
+          data-why="If that mailbox is compromised or spoofed, your careful confirmation goes straight to the attacker — who cheerfully replies, &quot;yes, go ahead.&quot; You verified on the one channel the attacker controls. Try again.">
+          <strong>Reply to the email</strong><span>Ask Tracy to confirm before you send anything.</span></button>
+        <button class="fv1-choice" data-correct="false" aria-pressed="false" type="button"
+          data-why="The (920) 555-0117 in the signature belongs to the email, not to Tracy. If the message is fake, so is the number — and the voice that answers will absolutely say it's Tracy. Same channel, same attacker. Try again.">
+          <strong>Call the number in the signature</strong><span>A phone call is safer than email, right?</span></button>
+        <button class="fv1-choice" data-correct="false" aria-pressed="false" type="button"
+          data-why="Better instinct than wiring — but everyone's at the party, nothing gets verified, and the clock the attacker built keeps running. A second opinion is not verification. You need a channel the attacker can't touch. Try again.">
+          <strong>Forward it to a coworker</strong><span>Get a second pair of eyes on it.</span></button>
+        <button class="fv1-choice" data-correct="true" aria-pressed="false" type="button">
+          <strong>Call the number in the company directory</strong><span>A number you already have — not one the email gave you.</span></button>
+      </div>
+      <div class="feedback" id="decisionFeedback" role="status"></div>
+    </div>
+    <div class="playnote" id="note2"><span class="tag">&#8618; the play-card</span>Move one just died on a channel the attacker doesn't control. That phrase — <strong>verify out of band</strong> — is the counter to the whole con. But look at the play-card: there's still a move two, and it's already in your inbox.</div>
+  </div>
+</section>
+
+<section id="numbers">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Predict, then verify</span>
+      <h2>How normal is this attack? Put a number on it.</h2>
+      <p>Social engineering is the non-technical cracking of information security — deception aimed at a person's ignorance, negligence, or good will. Before you see the real statistics, commit to a guess for each.</p>
+    </div>
+    <div class="stage stage--pad" data-reveal>
+      <div class="fv1-stat">
+        <div>
+          <p class="q">Of all the attacks Symantec's Security Response team sees, what percent involve trying to trick a user into divulging information?<span class="src">Symantec Security Response</span></p>
+          <div class="fv1-guessrow">
+            <input type="range" id="guess1" min="0" max="100" value="50" aria-label="Your guess for the Symantec statistic, 0 to 100 percent" />
+            <span class="mono" id="guess1Val" style="min-width:3.2ch">50%</span>
+            <button class="btn" data-size="sm" id="commit1" type="button">Lock it in</button>
+          </div>
+        </div>
+        <div class="metric"><span class="metric__label">Actual</span><span class="metric__value" data-tone="primary" id="actual1">?</span></div>
+      </div>
+      <div class="feedback" id="statFb1" role="status"></div>
+      <div class="fv1-stat">
+        <div>
+          <p class="q">Of the breaches Verizon's data breach investigations team sees, what percent involve a social engineering component?<span class="src">Verizon DBIR</span></p>
+          <div class="fv1-guessrow">
+            <input type="range" id="guess2" min="0" max="100" value="50" aria-label="Your guess for the Verizon statistic, 0 to 100 percent" />
+            <span class="mono" id="guess2Val" style="min-width:3.2ch">50%</span>
+            <button class="btn" data-size="sm" id="commit2" type="button">Lock it in</button>
+          </div>
+        </div>
+        <div class="metric"><span class="metric__label">Actual</span><span class="metric__value" data-tone="primary" id="actual2">?</span></div>
+      </div>
+      <div class="feedback" id="statFb2" role="status"></div>
+      <div class="playnote" id="note3"><span class="tag">&#8618; the play-card</span>Ninety-seven and ninety. This isn't the exotic attack — it's the normal one. The target was never the firewall. It's a tired human at a quarter to five.</div>
+    </div>
+  </div>
+</section>
+
+<section id="instinct">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">The costume test</span>
+      <h2>Would you recognize it in the wild?</h2>
+      <p>Five scenarios. Some famous, some dull, some don't even involve a computer. For each one, make the call: is this social engineering?</p>
+    </div>
+    <div class="fv1-deck" id="deck" data-reveal>
+      <article class="card card--solid fv1-card" data-tactic="Phishing &middot; the advance-fee con" data-why="The Nigerian-prince con has been running since the late seventeen-hundreds — same script, older than the internet. It exploits greed and pity to pry loose money and personal information.">
+        <span class="num">Scenario 01</span>
+        <p class="scene">An email from a Nigerian prince — wrongly imprisoned, about to be executed — offers you a fortune if you'll first help bribe his captors. Just call the number and give them your details.</p>
+        <div class="judge"><button class="btn" data-size="sm" data-answer="yes" type="button">Social engineering</button><button class="btn" data-size="sm" data-variant="outline" data-answer="no" type="button">Not social engineering</button></div>
+        <div class="reveal"><span class="tac"></span><span class="txt"></span></div>
+      </article>
+      <article class="card card--solid fv1-card" data-tactic="Spear phishing &middot; targeted with real info" data-why="The real account number and transactions are stitched in to earn your trust — that personalization is exactly what makes it spear phishing. Never trust a link in an email.">
+        <span class="num">Scenario 02</span>
+        <p class="scene">Your bank emails: your account was hacked. The message includes your real account number, your last three transactions, and a link to a site asking for your Social Security number, address, and phone.</p>
+        <div class="judge"><button class="btn" data-size="sm" data-answer="yes" type="button">Social engineering</button><button class="btn" data-size="sm" data-variant="outline" data-answer="no" type="button">Not social engineering</button></div>
+        <div class="reveal"><span class="tac"></span><span class="txt"></span></div>
+      </article>
+      <article class="card card--solid fv1-card" data-tactic="Negligence &middot; no skill required" data-why="It takes zero technical skill to open a drawer. Careless credentials hand over access for free — and social engineering runs on exactly this kind of human slip.">
+        <span class="num">Scenario 03</span>
+        <p class="scene">You tape your password inside your desk drawer so you never forget it.</p>
+        <div class="judge"><button class="btn" data-size="sm" data-answer="yes" type="button">Social engineering</button><button class="btn" data-size="sm" data-variant="outline" data-answer="no" type="button">Not social engineering</button></div>
+        <div class="reveal"><span class="tac"></span><span class="txt"></span></div>
+      </article>
+      <article class="card card--solid fv1-card" data-tactic="Dumpster diving &middot; feeds later attacks" data-why="Sifting trash for names, numbers, and account details is a long-used method — and what comes out of the bin often becomes the raw material for a later spear-phishing attack.">
+        <span class="num">Scenario 04</span>
+        <p class="scene">You recycle your receipts without shredding them.</p>
+        <div class="judge"><button class="btn" data-size="sm" data-answer="yes" type="button">Social engineering</button><button class="btn" data-size="sm" data-variant="outline" data-answer="no" type="button">Not social engineering</button></div>
+        <div class="reveal"><span class="tac"></span><span class="txt"></span></div>
+      </article>
+      <article class="card card--solid fv1-card" data-tactic="Piggybacking &middot; borrowed credentials" data-why="Knowing the C I O's name and carrying the right boxes are costume pieces designed to earn trust. You just walked an unauthorized stranger through a locked door on your keycard.">
+        <span class="num">Scenario 05</span>
+        <p class="scene">At your keycard-secured office, a U P S driver is wrestling big boxes he says are for your C I O. You open and hold the door for him.</p>
+        <div class="judge"><button class="btn" data-size="sm" data-answer="yes" type="button">Social engineering</button><button class="btn" data-size="sm" data-variant="outline" data-answer="no" type="button">Not social engineering</button></div>
+        <div class="reveal"><span class="tac"></span><span class="txt"></span></div>
+      </article>
+      <div class="card fv1-tally" id="tally" aria-live="off">
+        <span class="badge" id="tallyCount">0 of 5 judged</span>
+        <p class="punch" style="margin-top:var(--sp-3)">&nbsp;</p>
+        <p id="tallyNote">Judge all five and the pattern shows itself.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="fieldguide">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Name the tactics</span>
+      <h2>The con artist's field guide.</h2>
+      <p>Six named tactics, one common thread: each exploits human behavior instead of breaking a machine. You'll see every one of these again — in the quiz, and in your inbox.</p>
+    </div>
+    <div class="fv1-guide" data-reveal>
+      <div class="card"><h3>Phishing</h3><p class="def">Phony websites, emails, or pop-ups that trick you into surrendering secured information — almost always riding on urgency.</p><p class="note"><strong>The costumes:</strong> court notices, I R S threats or fake refunds, bank and credit warnings, "your computer is infected," job offers, too-good-to-be-true deals.</p></div>
+      <div class="card"><h3>Spear phishing</h3><p class="def">Phishing aimed at you specifically, built from your own identifying information.</p><p class="note"><strong>The tell:</strong> real details used to buy your trust — like Friday's email knowing the supplier, the C F O, and the party.</p></div>
+      <div class="card"><h3>Dumpster diving</h3><p class="def">Going through garbage for addresses, card numbers, and account details.</p><p class="note"><strong>The fix:</strong> shredding reduces it — only dispersal or incineration truly stops it.</p></div>
+      <div class="card"><h3>Shoulder surfing</h3><p class="def">Reading an exposed screen or document.</p><p class="note"><strong>Where:</strong> the next desk, through a window, the middle seat on a plane.</p></div>
+      <div class="card"><h3>Piggybacking</h3><p class="def">Entering a secured building or room by following an authorized person through on their credentials.</p><p class="note"><strong>The tell:</strong> props and names that make holding the door feel polite.</p></div>
+      <div class="card"><h3>The help-me attack</h3><p class="def">A small request aimed at your good intentions: "I'm driving and forgot my key card — can you read me the password real quick?"</p><p class="note"><strong>The target:</strong> the nicest thing about you.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="recall">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Before you go &middot; the video in one breath</span>
+      <h2>Say each answer out loud. Then check.</h2>
+      <p>Four lines, in the video's own words. If one stalls, that's the section to replay.</p>
+    </div>
+    <ol class="recall" id="recallList" data-reveal>
+      <li>
+        <button type="button"><span class="recall__q">Social engineering is&hellip; and what's missing from the definition:&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;<strong>the non-technical cracking of information security</strong> — using a person's ignorance, negligence, or good will to get at protected information. What's missing: <strong>there's no exploit. Nothing breaks the system. It breaks you.</strong> (Symantec: 97%. Verizon: 90%. This is the normal attack, not the exotic one.)</div>
+      </li>
+      <li>
+        <button type="button"><span class="recall__q">Tracy's email had four engineered flags:&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;<strong>manufactured urgency</strong> (panic switches off the part of your brain that verifies), a <strong>wire to a brand-new account</strong>, a <strong>macro-enabled .xlsm attachment</strong> (the m means it can run code), and <strong>engineered isolation</strong> — late Friday, everyone at the party, a new hire who doesn't want to look foolish.</div>
+      </li>
+      <li>
+        <button type="button"><span class="recall__q">The counter-move is&hellip; which means&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;<strong>verify out of band</strong>: confirm on a different channel than the one the request arrived on. Never reply to the email — call the number <strong>from the directory, never from the email</strong>. Thirty seconds on a channel the attacker doesn't control kills the entire play. Then report it.</div>
+      </li>
+      <li>
+        <button type="button"><span class="recall__q">The toolkit's names &mdash; and the number one defense:&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;<strong>phishing</strong> (and <strong>spear phishing</strong> when it's built from your own details), <strong>dumpster diving</strong>, <strong>shoulder surfing</strong>, <strong>piggybacking</strong>, and the <strong>help-me attack</strong>. The defense, for the org and for you, is the same: <strong>training</strong> — a trained human who pauses before they click.</div>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section class="closer" id="debrief">
+  <div class="wrap">
+    <h2>The number one defense isn't a firewall. It's training.</h2>
+    <p>Real policies and real awareness campaigns at the organization level; slow down, ask questions, verify out of band at yours. The best defense against social engineering is a trained human who pauses before they click — which, today, was you.</p>
+    <div class="playcard" data-reveal aria-label="The play-card, updated: move one defeated, move two waiting in the attachment">
+      <div class="playcard__head"><span>The play &middot; updated</span><span>Fri 5:02 PM</span></div>
+      <ol>
+        <li class="is-dead"><span class="mv">Move 01</span><span class="nm">The con</span><span class="st">dead &middot; 30-sec call</span></li>
+        <li class="is-live"><span class="mv">Move 02</span><span class="nm">The toolkit</span><span class="st">still in your inbox</span></li>
+        <li><span class="mv">Move 03</span><span class="nm">The walls</span><span class="st">scouted</span></li>
+        <li><span class="mv">Move 04</span><span class="nm">The getaway</span><span class="st">&mdash;</span></li>
+      </ol>
+      <div class="playcard__foot">The wire was only half the play. Move two is folded inside Supplier.xlsm, waiting for one double-click. Next video: we open the attacker's bag.</div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<script src="_system/interactions.js"></script>
+<script>
+(function(){
+  "use strict";
+  IS311.reveal("[data-reveal]");
+
+  var progress = document.getElementById("progress");
+  document.addEventListener("scroll", function(){
+    var h = document.documentElement;
+    progress.style.width = (h.scrollTop / (h.scrollHeight - h.clientHeight) * 100) + "%";
+  }, { passive: true });
+
+  /* ---------------- inbox: red-flag hunt ---------------- */
+  var found = {};
+  var flagCount = document.getElementById("flagCount");
+  var flagFill = document.getElementById("flagFill");
+  var flagList = document.getElementById("flagList");
+  var wireBtn = document.getElementById("wireBtn");
+  var wireFeedback = document.getElementById("wireFeedback");
+  var FLAG_TOTAL = 4;
+
+  function foundCount(){ return Object.keys(found).length; }
+  function updateFlagUI(){
+    var n = foundCount();
+    flagCount.textContent = n + " / " + FLAG_TOTAL;
+    flagFill.style.width = (n / FLAG_TOTAL * 100) + "%";
+    if (n === FLAG_TOTAL) {
+      wireBtn.classList.add("is-dead");
+      wireBtn.setAttribute("aria-disabled", "true");
+      wireBtn.textContent = "Wire it (you know too much now)";
+      wireFeedback.setAttribute("data-tone", "success");
+      wireFeedback.innerHTML = "<span>All four spotted. None of them is technical — there's no exploit here, only a story engineered to make a stressed, helpful person act before thinking. <strong>That is social engineering.</strong> So what's the counter-move? Keep going.</span>";
+      wireFeedback.classList.add("is-shown");
+      document.getElementById("note1").classList.add("is-shown");
+      IS311.announce("All four red flags found. The wire button is no longer an option you would take.");
+    }
+  }
+  Array.prototype.forEach.call(document.querySelectorAll("[data-flag]"), function(el){
+    if (el.tagName !== "BUTTON") return;
+    el.addEventListener("click", function(){
+      var key = el.getAttribute("data-flag");
+      el.classList.add("is-found");
+      if (found[key]) return;
+      found[key] = true;
+      var li = flagList.querySelector('li[data-flag="' + key + '"]');
+      if (li && !li.classList.contains("is-found")) {
+        li.classList.add("is-found");
+        IS311.pulseOnce(li);
+        IS311.announce("Flag found: " + li.querySelector(".t").textContent);
+      }
+      updateFlagUI();
+    });
+  });
+  wireBtn.addEventListener("click", function(){
+    if (foundCount() === FLAG_TOTAL) return;
+    wireFeedback.setAttribute("data-tone", "danger");
+    wireFeedback.innerHTML = "<span>The wire clears over the weekend. Monday, the real supplier calls about their real invoice — and the $150,432.26 is gone, sitting in an account the attacker emptied Saturday morning. You acted before you verified. Find what should have stopped you: " + (FLAG_TOTAL - foundCount()) + " flag" + (FLAG_TOTAL - foundCount() === 1 ? "" : "s") + " still hiding in the email.</span>";
+    wireFeedback.classList.add("is-shown");
+    IS311.announce("You wired the money — and lost it. Find the remaining red flags in the email.");
+  });
+
+  /* ---------------- decision: out-of-band chooser ---------------- */
+  var choices = document.querySelectorAll("#choices .fv1-choice");
+  var decisionFeedback = document.getElementById("decisionFeedback");
+  var moveBadge = document.getElementById("moveBadge");
+  var WIN_HTML = "<span>Thirty seconds on a channel the attacker doesn't control. Tracy picks up — <em>&ldquo;What email?&rdquo;</em> — and the entire play collapses. That's <strong>verifying out of band</strong>: confirming a request on a different channel than the one it arrived on, using a number you already had. Then you report it to security, because if it hit your inbox, it probably hit five others.</span>";
+  choices.forEach(function(choice){
+    choice.addEventListener("click", function(){
+      choices.forEach(function(c){ c.setAttribute("aria-pressed", c === choice ? "true" : "false"); });
+      var correct = choice.getAttribute("data-correct") === "true";
+      decisionFeedback.setAttribute("data-tone", correct ? "success" : "danger");
+      decisionFeedback.innerHTML = correct ? WIN_HTML : "<span>" + choice.getAttribute("data-why") + "</span>";
+      decisionFeedback.classList.add("is-shown");
+      if (correct) {
+        moveBadge.textContent = "Move one · defeated";
+        moveBadge.setAttribute("data-tone", "success");
+        IS311.pulseOnce(moveBadge);
+        document.getElementById("note2").classList.add("is-shown");
+        IS311.announce("Correct. Move one defeated — you verified out of band.");
+      } else {
+        IS311.announce("That move hands the play back to the attacker. Try another.");
+      }
+    });
+  });
+
+  /* ---------------- the two numbers: predict then verify ---------------- */
+  function statRow(sliderId, valId, commitId, actualId, fbId, actual, followup){
+    var slider = document.getElementById(sliderId);
+    var val = document.getElementById(valId);
+    var commit = document.getElementById(commitId);
+    var actualEl = document.getElementById(actualId);
+    var fb = document.getElementById(fbId);
+    slider.addEventListener("input", function(){ val.textContent = slider.value + "%"; });
+    commit.addEventListener("click", function(){
+      if (commit.disabled) return;
+      commit.disabled = true;
+      slider.disabled = true;
+      var g = parseInt(slider.value, 10);
+      IS311.countUp(actualEl, actual, { from: 0, format: function(n){ return Math.round(n) + "%"; } });
+      IS311.pulseOnce(actualEl);
+      var lead;
+      if (g >= actual - 5 && g <= actual + 5) lead = "You guessed " + g + "% — right on it.";
+      else if (g < actual) lead = "You guessed " + g + "% — the real number is " + actual + "%. Most people guess low; that's the misconception doing its work, whispering that hacking is mostly a technical problem.";
+      else lead = "You guessed " + g + "% — a touch high: it's " + actual + "%. But your instinct points the right way — almost everything comes through a person.";
+      fb.setAttribute("data-tone", "info");
+      fb.innerHTML = "<span>" + lead + " " + followup + "</span>";
+      fb.classList.add("is-shown");
+      IS311.announce("Actual value: " + actual + " percent.");
+      statDone++;
+      if (statDone === 2) document.getElementById("note3").classList.add("is-shown");
+    });
+  }
+  var statDone = 0;
+  statRow("guess1", "guess1Val", "commit1", "actual1", "statFb1", 97, "Ninety-seven percent of attacks Symantec sees involve tricking a user into divulging information.");
+  statRow("guess2", "guess2Val", "commit2", "actual2", "statFb2", 90, "Ninety percent of breaches Verizon investigates involve a social engineering component.");
+
+  /* ---------------- instinct deck ---------------- */
+  var cards = document.querySelectorAll("#deck .fv1-card");
+  var judged = 0, saidYes = 0;
+  var tallyCount = document.getElementById("tallyCount");
+  var tallyPunch = document.querySelector("#tally .punch");
+  var tallyNote = document.getElementById("tallyNote");
+  cards.forEach(function(card){
+    card.querySelectorAll(".judge .btn").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        if (card.classList.contains("is-judged")) return;
+        card.classList.add("is-judged");
+        var guessedYes = btn.getAttribute("data-answer") === "yes";
+        if (guessedYes) saidYes++;
+        judged++;
+        card.querySelector(".tac").textContent = card.getAttribute("data-tactic");
+        card.querySelector(".txt").textContent = (guessedYes ? "Your instinct said yes — right. " : "You said no — but it is. ") + card.getAttribute("data-why");
+        tallyCount.textContent = judged + " of 5 judged";
+        if (judged === cards.length) {
+          tallyPunch.innerHTML = '<em>All of them.</em> Every single one.';
+          tallyNote.textContent = (saidYes === 5
+            ? "Clean sweep — you called yes on all five. "
+            : "You called " + saidYes + " of 5 — the ones that fooled you are the quiet, no-computer ones, and that's the lesson. ")
+            + "Digital or physical, clever or clumsy: each exploits human behavior instead of breaking a machine.";
+          IS311.pulseOnce(document.getElementById("tally"));
+          IS311.announce("All five scenarios are social engineering.");
+        } else {
+          IS311.announce("Judged. " + (5 - judged) + " to go.");
+        }
+      });
+    });
+  });
+
+  /* ---------------- Recall: the video in one breath ---------------- */
+  IS311.recall(document.getElementById("recallList"));
+})();
+</script>
+<!-- IS311_TUTOR_START -->
+<style>
+  .ist311-fab{position:fixed;right:24px;bottom:24px;z-index:2147482000;display:inline-flex;align-items:center;gap:10px;
+    padding:12px 18px 12px 15px;border:0;cursor:pointer;border-radius:var(--radius-full,999px);
+    font-family:var(--font-display,system-ui);font-weight:700;font-size:15px;color:hsl(var(--ink,240 6% 10%));
+    background:linear-gradient(135deg,hsl(var(--gold,48 100% 51%)),hsl(var(--gold-deep,44 100% 44%)));
+    box-shadow:var(--shadow-lg,0 16px 40px -12px rgba(20,20,24,.22));
+    transition:transform var(--dur-fast,200ms) var(--ease-out,ease),box-shadow var(--dur-fast,200ms) var(--ease-out,ease)}
+  .ist311-fab:hover{transform:translateY(-2px);box-shadow:var(--shadow-lg),var(--shadow-gold,0 8px 24px -8px rgba(196,158,0,.45))}
+  .ist311-fab:focus-visible{outline:3px solid var(--ring,rgba(196,158,0,.55));outline-offset:3px}
+  .ist311-fab svg{width:22px;height:22px;display:block}
+  .ist311-fab .ist311-dot{width:9px;height:9px;border-radius:50%;background:hsl(var(--ink,240 6% 10%));animation:ist311pulse 2.6s infinite}
+  @keyframes ist311pulse{0%{box-shadow:0 0 0 0 hsl(var(--ink,240 6% 10%) / .45)}70%{box-shadow:0 0 0 10px transparent}100%{box-shadow:0 0 0 0 transparent}}
+  .ist311-scrim{position:fixed;inset:0;z-index:2147482050;background:hsl(var(--ink,240 6% 10%) / .34);
+    -webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity var(--dur-base,320ms)}
+  .ist311-panel{position:fixed;right:0;top:0;height:100dvh;height:100vh;width:min(440px,100vw);z-index:2147482100;
+    display:flex;flex-direction:column;transform:translateX(104%);transition:transform var(--dur-slow,520ms) var(--ease-out,ease);
+    background:hsl(var(--bone,42 45% 97%) / .88);-webkit-backdrop-filter:blur(22px) saturate(1.4);backdrop-filter:blur(22px) saturate(1.4);
+    border-left:1px solid var(--border,rgba(20,20,24,.12));box-shadow:-24px 0 60px hsl(var(--ink,240 6% 10%) / .28)}
+  .ist311-panel[hidden],.ist311-scrim[hidden]{display:none}
+  .ist311-open .ist311-panel{transform:translateX(0)}
+  .ist311-open .ist311-scrim{opacity:1;pointer-events:auto}
+  .ist311-head{display:flex;align-items:center;gap:12px;padding:15px 15px 13px;border-bottom:1px solid var(--border,rgba(20,20,24,.12));
+    font-family:var(--font-display,system-ui)}
+  .ist311-ring{width:34px;height:34px;flex:0 0 auto;border-radius:50%;border:3px solid hsl(var(--gold,48 100% 51%));display:grid;place-items:center;
+    font-weight:800;font-size:11px;color:hsl(var(--ink,240 6% 10%));background:var(--surface-2,rgba(255,255,255,.86))}
+  .ist311-title{font-weight:800;font-size:15px;color:hsl(var(--ink,240 6% 10%));line-height:1.15}
+  .ist311-sub{font-size:11.5px;color:var(--muted-foreground,#5A5A62);font-family:var(--font-mono,monospace);letter-spacing:.01em;margin-top:1px}
+  .ist311-x{margin-left:auto;width:34px;height:34px;border:0;border-radius:var(--radius-sm,8px);cursor:pointer;background:hsl(var(--ink,240 6% 10%) / .06);
+    color:hsl(var(--ink,240 6% 10%));font-size:21px;line-height:1;display:grid;place-items:center;transition:background var(--dur-instant,120ms)}
+  .ist311-x:hover{background:hsl(var(--ink,240 6% 10%) / .13)}
+  .ist311-x:focus-visible{outline:3px solid var(--ring,rgba(196,158,0,.55));outline-offset:2px}
+  .ist311-body{flex:1;min-height:0;position:relative;background:#fff}
+  .ist311-body iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+  .ist311-load{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;
+    color:var(--muted-foreground,#5A5A62);font-family:var(--font-mono,monospace);font-size:13px}
+  @media (prefers-reduced-motion:reduce){.ist311-fab,.ist311-panel,.ist311-scrim{transition:none}.ist311-fab .ist311-dot{animation:none}}
+</style>
+<button class="ist311-fab" type="button" id="ist311-fab" aria-haspopup="dialog" aria-expanded="false" aria-controls="ist311-panel">
+  <span class="ist311-dot" aria-hidden="true"></span>
+  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4.2 5.6A2.4 2.4 0 0 1 6.6 3.2h10.8A2.4 2.4 0 0 1 19.8 5.6v6.6a2.4 2.4 0 0 1-2.4 2.4H10l-4.1 3.3a.55.55 0 0 1-.9-.43V14.6a2.4 2.4 0 0 1-.6-1.6z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="9" cy="9" r="1" fill="currentColor"/><circle cx="12.4" cy="9" r="1" fill="currentColor"/><circle cx="15.8" cy="9" r="1" fill="currentColor"/></svg>
+  Ask the AI Tutor
+</button>
+<div class="ist311-scrim" id="ist311-scrim" hidden></div>
+<aside class="ist311-panel" id="ist311-panel" role="dialog" aria-modal="true" aria-label="IS 311 AI Tutor" hidden>
+  <div class="ist311-head">
+    <span class="ist311-ring" aria-hidden="true">311</span>
+    <div>
+      <div class="ist311-title">IS 311 AI Tutor</div>
+      <div class="ist311-sub">Module 11 &middot; ask about this lesson</div>
+    </div>
+    <button class="ist311-x" type="button" id="ist311-close" aria-label="Close AI Tutor">&times;</button>
+  </div>
+  <div class="ist311-body">
+    <div class="ist311-load" id="ist311-load">Loading the tutor&hellip;</div>
+    <iframe id="ist311-frame" title="IS 311 AI Tutor" data-src="https://www.playlab.ai/embedded/cmt33u8fa1jz7m50x1e9ayc7e" allow="clipboard-write" loading="lazy"></iframe>
+  </div>
+</aside>
+<script>
+(function(){
+  // b-roll capture guard: the capture fitter loads pages with ?cap=N and only
+  // hides sections inside <main>; a fixed pill would land in every frame.
+  if (new URLSearchParams(location.search).has('cap')) {
+    ['ist311-fab','ist311-panel','ist311-scrim'].forEach(function(id){
+      var n=document.getElementById(id); if(n&&n.parentNode){n.parentNode.removeChild(n);}
+    });
+    return;
+  }
+  var root=document.documentElement,
+      fab=document.getElementById('ist311-fab'),
+      panel=document.getElementById('ist311-panel'),
+      scrim=document.getElementById('ist311-scrim'),
+      closeBtn=document.getElementById('ist311-close'),
+      frame=document.getElementById('ist311-frame'),
+      load=document.getElementById('ist311-load'),
+      lastFocus=null, loaded=false;
+  function openPanel(){
+    if(!loaded){ loaded=true; frame.src=frame.getAttribute('data-src');
+      frame.addEventListener('load',function(){ load.style.display='none'; }); }
+    lastFocus=document.activeElement;
+    panel.hidden=false; scrim.hidden=false;
+    requestAnimationFrame(function(){ root.classList.add('ist311-open'); });
+    fab.setAttribute('aria-expanded','true');
+    closeBtn.focus();
+    document.addEventListener('keydown',onKey);
+  }
+  function closePanel(){
+    root.classList.remove('ist311-open');
+    fab.setAttribute('aria-expanded','false');
+    document.removeEventListener('keydown',onKey);
+    setTimeout(function(){ panel.hidden=true; scrim.hidden=true; },400);
+    if(lastFocus&&lastFocus.focus){lastFocus.focus();}else{fab.focus();}
+  }
+  function onKey(e){ if(e.key==='Escape'||e.key==='Esc'){ closePanel(); } }
+  fab.addEventListener('click',openPanel);
+  closeBtn.addEventListener('click',closePanel);
+  scrim.addEventListener('click',closePanel);
+})();
+</script>
+<!-- IS311_TUTOR_END -->
+</body>
+</html>

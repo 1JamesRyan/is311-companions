@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>IS 311 · Module 10 · Video 5 — SSL &amp; Certificates: Sealed, Signed, Delivered</title>
+<meta name="description" content="Interactive companion to UW Oshkosh IS 311 Module 10, Video 5: play the man in the middle against clear text, encryption, and signatures, crack a decoder-ring cipher, choose encrypt vs sign, and unfold what the padlock actually verified." />
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="_system/theme.css" />
+<link rel="stylesheet" href="_system/components.css" />
+
+<style>
+/* Page-specific styling only. Namespace: rt- (m09 road-trip motif), v5- (this page). */
+
+.hero { padding: clamp(88px, 12vh, 140px) 0 clamp(44px, 6vh, 70px); }
+.hero h1 { font-size: var(--fs-4xl); line-height: .98; max-width: 17ch; margin: .6rem 0 1rem; }
+.hero p.lede { font-size: var(--fs-lg); color: var(--muted-foreground); max-width: 52ch; margin-bottom: var(--sp-6); }
+.def-quote { border-left: 3px solid var(--primary-deep); padding: var(--sp-5) var(--sp-6); background: var(--surface-1); border-radius: 0 var(--radius-lg) var(--radius-lg) 0; margin-bottom: var(--sp-6); }
+.def-quote p { font-size: var(--fs-xl); font-weight: 500; line-height: 1.5; letter-spacing: -.01em; }
+.def-quote em { font-style: normal; color: var(--primary-deep); font-weight: 700; }
+.def-quote .cite { display: block; margin-top: var(--sp-3); font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .1em; text-transform: uppercase; color: var(--muted-foreground); }
+
+/* ---- m09 route map (shared motif) ---- */
+.rt-map { margin-top: var(--sp-2); }
+.rt-odo { display: inline-flex; align-items: center; gap: 8px; font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .12em; text-transform: uppercase; color: var(--primary-deep); font-weight: 600; margin-bottom: var(--sp-4); }
+.rt-odo::before { content: ""; width: 10px; height: 10px; border-radius: 50%; border: 3px solid var(--primary-deep); }
+.rt-strip { display: flex; align-items: flex-start; }
+.rt-node { width: 20px; height: 20px; border-radius: 50%; border: 3px solid hsl(var(--ink) / .28); background: var(--surface-1-solid); flex: none; position: relative; }
+.rt-node--dot { background: var(--foreground); border-color: var(--foreground); }
+.rt-node.is-done { border-color: var(--primary-deep); background: hsl(var(--gold) / .25); }
+.rt-node.is-here { border-color: var(--primary-deep); background: var(--primary); box-shadow: 0 0 0 6px hsl(var(--gold) / .22); }
+.rt-node .rt-stoplab { position: absolute; top: 26px; left: 50%; transform: translateX(-50%); font-family: var(--font-mono); font-size: .58rem; letter-spacing: .07em; text-transform: uppercase; color: var(--subtle-foreground); white-space: nowrap; }
+.rt-leg { flex: 1; display: flex; flex-direction: column; gap: 7px; padding: 0 4px; }
+.rt-bar { height: 3px; margin-top: 8.5px; border-radius: var(--radius-full); background: repeating-linear-gradient(90deg, hsl(var(--ink) / .2) 0 7px, transparent 7px 14px); }
+.rt-leg.is-done .rt-bar { background: var(--primary-deep); }
+.rt-leg.is-current .rt-bar { background: linear-gradient(90deg, var(--primary-deep), hsl(var(--gold) / .35)); }
+.rt-leglab { font-family: var(--font-mono); font-size: .62rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted-foreground); text-align: center; }
+.rt-leg.is-current .rt-leglab { color: var(--primary-deep); font-weight: 600; }
+.rt-cap { margin-top: calc(var(--sp-6) + 10px); font-size: var(--fs-xs); color: var(--subtle-foreground); }
+
+.trip-note { border-left: 3px solid var(--primary-deep); background: hsl(var(--gold) / .06); padding: var(--sp-3) var(--sp-4); border-radius: 0 var(--radius) var(--radius) 0; font-size: var(--fs-sm); color: var(--muted-foreground); opacity: 0; max-height: 0; overflow: hidden; margin-top: 0; transition: opacity var(--dur-base), max-height var(--dur-base) var(--ease-out), margin-top var(--dur-base); }
+.trip-note.is-shown { opacity: 1; max-height: 220px; margin-top: var(--sp-5); }
+.trip-note .trip-tag { display: block; font-family: var(--font-mono); font-size: .62rem; letter-spacing: .14em; text-transform: uppercase; color: var(--primary-deep); margin-bottom: 4px; }
+
+.setup-line { font-size: var(--fs-xl); font-weight: 600; margin: var(--sp-3) 0 var(--sp-2); max-width: 48ch; letter-spacing: -.01em; }
+.predict-row { display: flex; gap: var(--sp-3); margin: var(--sp-5) 0 0; flex-wrap: wrap; }
+.predict-row .btn[aria-pressed="true"] { background: var(--primary); border-color: hsl(var(--gold-deep)); }
+
+/* ---- Act 1: interceptor ---- */
+.mitm-panel { margin-top: var(--sp-5); }
+.postcard { background: var(--surface-1-solid); border: 1px solid var(--border); border-radius: var(--radius); padding: var(--sp-5); font-family: var(--font-mono); font-size: var(--fs-base); position: relative; }
+.postcard .pc-tag { position: absolute; top: -10px; left: var(--sp-4); font-size: .6rem; letter-spacing: .12em; text-transform: uppercase; background: var(--surface-inverse); color: var(--foreground-inverse); padding: 3px 8px; border-radius: var(--radius-full); }
+.postcard .pc-stamp { display: inline-flex; align-items: center; gap: 6px; margin-top: var(--sp-3); font-size: var(--fs-2xs); color: var(--success-fg); border: 1px solid var(--success-bd); background: var(--success-bg); border-radius: var(--radius-full); padding: 3px 10px; }
+.mitm-actions { display: flex; gap: var(--sp-3); margin-top: var(--sp-4); flex-wrap: wrap; }
+.mitm-result { min-height: 30px; }
+
+/* ---- Act 2: decoder ring ---- */
+.ring-box { text-align: center; }
+.ring-strips { overflow-x: auto; padding-bottom: 4px; }
+.ring-row { display: flex; justify-content: center; gap: 3px; margin-bottom: 4px; min-width: 640px; }
+.ring-cell { width: 22px; height: 26px; display: grid; place-items: center; font-family: var(--font-mono); font-size: var(--fs-xs); border-radius: 4px; background: hsl(var(--ink) / .05); color: var(--muted-foreground); }
+.ring-row--inner .ring-cell { background: hsl(var(--gold) / .14); color: var(--foreground); font-weight: 600; transition: background var(--dur-fast); }
+.ring-cell.is-anchor { outline: 2px solid var(--primary-deep); outline-offset: 1px; }
+.ring-controls { display: flex; align-items: center; justify-content: center; gap: var(--sp-4); margin-top: var(--sp-4); }
+.ring-clicks { font-family: var(--font-mono); font-size: var(--fs-sm); font-weight: 600; min-width: 90px; }
+.cipher-line { margin-top: var(--sp-5); }
+.cipher-line .metric__value { letter-spacing: .12em; font-size: var(--fs-xl); }
+.cipher-line .metric + .metric { margin-top: var(--sp-3); }
+#ringDecoded.is-cracked { color: var(--success-fg); }
+
+/* ---- Act 3: encrypt or sign ---- */
+.deck-scenario { font-size: var(--fs-lg); font-weight: 500; margin: var(--sp-2) 0 var(--sp-4); min-height: 58px; }
+.deck-options { display: flex; gap: var(--sp-3); flex-wrap: wrap; }
+.deck-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--sp-3); }
+
+/* ---- Act 4: padlock ---- */
+.lock-grid { display: grid; grid-template-columns: auto 1fr; gap: clamp(24px, 4vw, 56px); align-items: start; }
+@media (max-width: 780px) { .lock-grid { grid-template-columns: 1fr; justify-items: center; } }
+.padlock { width: 120px; cursor: pointer; background: none; border: none; padding: 0; display: block; }
+.padlock .shackle { width: 64px; height: 54px; margin: 0 auto; border: 10px solid var(--foreground); border-bottom: none; border-radius: 40px 40px 0 0; transition: transform var(--dur-base) var(--ease-out); transform-origin: bottom left; }
+.padlock .lock-body { width: 104px; height: 78px; margin: 0 auto; background: var(--primary); border: 2px solid hsl(var(--gold-deep)); border-radius: var(--radius); display: grid; place-items: center; font-size: var(--fs-2xl); }
+.padlock .keyhole { width: 14px; height: 26px; background: hsl(var(--ink) / .8); border-radius: 7px 7px 3px 3px; }
+.padlock:hover .shackle { transform: rotate(-6deg); }
+.lock-facts { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-2); width: 100%; }
+.lock-facts li { border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; background: var(--surface-1-solid); }
+.lock-facts button { width: 100%; text-align: left; display: flex; justify-content: space-between; align-items: center; gap: var(--sp-3); padding: var(--sp-3) var(--sp-4); background: none; border: none; cursor: pointer; font: inherit; font-weight: 700; font-size: var(--fs-sm); color: var(--foreground); }
+.lock-facts button::after { content: "+"; font-family: var(--font-mono); color: var(--primary-deep); font-size: var(--fs-lg); }
+.lock-facts li.is-open button::after { content: "–"; }
+.lock-facts .lf-body { max-height: 0; opacity: 0; overflow: hidden; padding: 0 var(--sp-4); font-size: var(--fs-sm); color: var(--muted-foreground); transition: max-height var(--dur-base) var(--ease-out), opacity var(--dur-base), padding var(--dur-base); }
+.lock-facts li.is-open .lf-body { max-height: 130px; opacity: 1; padding: 0 var(--sp-4) var(--sp-4); }
+
+/* ---- Arrival ---- */
+.arrive { text-align: center; padding: clamp(50px, 8vh, 90px) 0 clamp(80px, 10vh, 120px); }
+.arrive h2 { font-size: var(--fs-3xl); max-width: 22ch; margin: 0 auto var(--sp-3); }
+.arrive p { color: var(--muted-foreground); max-width: 54ch; margin: 0 auto; }
+.arrive-card { display: none; margin: var(--sp-8) auto 0; max-width: 420px; padding: var(--sp-6); text-align: center; }
+.arrive-card.is-shown { display: block; }
+.arrive-phone { width: 74px; height: 130px; margin: 0 auto var(--sp-4); border: 4px solid var(--foreground); border-radius: 16px; position: relative; display: grid; place-items: center; }
+.arrive-phone .ap-notif { width: 54px; padding: 6px 4px; border-radius: 6px; background: var(--primary); color: var(--primary-foreground); font-family: var(--font-mono); font-size: .55rem; font-weight: 600; letter-spacing: .06em; }
+.arrive-time { font-family: var(--font-mono); font-size: var(--fs-sm); color: var(--muted-foreground); }
+.leg-recap { display: flex; gap: var(--sp-2); justify-content: center; flex-wrap: wrap; margin-top: var(--sp-5); }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="site-header__inner">
+    <a class="brand" href="#top"><span class="brand-ring" aria-hidden="true"></span>IS 311 <span class="brand-label">&middot; UW Oshkosh</span></a>
+    <div class="cluster">
+      <span class="badge">Module 10 &middot; Video 5 of 5</span>
+      <span class="badge" data-tone="danger" id="tripBadge">Photo in transit &middot; final leg</span>
+    </div>
+  </div>
+  <div class="header-progress" id="progress"></div>
+</header>
+
+<main id="top">
+
+<section class="hero">
+  <div class="wrap">
+    <span class="kicker">One message's road trip</span>
+    <h1>Anyone could have read it. Nobody could.</h1>
+    <p class="lede">Somewhere between Oshkosh and Madison sits a machine owned by someone you'll never meet. Your photo passed straight through it tonight. This page is about why that stranger — and every other hop on the road — never had a chance.</p>
+    <div class="def-quote card" data-reveal>
+      <p>A certificate encrypts a message so it's <em>hard to read</em>, or signs it so the sender is <em>verifiable</em> — vouched for by a trusted third party, out of channel.</p>
+      <span class="cite">Plain-English version of the book definition</span>
+    </div>
+    <div class="stage stage--pad rt-map" data-reveal aria-label="Route map: final leg, the seal, approaching Madison">
+      <span class="rt-odo" id="rtOdo">Trip odometer &middot; leg 5 of 5 &middot; the seal &rarr; her phone</span>
+      <div class="rt-strip" aria-hidden="true">
+        <div class="rt-node rt-node--dot"><span class="rt-stoplab">Dorm</span></div>
+        <div class="rt-leg is-done"><div class="rt-bar"></div><div class="rt-leglab">the building</div></div>
+        <div class="rt-node is-done"><span class="rt-stoplab">Campus edge</span></div>
+        <div class="rt-leg is-done"><div class="rt-bar"></div><div class="rt-leglab">the highway</div></div>
+        <div class="rt-node is-done"></div>
+        <div class="rt-leg is-done"><div class="rt-bar"></div><div class="rt-leglab">the address</div></div>
+        <div class="rt-node is-done"></div>
+        <div class="rt-leg is-done"><div class="rt-bar"></div><div class="rt-leglab">the name</div></div>
+        <div class="rt-node is-done"></div>
+        <div class="rt-leg is-current" id="finalLeg"><div class="rt-bar"></div><div class="rt-leglab">the seal</div></div>
+        <div class="rt-node rt-node--dot" id="finalNode"><span class="rt-stoplab">Her phone &middot; Madison</span></div>
+      </div>
+      <p class="rt-cap">Last leg. Dozens of strangers' machines behind it, one buzz ahead of it — if the seal holds.</p>
+    </div>
+  </div>
+</section>
+
+<section id="premise">
+  <div class="wrap">
+    <div class="stage stage--pad" data-reveal>
+      <span class="badge" data-tone="danger">The nosy hop</span>
+      <p class="setup-line">The stranger's machine catches your photo mid-flight. Can he read it?</p>
+      <div class="predict-row" role="group" aria-label="Your prediction">
+        <button class="btn" data-guess="law" aria-pressed="false">No — messages are private by law</button>
+        <button class="btn" data-guess="auto" aria-pressed="false">No — the internet scrambles everything on its own</button>
+        <button class="btn" data-guess="yes" aria-pressed="false">Yes — by default, he can</button>
+      </div>
+      <div class="feedback" data-tone="info" id="nosyFeedback" role="status"></div>
+    </div>
+    <div class="trip-note" id="note1"><span class="trip-tag">&#8618; mile marker</span>He even has an official title: the <em>man in the middle</em> — anyone sitting in the path of a conversation. The rest of this page is about ruining his evening.</div>
+  </div>
+</section>
+
+<section id="act1">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Play the man in the middle</span>
+      <h2>Three messages cross your machine. Do your worst.</h2>
+      <p>You're the nosy hop now. Same message, three protections — try to read it and try to alter it under each one.</p>
+    </div>
+    <div class="stage stage--pad stage--live" data-reveal id="mitm">
+      <div class="tablist" role="tablist" aria-label="Choose the message's protection">
+        <button class="tab" role="tab" id="tab-clear" aria-controls="panel-clear" aria-selected="true">Clear text</button>
+        <button class="tab" role="tab" id="tab-enc" aria-controls="panel-enc" aria-selected="false">Encrypted</button>
+        <button class="tab" role="tab" id="tab-sign" aria-controls="panel-sign" aria-selected="false">Signed</button>
+      </div>
+
+      <div class="mitm-panel tabpanel" id="panel-clear" role="tabpanel" aria-labelledby="tab-clear">
+        <div class="postcard"><span class="pc-tag">intercepted &middot; postcard</span>MEET YOU AT THE BAR SATURDAY — photo attached</div>
+        <div class="mitm-actions">
+          <button class="btn" data-act="read" data-mode="clear" type="button">Try to read it</button>
+          <button class="btn" data-act="alter" data-mode="clear" type="button">Try to alter it</button>
+        </div>
+        <div class="feedback mitm-result" data-tone="info" id="result-clear" role="status"></div>
+      </div>
+
+      <div class="mitm-panel tabpanel" id="panel-enc" role="tabpanel" aria-labelledby="tab-enc" hidden>
+        <div class="postcard"><span class="pc-tag">intercepted &middot; sealed envelope</span>x7#Kq!9vB@pL2&amp;mZw04&hellip;R%cJd8^nF</div>
+        <div class="mitm-actions">
+          <button class="btn" data-act="read" data-mode="enc" type="button">Try to read it</button>
+          <button class="btn" data-act="alter" data-mode="enc" type="button">Try to alter it</button>
+        </div>
+        <div class="feedback mitm-result" data-tone="info" id="result-enc" role="status"></div>
+      </div>
+
+      <div class="mitm-panel tabpanel" id="panel-sign" role="tabpanel" aria-labelledby="tab-sign" hidden>
+        <div class="postcard"><span class="pc-tag">intercepted &middot; stamped postcard</span>MEET YOU AT THE BAR SATURDAY — photo attached<br /><span class="pc-stamp">&#10003; private-key stamp &middot; verifies with sender's public key</span></div>
+        <div class="mitm-actions">
+          <button class="btn" data-act="read" data-mode="sign" type="button">Try to read it</button>
+          <button class="btn" data-act="alter" data-mode="sign" type="button">Alter it &amp; re-stamp</button>
+        </div>
+        <div class="feedback mitm-result" data-tone="info" id="result-sign" role="status"></div>
+      </div>
+    </div>
+    <div class="trip-note" id="note2"><span class="trip-tag">&#8618; mile marker</span>The stamp gives us <em>non repudiation</em>, too: the sender can't later deny the message came from them. The math says otherwise.</div>
+  </div>
+</section>
+
+<section id="act2">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">The cereal-box version</span>
+      <h2>Ryan's note says: "today we're doing three clicks."</h2>
+      <p>Every decoder ring is two alphabets — turn the inner one and A stops lining up with A. A coded message came with the ring. Set the clicks and crack it.</p>
+    </div>
+    <div class="stage stage--pad ring-box" data-reveal>
+      <div class="ring-strips">
+        <div class="ring-row" id="ringOuter" aria-hidden="true"></div>
+        <div class="ring-row ring-row--inner" id="ringInner" aria-hidden="true"></div>
+      </div>
+      <div class="ring-controls">
+        <button class="btn" data-variant="outline" id="ringBack" type="button" aria-label="Turn the ring one click back">&#8634; one click back</button>
+        <span class="ring-clicks" id="ringClicks" role="status">clicks: 0</span>
+        <button class="btn" data-variant="primary" id="ringFwd" type="button" aria-label="Turn the ring one click forward">one click forward &#8635;</button>
+      </div>
+      <div class="cipher-line">
+        <div class="metric"><span class="metric__label">The coded message</span><span class="metric__value mono">PHHW DW WKH EDU</span></div>
+        <div class="metric"><span class="metric__label">Through your ring, at this setting</span><span class="metric__value mono" id="ringDecoded">PHHW DW WKH EDU</span></div>
+      </div>
+      <div class="feedback" data-tone="success" id="ringFeedback" role="status"></div>
+    </div>
+    <div class="trip-note" id="note3"><span class="trip-tag">&#8618; mile marker</span>In the cereal box, the secret is the number of clicks. In real encryption, it's an algorithm built on enormous primes — small primes like 2, 3, 5, 7 are crackable; giant ones are practically irreversible unless you know exactly which primes, in exactly which equation.</div>
+  </div>
+</section>
+
+<section id="act3">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Same math, two directions</span>
+      <h2>Seal it or stamp it? Depends what you're afraid of.</h2>
+      <p>Encrypt for confidentiality — only the recipient can read it. Sign for authenticity — anyone can read it, and everyone can verify who wrote it. Three jobs. Pick the right tool.</p>
+    </div>
+    <div class="stage stage--pad" data-reveal>
+      <div class="deck-head">
+        <span class="badge" id="dirCount">Job 1 of 3</span>
+        <div class="stepper" id="dirStepper" aria-hidden="true">
+          <span class="stepper__dot is-active"></span><span class="stepper__dot"></span><span class="stepper__dot"></span>
+        </div>
+      </div>
+      <p class="deck-scenario" id="dirScenario"></p>
+      <div class="deck-options" role="group" aria-label="Choose the protection">
+        <button class="btn" data-size="lg" data-dir="encrypt" aria-pressed="false">Encrypt it — seal</button>
+        <button class="btn" data-size="lg" data-dir="sign" aria-pressed="false">Sign it — stamp</button>
+        <button class="btn" data-size="lg" data-dir="both" aria-pressed="false">Both</button>
+      </div>
+      <div class="feedback" data-tone="info" id="dirFeedback" role="status"></div>
+    </div>
+  </div>
+</section>
+
+<section id="act4">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">The visible proof</span>
+      <h2>You've seen this padlock a thousand times. What did it actually check?</h2>
+      <p>The closed padlock is the visible sign that a successful computation just took place. Unfold what stands behind it.</p>
+    </div>
+    <div class="stage stage--pad stage--live" data-reveal>
+      <div class="lock-grid">
+        <button class="padlock" id="padlock" type="button" aria-label="Open all three facts behind the padlock">
+          <span class="shackle" aria-hidden="true"></span>
+          <span class="lock-body" aria-hidden="true"><span class="keyhole"></span></span>
+        </button>
+        <ul class="lock-facts" id="lockFacts">
+          <li>
+            <button type="button" aria-expanded="false">Who vouched for this site?</button>
+            <div class="lf-body">A trusted certificate authority — a neutral third-party vendor, vouching <em>out of channel</em>. The guarantee doesn't ride in the same envelope as the message; an outsider stakes its reputation on it separately.</div>
+          </li>
+          <li>
+            <button type="button" aria-expanded="false">What exactly was verified?</button>
+            <div class="lf-body">That the site is who it claims, and the content wasn't tampered with in transit: the public key confirms that only the matching private key could have produced the computation. Fail that check — no padlock.</div>
+          </li>
+          <li>
+            <button type="button" aria-expanded="false">For how long does it hold?</button>
+            <div class="lf-body">Certificates are <em>time-limited</em> files. The certificate authority issues them with an expiration, and an expired certificate breaks the padlock no matter how good the math still is. Trust, on a lease.</div>
+          </li>
+        </ul>
+      </div>
+    </div>
+    <div class="trip-note" id="note4"><span class="trip-tag">&#8618; mile marker</span>There are entire careers built on cryptography — whole courses past this point. For your career, the padlock plus these three questions is the working knowledge.</div>
+  </div>
+</section>
+
+<section class="arrive" id="arrival">
+  <div class="wrap">
+    <h2>11:42, plus four hundred milliseconds.</h2>
+    <p>The seal held through every stranger's machine on the road. One thing left to do — the thing this whole module has been driving toward.</p>
+    <p style="margin-top: var(--sp-5)"><button class="btn" data-variant="primary" data-size="lg" id="deliverBtn" type="button">Deliver the photo &#10148;</button></p>
+    <div class="arrive-card stage stage--pad" id="arriveCard" role="status">
+      <div class="arrive-phone"><span class="ap-notif">1 new photo</span></div>
+      <p class="arrive-time">Madison &middot; 11:42:00.4 p.m. &middot; buzz.</p>
+      <p class="text-muted" style="margin-top: var(--sp-3)">N I C to W A P to switch to roundabout; a highway nobody owns, on rules from engineers' clubs; an address N A T stretched and D H C P leased; a name D N S turned into a route; a seal built on giant primes. You never had to think about any of it. That's the point.</p>
+      <div class="leg-recap">
+        <span class="badge" data-tone="success">leg 1 &middot; the building</span>
+        <span class="badge" data-tone="success">leg 2 &middot; the highway</span>
+        <span class="badge" data-tone="success">leg 3 &middot; the address</span>
+        <span class="badge" data-tone="success">leg 4 &middot; the name</span>
+        <span class="badge" data-tone="success">leg 5 &middot; the seal</span>
+      </div>
+      <p class="text-muted" style="margin-top: var(--sp-4)">Module 10 closed. You're ready for the quiz and the discussion questions.</p>
+    </div>
+  </div>
+</section>
+
+<section id="recall">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Before you go &middot; the video in one breath</span>
+      <h2>Say each answer out loud. Then check.</h2>
+      <p>Four lines, in the video's own words. If one stalls, that's the leg to re-drive.</p>
+    </div>
+    <ol class="recall" id="recallList" data-reveal>
+      <li>
+        <button type="button"><span class="recall__q">By default, could the nosy machine owner read your photo?&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;<strong>yes — easily.</strong> Data crosses a network as <strong>clear text</strong> unless somebody does something about it, and clear text is a <strong>postcard</strong>: every hop can read exactly what's written on it.</div>
+      </li>
+      <li>
+        <button type="button"><span class="recall__q">A certificate lets you do one of two things to the postcard:&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;<strong>encrypt</strong> it — a sealed envelope only the intended recipient can open (confidentiality) — or <strong>sign</strong> it — the postcard stays readable but carries a stamp nobody can fake (authenticity, and its legal name: <strong>non-repudiation</strong>). Issued by a trusted <strong>certificate authority</strong>, verified <strong>out of channel</strong>.</div>
+      </li>
+      <li>
+        <button type="button"><span class="recall__q">The seal is unbreakable because&hellip; and you know it worked when&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;the algorithm is built on <strong>very large primes</strong> — next to impossible to look at the result and work backward to the primes that produced it. The visible sign of a successful computation is the <strong>closed padlock</strong>. (The decoder ring's secret was the clicks; here it's the primes.)</div>
+      </li>
+      <li>
+        <button type="button"><span class="recall__q">The man in the middle, against each defense:&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;against <strong>clear text</strong>, he reads it — and can alter it. Against <strong>encryption</strong>, he intercepts garbage he can't unscramble. Against a <strong>signature</strong>, he can read it, but change one character and the stamp no longer matches — and he can't forge a new one without the private key. Sealed and stamped, <strong>he never had a chance</strong>.</div>
+      </li>
+    </ol>
+  </div>
+</section>
+
+</main>
+
+<script src="_system/interactions.js"></script>
+<script>
+(function(){
+  "use strict";
+  IS311.reveal("[data-reveal]");
+
+  var progress = document.getElementById("progress");
+  document.addEventListener("scroll", function(){
+    var h = document.documentElement;
+    progress.style.width = (h.scrollTop / (h.scrollHeight - h.clientHeight) * 100) + "%";
+  }, { passive: true });
+
+  /* ---------------- Premise: can he read it? ---------------- */
+  var nosyButtons = document.querySelectorAll("#premise [data-guess]");
+  var nosyFeedback = document.getElementById("nosyFeedback");
+  var nosyLeads = {
+    law: "Laws exist — but a law has never once stopped a packet from being readable. By default, data crosses the network as clear text: a postcard every hop can read. What stops him is math, not statutes.",
+    auto: "Comforting, and false. Nothing scrambles anything on its own — by default your data travels as clear text, a postcard readable at every hop. Somebody has to do something about it, and that something is this video.",
+    yes: "Correct — and most people hate learning it. By default everything crosses the network as clear text: a postcard, readable at every single hop. So the real mystery is why he couldn't read yours."
+  };
+  nosyButtons.forEach(function(btn){
+    btn.addEventListener("click", function(){
+      nosyButtons.forEach(function(b){ b.setAttribute("aria-pressed", "false"); });
+      btn.setAttribute("aria-pressed", "true");
+      var g = btn.getAttribute("data-guess");
+      nosyFeedback.setAttribute("data-tone", g === "yes" ? "success" : "info");
+      nosyFeedback.textContent = nosyLeads[g];
+      nosyFeedback.classList.add("is-shown");
+      document.getElementById("note1").classList.add("is-shown");
+      IS311.announce(nosyLeads[g]);
+    });
+  });
+
+  /* ---------------- Act 1: man in the middle ---------------- */
+  IS311.tabs(document.getElementById("mitm"));
+  var mitmResults = {
+    "clear:read": { tone: "danger", text: "Every word, instantly — plus the photo. Clear text is a postcard; anyone with access to any part of the path reads exactly what's being transferred." },
+    "clear:alter": { tone: "danger", text: "Just as easy. Change SATURDAY to SUNDAY, swap the photo, send it along — nobody would ever know. This is why clear text can't be the default for anything that matters." },
+    "enc:read": { tone: "success", text: "Garbage. Without knowing which enormous primes built the key — and which equation used them — unscrambling this is practically impossible. The seal holds." },
+    "enc:alter": { tone: "success", text: "You can mangle the ciphertext, but you can't compose bytes that decrypt into a real message. All you'd deliver is noise the receiving end instantly rejects." },
+    "sign:read": { tone: "info", text: "Readable — signing leaves the text open on purpose. This message isn't hiding; it's proving authorship. Reading it was never the crime it's guarding against." },
+    "sign:alter": { tone: "success", text: "DENIED. You changed the message, and the stamp stopped matching. Re-stamping requires the sender's private key — which you'll never have. Her phone rejects the forgery instantly." }
+  };
+  document.querySelectorAll("#mitm .mitm-actions .btn").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var key = btn.getAttribute("data-mode") + ":" + btn.getAttribute("data-act");
+      var r = mitmResults[key];
+      var box = document.getElementById("result-" + btn.getAttribute("data-mode"));
+      box.setAttribute("data-tone", r.tone);
+      box.textContent = r.text;
+      box.classList.add("is-shown");
+      if (key === "sign:alter") document.getElementById("note2").classList.add("is-shown");
+      IS311.announce(r.text);
+    });
+  });
+
+  /* ---------------- Act 2: decoder ring ---------------- */
+  var A = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+  var outerRow = document.getElementById("ringOuter");
+  var innerRow = document.getElementById("ringInner");
+  for (var i = 0; i < 26; i++) {
+    var oc = document.createElement("span"); oc.className = "ring-cell"; oc.textContent = A[i];
+    if (i === 0) oc.classList.add("is-anchor");
+    outerRow.appendChild(oc);
+    var ic = document.createElement("span"); ic.className = "ring-cell"; ic.textContent = A[i];
+    innerRow.appendChild(ic);
+  }
+  var clicks = 0;
+  var cracked = false;
+  var CIPHER = "PHHW DW WKH EDU";
+  var ringClicks = document.getElementById("ringClicks");
+  var ringDecoded = document.getElementById("ringDecoded");
+  var ringFeedback = document.getElementById("ringFeedback");
+  function renderRing(){
+    var innerCells = innerRow.children;
+    for (var i = 0; i < 26; i++) {
+      innerCells[i].textContent = A[(i + clicks) % 26];
+      innerCells[i].classList.toggle("is-anchor", i === 0);
+    }
+    ringClicks.textContent = "clicks: " + clicks;
+    var decoded = CIPHER.split("").map(function(ch){
+      var idx = A.indexOf(ch);
+      if (idx < 0) return ch;
+      return A[(idx - clicks + 26) % 26];
+    }).join("");
+    ringDecoded.textContent = decoded;
+    ringDecoded.classList.toggle("is-cracked", clicks === 3);
+    if (clicks === 3 && !cracked) {
+      cracked = true;
+      ringFeedback.textContent = "Cracked: three clicks, and the scramble becomes MEET AT THE BAR. (And yes — at this setting, B A R enciphers to E D U. The universe has jokes.) Hand a matching ring to a friend and you've built two-party encryption for the price of a cereal box.";
+      ringFeedback.classList.add("is-shown");
+      IS311.pulseOnce(ringDecoded);
+      document.getElementById("note3").classList.add("is-shown");
+      IS311.announce("Cracked. Three clicks decodes the message: meet at the bar.");
+    } else if (clicks !== 3) {
+      IS311.announce("Ring at " + clicks + " clicks. Decoded text now reads: " + decoded);
+    }
+  }
+  document.getElementById("ringFwd").addEventListener("click", function(){ clicks = (clicks + 1) % 26; renderRing(); });
+  document.getElementById("ringBack").addEventListener("click", function(){ clicks = (clicks + 25) % 26; renderRing(); });
+  renderRing();
+
+  /* ---------------- Act 3: encrypt or sign ---------------- */
+  var jobs = [
+    { text: "Your final grades, going to your advisor. Nobody else on the path may read them.", answer: "encrypt",
+      why: { sign: "Signing leaves the text readable to every hop on purpose — the opposite of what grades need. This job wants the seal, not the stamp.",
+             both: "Overkill is forgivable — but the job named here is secrecy. The essential tool is the seal: encrypt so only the advisor can read it." },
+      ok: "Sealed. One key locks it, a different key unlocks it, and only the advisor holds the unlock." },
+    { text: "A campus-alert press release. Everyone SHOULD read it — but must trust it's really from U W O.", answer: "sign",
+      why: { encrypt: "Encrypting locks out the very public it's for. The problem isn't secrecy — it's proof of authorship. Stamp it and leave it readable.",
+             both: "Sealing a press release defeats its purpose — nobody could read the alert. Authorship is the worry here: sign it, leave it open." },
+      ok: "Stamped. Anyone can read it, and anyone can verify with the public key that only U W O's private key produced the stamp." },
+    { text: "Your photo tonight — private, and it had better really be from you.", answer: "both",
+      why: { encrypt: "Half the job. Sealed, yes — but she also needs certainty it's really you and unaltered. Tonight's photo traveled sealed AND stamped.",
+             sign: "Half the job. Provably yours — but readable at every stranger's hop. Tonight's photo traveled sealed AND stamped." },
+      ok: "Both — sealed against reading, stamped against forgery. That's the full protection your photo actually wore tonight." }
+  ];
+  var dirIdx = 0;
+  var dirScenario = document.getElementById("dirScenario");
+  var dirCount = document.getElementById("dirCount");
+  var dirFeedback = document.getElementById("dirFeedback");
+  var dirDots = document.querySelectorAll("#dirStepper .stepper__dot");
+  var dirButtons = document.querySelectorAll("#act3 [data-dir]");
+  function renderJob(){
+    dirScenario.textContent = jobs[dirIdx].text;
+    dirCount.textContent = "Job " + (dirIdx + 1) + " of 3";
+    dirDots.forEach(function(d, i){
+      d.classList.toggle("is-active", i === dirIdx);
+      d.classList.toggle("is-done", i < dirIdx);
+    });
+    dirButtons.forEach(function(b){ b.setAttribute("aria-pressed", "false"); });
+  }
+  dirButtons.forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var j = jobs[dirIdx];
+      dirButtons.forEach(function(b){ b.setAttribute("aria-pressed", b === btn ? "true" : "false"); });
+      var pick = btn.getAttribute("data-dir");
+      if (pick === j.answer) {
+        var last = dirIdx === jobs.length - 1;
+        dirFeedback.setAttribute("data-tone", "success");
+        dirFeedback.textContent = j.ok + (last ? " Three for three — you now pick locks and stamps like it's your job." : "");
+        dirFeedback.classList.add("is-shown");
+        IS311.announce("Correct. " + j.ok);
+        if (!last) {
+          dirIdx++;
+          window.setTimeout(function(){ dirFeedback.classList.remove("is-shown"); renderJob(); }, 1900);
+        }
+      } else {
+        dirFeedback.setAttribute("data-tone", "danger");
+        dirFeedback.textContent = j.why[pick];
+        dirFeedback.classList.add("is-shown");
+        IS311.announce("Not quite. " + j.why[pick]);
+      }
+    });
+  });
+  renderJob();
+
+  /* ---------------- Act 4: padlock anatomy ---------------- */
+  var factItems = Array.prototype.slice.call(document.querySelectorAll("#lockFacts li"));
+  function toggleFact(li, force){
+    var btn = li.querySelector("button");
+    var open = typeof force === "boolean" ? force : !li.classList.contains("is-open");
+    li.classList.toggle("is-open", open);
+    btn.setAttribute("aria-expanded", open ? "true" : "false");
+  }
+  factItems.forEach(function(li){
+    li.querySelector("button").addEventListener("click", function(){
+      toggleFact(li);
+      if (li.classList.contains("is-open")) IS311.announce(li.querySelector(".lf-body").textContent);
+      if (factItems.every(function(x){ return x.classList.contains("is-open"); })) {
+        document.getElementById("note4").classList.add("is-shown");
+      }
+    });
+  });
+  document.getElementById("padlock").addEventListener("click", function(){
+    factItems.forEach(function(li){ toggleFact(li, true); });
+    document.getElementById("note4").classList.add("is-shown");
+    IS311.announce("All three facts open: a trusted certificate authority vouched out of channel, identity and integrity verified by the key pair, valid only for a limited time.");
+  });
+
+  /* ---------------- Arrival ---------------- */
+  var delivered = false;
+  document.getElementById("deliverBtn").addEventListener("click", function(){
+    if (delivered) return;
+    delivered = true;
+    var card = document.getElementById("arriveCard");
+    card.classList.add("is-shown");
+    IS311.pulseOnce(card);
+    document.getElementById("finalLeg").classList.remove("is-current");
+    document.getElementById("finalLeg").classList.add("is-done");
+    document.getElementById("finalNode").classList.add("is-here");
+    document.getElementById("rtOdo").textContent = "Trip odometer · complete · 5 of 5 legs · delivered";
+    var tripBadge = document.getElementById("tripBadge");
+    tripBadge.textContent = "Delivered · the padlock held";
+    tripBadge.setAttribute("data-tone", "success");
+    IS311.pulseOnce(tripBadge);
+    this.disabled = true;
+    IS311.announce("Delivered. Her phone buzzes in Madison — the seal held the whole way. Module 10 complete.");
+  });
+
+  /* ---------------- Recall: the video in one breath ---------------- */
+  IS311.recall(document.getElementById("recallList"));
+})();
+</script>
+<!-- IS311_TUTOR_START -->
+<style>
+  .ist311-fab{position:fixed;right:24px;bottom:24px;z-index:2147482000;display:inline-flex;align-items:center;gap:10px;
+    padding:12px 18px 12px 15px;border:0;cursor:pointer;border-radius:var(--radius-full,999px);
+    font-family:var(--font-display,system-ui);font-weight:700;font-size:15px;color:hsl(var(--ink,240 6% 10%));
+    background:linear-gradient(135deg,hsl(var(--gold,48 100% 51%)),hsl(var(--gold-deep,44 100% 44%)));
+    box-shadow:var(--shadow-lg,0 16px 40px -12px rgba(20,20,24,.22));
+    transition:transform var(--dur-fast,200ms) var(--ease-out,ease),box-shadow var(--dur-fast,200ms) var(--ease-out,ease)}
+  .ist311-fab:hover{transform:translateY(-2px);box-shadow:var(--shadow-lg),var(--shadow-gold,0 8px 24px -8px rgba(196,158,0,.45))}
+  .ist311-fab:focus-visible{outline:3px solid var(--ring,rgba(196,158,0,.55));outline-offset:3px}
+  .ist311-fab svg{width:22px;height:22px;display:block}
+  .ist311-fab .ist311-dot{width:9px;height:9px;border-radius:50%;background:hsl(var(--ink,240 6% 10%));animation:ist311pulse 2.6s infinite}
+  @keyframes ist311pulse{0%{box-shadow:0 0 0 0 hsl(var(--ink,240 6% 10%) / .45)}70%{box-shadow:0 0 0 10px transparent}100%{box-shadow:0 0 0 0 transparent}}
+  .ist311-scrim{position:fixed;inset:0;z-index:2147482050;background:hsl(var(--ink,240 6% 10%) / .34);
+    -webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity var(--dur-base,320ms)}
+  .ist311-panel{position:fixed;right:0;top:0;height:100dvh;height:100vh;width:min(440px,100vw);z-index:2147482100;
+    display:flex;flex-direction:column;transform:translateX(104%);transition:transform var(--dur-slow,520ms) var(--ease-out,ease);
+    background:hsl(var(--bone,42 45% 97%) / .88);-webkit-backdrop-filter:blur(22px) saturate(1.4);backdrop-filter:blur(22px) saturate(1.4);
+    border-left:1px solid var(--border,rgba(20,20,24,.12));box-shadow:-24px 0 60px hsl(var(--ink,240 6% 10%) / .28)}
+  .ist311-panel[hidden],.ist311-scrim[hidden]{display:none}
+  .ist311-open .ist311-panel{transform:translateX(0)}
+  .ist311-open .ist311-scrim{opacity:1;pointer-events:auto}
+  .ist311-head{display:flex;align-items:center;gap:12px;padding:15px 15px 13px;border-bottom:1px solid var(--border,rgba(20,20,24,.12));
+    font-family:var(--font-display,system-ui)}
+  .ist311-ring{width:34px;height:34px;flex:0 0 auto;border-radius:50%;border:3px solid hsl(var(--gold,48 100% 51%));display:grid;place-items:center;
+    font-weight:800;font-size:11px;color:hsl(var(--ink,240 6% 10%));background:var(--surface-2,rgba(255,255,255,.86))}
+  .ist311-title{font-weight:800;font-size:15px;color:hsl(var(--ink,240 6% 10%));line-height:1.15}
+  .ist311-sub{font-size:11.5px;color:var(--muted-foreground,#5A5A62);font-family:var(--font-mono,monospace);letter-spacing:.01em;margin-top:1px}
+  .ist311-x{margin-left:auto;width:34px;height:34px;border:0;border-radius:var(--radius-sm,8px);cursor:pointer;background:hsl(var(--ink,240 6% 10%) / .06);
+    color:hsl(var(--ink,240 6% 10%));font-size:21px;line-height:1;display:grid;place-items:center;transition:background var(--dur-instant,120ms)}
+  .ist311-x:hover{background:hsl(var(--ink,240 6% 10%) / .13)}
+  .ist311-x:focus-visible{outline:3px solid var(--ring,rgba(196,158,0,.55));outline-offset:2px}
+  .ist311-body{flex:1;min-height:0;position:relative;background:#fff}
+  .ist311-body iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+  .ist311-load{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;
+    color:var(--muted-foreground,#5A5A62);font-family:var(--font-mono,monospace);font-size:13px}
+  @media (prefers-reduced-motion:reduce){.ist311-fab,.ist311-panel,.ist311-scrim{transition:none}.ist311-fab .ist311-dot{animation:none}}
+</style>
+<button class="ist311-fab" type="button" id="ist311-fab" aria-haspopup="dialog" aria-expanded="false" aria-controls="ist311-panel">
+  <span class="ist311-dot" aria-hidden="true"></span>
+  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4.2 5.6A2.4 2.4 0 0 1 6.6 3.2h10.8A2.4 2.4 0 0 1 19.8 5.6v6.6a2.4 2.4 0 0 1-2.4 2.4H10l-4.1 3.3a.55.55 0 0 1-.9-.43V14.6a2.4 2.4 0 0 1-.6-1.6z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="9" cy="9" r="1" fill="currentColor"/><circle cx="12.4" cy="9" r="1" fill="currentColor"/><circle cx="15.8" cy="9" r="1" fill="currentColor"/></svg>
+  Ask the AI Tutor
+</button>
+<div class="ist311-scrim" id="ist311-scrim" hidden></div>
+<aside class="ist311-panel" id="ist311-panel" role="dialog" aria-modal="true" aria-label="IS 311 AI Tutor" hidden>
+  <div class="ist311-head">
+    <span class="ist311-ring" aria-hidden="true">311</span>
+    <div>
+      <div class="ist311-title">IS 311 AI Tutor</div>
+      <div class="ist311-sub">Module 10 &middot; ask about this lesson</div>
+    </div>
+    <button class="ist311-x" type="button" id="ist311-close" aria-label="Close AI Tutor">&times;</button>
+  </div>
+  <div class="ist311-body">
+    <div class="ist311-load" id="ist311-load">Loading the tutor&hellip;</div>
+    <iframe id="ist311-frame" title="IS 311 AI Tutor" data-src="https://www.playlab.ai/embedded/cmt33u8fa1jz7m50x1e9ayc7e" allow="clipboard-write" loading="lazy"></iframe>
+  </div>
+</aside>
+<script>
+(function(){
+  // b-roll capture guard: the capture fitter loads pages with ?cap=N and only
+  // hides sections inside <main>; a fixed pill would land in every frame.
+  if (new URLSearchParams(location.search).has('cap')) {
+    ['ist311-fab','ist311-panel','ist311-scrim'].forEach(function(id){
+      var n=document.getElementById(id); if(n&&n.parentNode){n.parentNode.removeChild(n);}
+    });
+    return;
+  }
+  var root=document.documentElement,
+      fab=document.getElementById('ist311-fab'),
+      panel=document.getElementById('ist311-panel'),
+      scrim=document.getElementById('ist311-scrim'),
+      closeBtn=document.getElementById('ist311-close'),
+      frame=document.getElementById('ist311-frame'),
+      load=document.getElementById('ist311-load'),
+      lastFocus=null, loaded=false;
+  function openPanel(){
+    if(!loaded){ loaded=true; frame.src=frame.getAttribute('data-src');
+      frame.addEventListener('load',function(){ load.style.display='none'; }); }
+    lastFocus=document.activeElement;
+    panel.hidden=false; scrim.hidden=false;
+    requestAnimationFrame(function(){ root.classList.add('ist311-open'); });
+    fab.setAttribute('aria-expanded','true');
+    closeBtn.focus();
+    document.addEventListener('keydown',onKey);
+  }
+  function closePanel(){
+    root.classList.remove('ist311-open');
+    fab.setAttribute('aria-expanded','false');
+    document.removeEventListener('keydown',onKey);
+    setTimeout(function(){ panel.hidden=true; scrim.hidden=true; },400);
+    if(lastFocus&&lastFocus.focus){lastFocus.focus();}else{fab.focus();}
+  }
+  function onKey(e){ if(e.key==='Escape'||e.key==='Esc'){ closePanel(); } }
+  fab.addEventListener('click',openPanel);
+  closeBtn.addEventListener('click',closePanel);
+  scrim.addEventListener('click',closePanel);
+})();
+</script>
+<!-- IS311_TUTOR_END -->
+</body>
+</html>

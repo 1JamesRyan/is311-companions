@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>IS 311 · Module 08 · Video 2 — Power Without a Title</title>
+<meta name="description" content="Interactive companion to UW Oshkosh IS 311 Module 8, Video 2: nine PM skills with Ryan's stories, an A/B/C/D meeting-agenda simulator, and a which-power scenario deck for the festival crew." />
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="_system/theme.css" />
+<link rel="stylesheet" href="_system/components.css" />
+
+<style>
+/* Page-specific styling only — namespace: fest- (Module 8 "Festival"). */
+
+.fest-chip { display: inline-flex; align-items: center; gap: 8px; font-family: var(--font-mono); font-size: var(--fs-2xs); font-weight: 600; letter-spacing: .08em; text-transform: uppercase; padding: 5px 12px 5px 8px; border-radius: var(--radius-sm); background: var(--surface-1-solid); border: 1px solid hsl(var(--gold-deep) / .45); color: var(--foreground); box-shadow: var(--shadow-sm); }
+.fest-chip::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: hsl(var(--ink) / .14); box-shadow: inset 0 0 0 2px hsl(var(--ink) / .3); }
+.fest-chip strong { color: var(--primary-deep); font-weight: 600; }
+
+.fest-note { border-left: 3px solid var(--primary-deep); background: hsl(var(--gold) / .06); padding: var(--sp-3) var(--sp-4); border-radius: 0 var(--radius) var(--radius) 0; font-size: var(--fs-sm); color: var(--muted-foreground); opacity: 0; max-height: 0; overflow: hidden; margin-top: 0; transition: opacity var(--dur-base), max-height var(--dur-base) var(--ease-out), margin-top var(--dur-base); }
+.fest-note.is-shown { opacity: 1; max-height: 240px; margin-top: var(--sp-5); }
+.fest-note .fest-tag { display: block; font-family: var(--font-mono); font-size: .62rem; letter-spacing: .14em; text-transform: uppercase; color: var(--primary-deep); margin-bottom: 4px; }
+
+.hero { padding: clamp(96px, 14vh, 150px) 0 clamp(50px, 7vh, 80px); }
+.hero h1 { font-size: var(--fs-4xl); line-height: .98; max-width: 17ch; margin: .6rem 0 1rem; }
+.hero p.lede { font-size: var(--fs-lg); color: var(--muted-foreground); max-width: 48ch; margin-bottom: var(--sp-6); }
+.fest-def { border-left: 3px solid var(--primary-deep); padding: var(--sp-5) var(--sp-6); background: var(--surface-1); border-radius: 0 var(--radius-lg) var(--radius-lg) 0; }
+.fest-def p { font-size: var(--fs-xl); font-weight: 500; line-height: 1.5; letter-spacing: -.01em; }
+.fest-def em { font-style: normal; color: var(--primary-deep); font-weight: 700; }
+.fest-def .cite { display: block; margin-top: var(--sp-3); font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: .1em; text-transform: uppercase; color: var(--muted-foreground); }
+
+.fest-roll { display: grid; grid-template-columns: repeat(5, 1fr); gap: var(--sp-3); margin-top: var(--sp-5); }
+@media (max-width: 860px) { .fest-roll { grid-template-columns: repeat(2, 1fr); } }
+.fest-roll .card { padding: var(--sp-4); text-align: center; }
+.fest-roll .who { font-weight: 700; font-size: var(--fs-sm); display: block; }
+.fest-roll .not { font-family: var(--font-mono); font-size: .62rem; letter-spacing: .1em; text-transform: uppercase; color: var(--danger-fg); display: block; margin-top: 4px; }
+
+/* skills grid */
+.fest-skills { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-3); }
+@media (max-width: 860px) { .fest-skills { grid-template-columns: 1fr; } }
+.fest-skill { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-1-solid); overflow: hidden; }
+.fest-skill > button { width: 100%; text-align: left; display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-3) var(--sp-4); background: none; border: none; font: inherit; color: var(--foreground); cursor: pointer; }
+.fest-skill .num { font-family: var(--font-mono); font-size: var(--fs-2xs); color: var(--muted-foreground); flex: none; }
+.fest-skill .name { font-weight: 700; font-size: var(--fs-sm); flex: 1; }
+.fest-skill .story-flag { font-family: var(--font-mono); font-size: .6rem; letter-spacing: .1em; text-transform: uppercase; color: var(--primary-deep); flex: none; }
+.fest-skill .chev { flex: none; transition: transform var(--dur-fast) var(--ease-out); color: var(--muted-foreground); }
+.fest-skill > button[aria-expanded="true"] .chev { transform: rotate(90deg); }
+.fest-skill .body { max-height: 0; opacity: 0; overflow: hidden; padding: 0 var(--sp-4); font-size: var(--fs-sm); color: var(--muted-foreground); transition: max-height var(--dur-base) var(--ease-out), opacity var(--dur-base), padding var(--dur-base); }
+.fest-skill.is-open .body { max-height: 460px; opacity: 1; padding: 0 var(--sp-4) var(--sp-4); }
+
+/* agenda builder */
+.fest-agenda { display: flex; flex-direction: column; gap: var(--sp-3); }
+.fest-item { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-1-solid); padding: var(--sp-4) var(--sp-5); }
+.fest-item__row { display: flex; align-items: center; gap: var(--sp-3); flex-wrap: wrap; }
+.fest-item__text { flex: 1; min-width: 240px; font-size: var(--fs-sm); }
+.fest-item__codes { display: flex; gap: var(--sp-1); }
+.fest-code { width: 38px; height: 38px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface-1-solid); font: inherit; font-weight: 700; cursor: pointer; }
+.fest-code[aria-pressed="true"] { background: var(--primary); border-color: hsl(var(--gold-deep)); }
+.fest-legend { display: flex; gap: var(--sp-4); flex-wrap: wrap; margin-bottom: var(--sp-4); font-size: var(--fs-xs); color: var(--muted-foreground); }
+.fest-legend b { color: var(--foreground); font-family: var(--font-mono); }
+
+/* power deck */
+.fest-power-stage { display: flex; flex-direction: column; gap: var(--sp-4); }
+.fest-power-scen { font-size: var(--fs-lg); font-weight: 500; max-width: 56ch; min-height: 76px; }
+.fest-power-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-2); }
+@media (max-width: 720px) { .fest-power-grid { grid-template-columns: repeat(2, 1fr); } }
+.fest-power-grid .btn { justify-content: flex-start; }
+.fest-power-dots { display: flex; align-items: center; gap: var(--sp-3); }
+
+/* self-check */
+.fest-check-grid { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin: var(--sp-4) 0; }
+.fest-check-chip { border: 1px solid var(--border); background: var(--surface-1-solid); border-radius: var(--radius-full); padding: 8px 16px; font: inherit; font-weight: 600; font-size: var(--fs-sm); cursor: pointer; }
+.fest-check-chip[data-state="strength"] { background: hsl(var(--gold) / .16); border-color: hsl(var(--gold-deep)); }
+.fest-check-chip[data-state="growth"] { background: hsl(var(--info) / .12); border-color: var(--info-bd); }
+.fest-check-chip .tag { font-family: var(--font-mono); font-size: .6rem; letter-spacing: .08em; text-transform: uppercase; margin-left: 8px; color: var(--muted-foreground); }
+.fest-reflect { display: flex; flex-direction: column; gap: var(--sp-3); }
+.fest-reflect .card { padding: var(--sp-3) var(--sp-4); font-size: var(--fs-sm); }
+.fest-reflect .card b { display: block; margin-bottom: 2px; }
+
+.closer { text-align: center; padding: clamp(50px, 8vh, 90px) 0 clamp(80px, 10vh, 120px); }
+.closer h2 { font-size: var(--fs-3xl); max-width: 22ch; margin: 0 auto var(--sp-3); }
+.closer p { color: var(--muted-foreground); max-width: 52ch; margin: 0 auto; }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="site-header__inner">
+    <a class="brand" href="#top"><span class="brand-ring" aria-hidden="true"></span>IS 311 <span class="brand-label">&middot; UW Oshkosh</span></a>
+    <div class="cluster">
+      <span class="badge">Module 8 &middot; Video 2 of 4</span>
+      <span class="fest-chip"><strong>90</strong> days to gates</span>
+      <span class="badge" data-tone="danger" id="crewBadge">Coordinator &middot; not speaking to you</span>
+    </div>
+  </div>
+  <div class="header-progress" id="progress"></div>
+</header>
+
+<main id="top">
+
+<section class="hero">
+  <div class="wrap">
+    <span class="kicker">The Festival &middot; Episode 2</span>
+    <h1>Two hundred people. None of them work for you.</h1>
+    <p class="lede">You can't fire anyone. You can't raise anyone's pay. And gates open Saturday whether the crew follows you or not. If the project manager isn't "the boss," what actually moves people?</p>
+    <div class="fest-def card" data-reveal>
+      <p>A project manager is a <em>change agent</em>: they make the project's goals their own personal goals, and inspire a shared sense of purpose in the team.</p>
+      <span class="cite">P M I &middot; a P M only wins if the project wins</span>
+    </div>
+  </div>
+</section>
+
+<section id="crew">
+  <div class="wrap">
+    <div class="stage stage--pad" data-reveal>
+      <span class="badge" data-tone="danger">Crew roll call &middot; the org chart you don't have</span>
+      <div class="fest-roll">
+        <div class="card"><span class="who">Sound company</span><span class="not">not yours</span></div>
+        <div class="card"><span class="who">City permits office</span><span class="not">definitely not yours</span></div>
+        <div class="card"><span class="who">150 volunteers</span><span class="not">volunteers</span></div>
+        <div class="card"><span class="who">Food vendors</span><span class="not">own bosses</span></div>
+        <div class="card"><span class="who">Headliner's crew</span><span class="not">travels with her</span></div>
+      </div>
+      <p class="text-muted" style="margin-top:var(--sp-4)">And one open wound: yesterday you overruled your volunteer coordinator in front of the vendors. She was right to be hurt, and she's gone quiet. Keep that in mind — this page ends with her.</p>
+    </div>
+  </div>
+</section>
+
+<section id="skills">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">The toolkit &middot; nine skills</span>
+      <h2>What do you actually reach for on festival day?</h2>
+      <p>Open each one. Two of them come with stories Ryan tells every semester — worth the click.</p>
+    </div>
+    <div class="fest-skills" data-reveal id="skillGrid">
+      <div class="fest-skill"><button aria-expanded="false"><span class="num">01</span><span class="name">Leadership</span><span class="chev">&rsaquo;</span></button>
+        <div class="body">Someone has to own gates-open. On this site, that's you — whether or not anyone reports to you.</div></div>
+      <div class="fest-skill"><button aria-expanded="false"><span class="num">02</span><span class="name">Communication</span><span class="story-flag">Ryan's story</span><span class="chev">&rsaquo;</span></button>
+        <div class="body">A two-way street — and it has to reach <em>everyone</em>. The 1950s&ndash;60s Phillies had Hall of Fame center fielder Richie Ashburn, and a new shortstop from the Dominican Republic. Ashburn spoke no Spanish: "I got it!" met "&iexcl;Entiendo!" — same sentence, two languages — and they kept colliding. So Ashburn learned to yell "entiendo." Next pop fly, the shortstop stops&hellip; and the left fielder, who spoke no Spanish, plows Ashburn over. Nobody had included him. Communicate brilliantly with one person and skip the third, and you still crash. On festival day: you learned the sound crew's radio channel — did you tell the city inspector the walkthrough moved?</div></div>
+      <div class="fest-skill"><button aria-expanded="false"><span class="num">03</span><span class="name">Motivation</span><span class="chev">&rsaquo;</span></button>
+        <div class="body">Change scares people. The tester whose 20-year-old system is being replaced is afraid of looking stupid — and she's the one who knows it best, so you need her testing the new one, then using it.</div></div>
+      <div class="fest-skill"><button aria-expanded="false"><span class="num">04</span><span class="name">Prioritization</span><span class="chev">&rsaquo;</span></button>
+        <div class="body">Fourteen requests, one of you. If everything is a top priority, nothing is a top priority.</div></div>
+      <div class="fest-skill"><button aria-expanded="false"><span class="num">05</span><span class="name">Problem solving</span><span class="chev">&rsaquo;</span></button>
+        <div class="body">The stage build is today and the person responsible didn't show. It still has to happen. Break the problem into its smallest pieces and start solving.</div></div>
+      <div class="fest-skill"><button aria-expanded="false"><span class="num">06</span><span class="name">Adaptability</span><span class="chev">&rsaquo;</span></button>
+        <div class="body">The trusses arrive wrong, the plumbers cancel, the timeline slips. And if your natural style is upsetting people — do you shrug, or adapt how you lead?</div></div>
+      <div class="fest-skill"><button aria-expanded="false"><span class="num">07</span><span class="name">Meeting management</span><span class="story-flag">A/B/C/D</span><span class="chev">&rsaquo;</span></button>
+        <div class="body">Ryan's rule: if the only result of a meeting is another meeting, you didn't need the first meeting. His agendas code every item A, B, C, or D — you'll run one yourself in the next section.</div></div>
+      <div class="fest-skill"><button aria-expanded="false"><span class="num">08</span><span class="name">Critical thinking</span><span class="chev">&rsaquo;</span></button>
+        <div class="body">Assume as little as you can. People make assumptions, reality disagrees, and they decide reality is wrong. Deal with reality as it is.</div></div>
+      <div class="fest-skill"><button aria-expanded="false"><span class="num">09</span><span class="name">Sense of humor</span><span class="chev">&rsaquo;</span></button>
+        <div class="body">Things go wrong even on successful multimillion-dollar projects. Humor lowers the tension — but it's subjective, so know how funny you are or aren't.</div></div>
+    </div>
+  </div>
+</section>
+
+<section id="agenda">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Thursday production meeting &middot; you're chairing</span>
+      <h2>Label the agenda. Then watch the meeting you built.</h2>
+      <p>Every item gets a letter before the meeting starts. Get one wrong and you'll feel exactly why the codes exist.</p>
+    </div>
+    <div class="stage stage--pad stage--live" data-reveal>
+      <div class="fest-legend">
+        <span><b>A</b> autocratic &mdash; decided, salute, move on</span>
+        <span><b>B</b> bias &mdash; I'm leaning; strong case might move me</span>
+        <span><b>C</b> conversation &mdash; deciding today, all on the table</span>
+        <span><b>D</b> discussion &mdash; ideas only, no decision</span>
+      </div>
+      <div class="fest-agenda" id="agendaList">
+        <div class="fest-item" data-correct="A"
+          data-out-a="Ninety seconds: you announce it, everyone salutes, next item."
+          data-out-b="You invited pushback on a signed contract — two people are now relitigating a vendor you can't change."
+          data-out-c="You opened a done deal for debate. Twenty minutes gone, and word gets back to the vendor that the room said 'maybe.'"
+          data-out-d="You brainstormed alternatives to a contract you already signed. Confusing, and a little alarming to the crew.">
+          <div class="fest-item__row">
+            <span class="fest-item__text">1 &middot; The security vendor is signed. Contract went out yesterday; they start Monday.</span>
+            <span class="fest-item__codes" role="group" aria-label="Code for item 1">
+              <button class="fest-code" data-code="A" aria-pressed="false">A</button>
+              <button class="fest-code" data-code="B" aria-pressed="false">B</button>
+              <button class="fest-code" data-code="C" aria-pressed="false">C</button>
+              <button class="fest-code" data-code="D" aria-pressed="false">D</button>
+            </span>
+          </div>
+          <div class="feedback" role="status"></div>
+        </div>
+        <div class="fest-item" data-correct="B"
+          data-out-a="You called it decided while secretly wanting input. People smell a fake decree and save their objections for the parking lot."
+          data-out-b="You state your lean, hear two objections, and one changes the load-in hours. Fifteen minutes, decision made, reasons on record."
+          data-out-c="Run fully open, the debate sprawls — you were leaning yes for good reasons the room never got to hear."
+          data-out-d="Ideas noted, nothing decided — but the lot has to be answered this week.">
+          <div class="fest-item__row">
+            <span class="fest-item__text">2 &middot; Close the east lot for staging? You're leaning yes, but you want to hear objections.</span>
+            <span class="fest-item__codes" role="group" aria-label="Code for item 2">
+              <button class="fest-code" data-code="A" aria-pressed="false">A</button>
+              <button class="fest-code" data-code="B" aria-pressed="false">B</button>
+              <button class="fest-code" data-code="C" aria-pressed="false">C</button>
+              <button class="fest-code" data-code="D" aria-pressed="false">D</button>
+            </span>
+          </div>
+          <div class="feedback" role="status"></div>
+        </div>
+        <div class="fest-item" data-correct="C"
+          data-out-a="A C run as an A breeds resentment: you dictated a route the volunteer drivers know is wrong — and they know you never asked."
+          data-out-b="You claimed a lean you don't have. The room argues with the phantom lean instead of the actual problem."
+          data-out-c="Everything on the table: the volunteer drivers flag the rail crossing, the best route wins, decided in the room."
+          data-out-d="Great routes floated, none chosen — and the drivers need printed maps tomorrow.">
+          <div class="fest-item__row">
+            <span class="fest-item__text">3 &middot; Shuttle routes for festival day. A decision is needed today and you genuinely have no lean.</span>
+            <span class="fest-item__codes" role="group" aria-label="Code for item 3">
+              <button class="fest-code" data-code="A" aria-pressed="false">A</button>
+              <button class="fest-code" data-code="B" aria-pressed="false">B</button>
+              <button class="fest-code" data-code="C" aria-pressed="false">C</button>
+              <button class="fest-code" data-code="D" aria-pressed="false">D</button>
+            </span>
+          </div>
+          <div class="feedback" role="status"></div>
+        </div>
+        <div class="fest-item" data-correct="D"
+          data-out-a="You just decreed next year's theme before this year's gates have opened. The room goes very quiet."
+          data-out-b="Framing a brainstorm as a leaning decision makes people self-censor instead of riffing."
+          data-out-c="Treating it as a decision forces a premature vote on something nobody needed decided."
+          data-out-d="Ideas flow, nothing gets decided, and everyone knows that was the point. Perfect.">
+          <div class="fest-item__row">
+            <span class="fest-item__text">4 &middot; Themes for a possible year two. You just want ideas in the air.</span>
+            <span class="fest-item__codes" role="group" aria-label="Code for item 4">
+              <button class="fest-code" data-code="A" aria-pressed="false">A</button>
+              <button class="fest-code" data-code="B" aria-pressed="false">B</button>
+              <button class="fest-code" data-code="C" aria-pressed="false">C</button>
+              <button class="fest-code" data-code="D" aria-pressed="false">D</button>
+            </span>
+          </div>
+          <div class="feedback" role="status"></div>
+        </div>
+      </div>
+      <div style="display:flex; align-items:center; gap:var(--sp-3); margin-top:var(--sp-4)">
+        <button class="btn" data-variant="primary" id="runMeeting" disabled>Run the meeting &rarr;</button>
+        <span class="text-subtle mono" style="font-size:var(--fs-2xs)" id="agendaHint">Label all four items first</span>
+      </div>
+      <div class="fest-note" id="agendaNote"><span class="fest-tag">&#10227; production note</span>Meeting ended on time, decisions made in the room &mdash; and the only result of this meeting was not another meeting.</div>
+    </div>
+  </div>
+</section>
+
+<section id="powers">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Six sources &middot; none of them coercive</span>
+      <h2>Six festival moments. Which power fits?</h2>
+      <p>Positional, referent, avoiding, expert, reward, guilt. Misusing one has consequences — you'll read them.</p>
+    </div>
+    <div class="stage stage--pad stage--live fest-power-stage" data-reveal>
+      <div class="fest-power-dots">
+        <span class="badge" id="powerCount">Moment 1 of 6</span>
+        <div class="stepper" id="powerStepper" aria-hidden="true">
+          <span class="stepper__dot is-active"></span><span class="stepper__dot"></span><span class="stepper__dot"></span><span class="stepper__dot"></span><span class="stepper__dot"></span><span class="stepper__dot"></span>
+        </div>
+      </div>
+      <p class="fest-power-scen" id="powerScen"></p>
+      <div class="fest-power-grid" id="powerGrid" role="group" aria-label="Choose the power that fits">
+        <button class="btn" data-power="positional">Positional</button>
+        <button class="btn" data-power="referent">Referent</button>
+        <button class="btn" data-power="avoiding">Avoiding</button>
+        <button class="btn" data-power="expert">Expert</button>
+        <button class="btn" data-power="reward">Reward</button>
+        <button class="btn" data-power="guilt">Guilt</button>
+      </div>
+      <div class="feedback" data-tone="info" id="powerFeedback" role="status"></div>
+      <div class="fest-note" id="powerNote"><span class="fest-tag">&#10227; the coordinator</span>Notice what fixed the worst moment on this list: you did nothing at all. Avoiding power is Phil Jackson staying silent so Bill Cartwright could say what Pippen could actually hear. Her volunteers were your Cartwright.</div>
+    </div>
+  </div>
+</section>
+
+<section id="selfcheck">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Your own toolkit &middot; no wrong answers</span>
+      <h2>Which two are your strengths? Which two need work?</h2>
+      <p>Tap a skill once for <strong>strength</strong>, twice for <strong>needs work</strong>, a third time to clear. Two of each, max — then see how they'd show up on festival day.</p>
+    </div>
+    <div class="stage stage--pad" data-reveal>
+      <div class="fest-check-grid" id="checkGrid"></div>
+      <div class="fest-reflect" id="reflectPanel"></div>
+    </div>
+  </div>
+</section>
+
+<section id="recall">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="kicker">Before you go &middot; the video in one breath</span>
+      <h2>Say each answer out loud. Then check.</h2>
+      <p>Four lines, in the video's own words. If one stalls, that's the section to replay.</p>
+    </div>
+    <ol class="recall" id="recallList" data-reveal>
+      <li>
+        <button type="button"><span class="recall__q">PMI says a project manager is&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;a <strong>change agent</strong>: they make the project's goals their own personal goals, inspire a shared sense of purpose, enjoy the organized adrenaline of new challenges, and drive business results. A project manager <strong>only wins if the project wins</strong> — and trust must run both directions, to the sponsors and the crew.</div>
+      </li>
+      <li>
+        <button type="button"><span class="recall__q">The Richie Ashburn lesson:&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;he learned "entiendo" for the shortstop — and got plowed over by the left fielder <strong>nobody thought to include</strong>. Communication worked hard at one person still fails if it doesn't extend to <strong>everyone</strong>. At the festival: the sound crew's radio channel <em>and</em> the city inspector.</div>
+      </li>
+      <li>
+        <button type="button"><span class="recall__q">The meeting agenda code:&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;<strong>A</strong> autocratic — decided, salute and move on; <strong>B</strong> bias — I'm leaning, bring a compelling case; <strong>C</strong> conversation — deciding today, everything on the table; <strong>D</strong> discussion only. And the rule: <strong>if the only result of a meeting is another meeting, you didn't need the first meeting.</strong></div>
+      </li>
+      <li>
+        <button type="button"><span class="recall__q">The six powers without a title:&hellip;</span><span class="recall__hint">say it &middot; then check</span></button>
+        <div class="recall__a">&hellip;<strong>positional</strong> (the lanyard), <strong>referent</strong> (someone vouched), <strong>avoiding</strong> (step back and let the voices the team can hear do it — Phil Jackson letting Cartwright handle Pippen), <strong>expert</strong>, <strong>reward</strong> (special, never expected), and <strong>guilt</strong> (only works if they care). All in small doses.</div>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section class="closer">
+  <div class="wrap">
+    <h2>Power only works in small doses.</h2>
+    <p>There's a reason dictatorial governments get overthrown and a reason we honor the rebel. People want respect, and to know their work matters — almost everybody wants to do a good job. And this job is everywhere: search indeed dot com for "project manager" plus your emphasis and count the openings near you. Next episode: we stop improvising. Five process groups, ten knowledge areas — and the question of where, exactly, your festival will break.</p>
+  </div>
+</section>
+
+</main>
+
+<script src="_system/interactions.js"></script>
+<script>
+(function(){
+  "use strict";
+  IS311.reveal("[data-reveal]");
+
+  var progress = document.getElementById("progress");
+  document.addEventListener("scroll", function(){
+    var h = document.documentElement;
+    progress.style.width = (h.scrollTop / (h.scrollHeight - h.clientHeight) * 100) + "%";
+  }, { passive: true });
+
+  /* ---------------- skills disclosures ---------------- */
+  document.querySelectorAll("#skillGrid .fest-skill").forEach(function(card){
+    var btn = card.querySelector("button");
+    btn.addEventListener("click", function(){
+      var open = card.classList.toggle("is-open");
+      btn.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+  });
+
+  /* ---------------- agenda builder ---------------- */
+  var items = Array.prototype.slice.call(document.querySelectorAll("#agendaList .fest-item"));
+  var runBtn = document.getElementById("runMeeting");
+  var hint = document.getElementById("agendaHint");
+  var agendaNote = document.getElementById("agendaNote");
+
+  function labeledCount(){
+    return items.filter(function(it){ return it.getAttribute("data-label"); }).length;
+  }
+  items.forEach(function(item){
+    item.querySelectorAll(".fest-code").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        item.querySelectorAll(".fest-code").forEach(function(b){ b.setAttribute("aria-pressed", "false"); });
+        btn.setAttribute("aria-pressed", "true");
+        item.setAttribute("data-label", btn.getAttribute("data-code"));
+        var n = labeledCount();
+        runBtn.disabled = n < items.length;
+        hint.textContent = n < items.length ? "Label all four items first" : "Agenda set — run it";
+      });
+    });
+  });
+  runBtn.addEventListener("click", function(){
+    var correct = 0;
+    items.forEach(function(item){
+      var label = item.getAttribute("data-label");
+      var right = label === item.getAttribute("data-correct");
+      if (right) correct++;
+      var fb = item.querySelector(".feedback");
+      fb.setAttribute("data-tone", right ? "success" : "danger");
+      fb.textContent = item.getAttribute("data-out-" + label.toLowerCase());
+      fb.classList.add("is-shown");
+    });
+    if (correct === items.length) {
+      agendaNote.classList.add("is-shown");
+      IS311.pulseOnce(agendaNote);
+      hint.textContent = "Meeting adjourned on time";
+      IS311.announce("All four codes right. The meeting ends with decisions, not another meeting.");
+    } else {
+      hint.textContent = correct + " of 4 landed — relabel and run it again";
+      IS311.announce(correct + " of four items went well. Relabel the ones that blew up and run the meeting again.");
+    }
+  });
+
+  /* ---------------- which power? deck ---------------- */
+  var scenarios = [
+    { text: "A stagehand on your own build crew keeps skipping the harness check. He reports to you.",
+      answer: "positional",
+      right: "He's inside your org chart — this is the one place a direct order is exactly right. Safety isn't a negotiation.",
+      why: {
+        referent: "No vouching needed — he already reports to you. Borrowed trust is for people who don't.",
+        avoiding: "Stepping back from a safety violation isn't avoiding power, it's avoiding your job.",
+        expert: "He doesn't doubt you know harnesses. He's betting you won't enforce it. Enforce it.",
+        reward: "Paying people extra to follow safety rules turns the rule into a menu item.",
+        guilt: "Guilt-tripping about safety is slower and weaker than the authority you already hold here." } },
+    { text: "The food vendors have never met you — but the production manager who ran last summer's shows tells them you're the real deal.",
+      answer: "referent",
+      right: "That's referent power: someone who worked with you vouches, and you inherit respect you haven't personally earned yet.",
+      why: {
+        positional: "Your lanyard means nothing to vendors with their own bosses. What moves them is whose word they already trust.",
+        avoiding: "There's no conflict to step back from — there's a reputation to borrow.",
+        expert: "They haven't seen your expertise yet. What they've seen is the production manager's judgment.",
+        reward: "Buying their goodwill on day one sets a price on cooperation. The vouch is free and stronger.",
+        guilt: "They don't care about you yet — guilt has nothing to grab." } },
+    { text: "You overruled your volunteer coordinator in front of the vendors. She was right to be hurt, and she's gone quiet.",
+      answer: "avoiding",
+      right: "Avoiding power — the Pippen move. Anything you say right now, she can't hear. Step back and let her own volunteers tell her the call made sense. From them, she can hear it. (Check the header.)",
+      why: {
+        positional: "Pulling rank on someone you just embarrassed is how you lose a coordinator for good.",
+        referent: "No third-party vouch fixes this — the wound is between the two of you, today.",
+        expert: "Being provably right is what got you here. More rightness will not help.",
+        reward: "A gift card for a public overruling reads as a bribe, and she'll know it.",
+        guilt: "Making HER feel guilty? You're the one who overruled her in public." } },
+    { text: "The sound company's lead engineer says your stage-power plan won't hold — until you walk him through the load calculations line by line.",
+      answer: "expert",
+      right: "Expert power: for people who recognize expertise, demonstrated skill carries real weight. He argues with titles, not with math.",
+      why: {
+        positional: "He doesn't work for you, and engineers are famously unmoved by lanyards.",
+        referent: "A vouch says you're competent in general. He's disputing THIS plan — show the work.",
+        avoiding: "Step back here and the plan he installs is the wrong one.",
+        reward: "You can't buy your way out of a load calculation.",
+        guilt: "He feels zero guilt about being right. Prove he isn't." } },
+    { text: "The overnight fence crew finished two hours early — in the rain.",
+      answer: "reward",
+      right: "Reward power: lunch is on you, and say it like you mean it. Just don't make it routine — an expected reward is an expectation, not a reward. A sincere thank-you is shockingly powerful.",
+      why: {
+        positional: "Ordering people to feel appreciated has a poor track record.",
+        referent: "No one needs vouching for — they need thanking.",
+        avoiding: "Staying silent after a heroic night is how crews learn heroics aren't noticed.",
+        expert: "Nobody wants a lecture on fence technique at 6 a.m. They want lunch.",
+        guilt: "They did everything right. What exactly would you guilt them about?" } },
+    { text: "Your old college roommate swore he'd run the merch tent. Now he's waffling about the early call time.",
+      answer: "guilt",
+      right: "Guilt power — the grandmother special: 'don't worry about me, I'm just old and alone.' It works only because he cares what you think. Use it sparingly: overuse burns the caring that makes it work.",
+      why: {
+        positional: "You are not, and have never been, your roommate's boss.",
+        referent: "He knows you personally. There's no reputation left to borrow.",
+        avoiding: "Step back and the merch tent opens with nobody in it.",
+        expert: "Your deep knowledge of merch tents is not the issue. His promise is.",
+        reward: "Pay him and it's a job offer he can decline. The promise is the lever." } }
+  ];
+  var pIdx = 0;
+  var powerScen = document.getElementById("powerScen");
+  var powerCount = document.getElementById("powerCount");
+  var powerFeedback = document.getElementById("powerFeedback");
+  var powerNote = document.getElementById("powerNote");
+  var powerDots = document.querySelectorAll("#powerStepper .stepper__dot");
+  var powerBtns = document.querySelectorAll("#powerGrid .btn");
+  var crewBadge = document.getElementById("crewBadge");
+  var powerLocked = false;
+
+  function renderPower(){
+    powerScen.textContent = scenarios[pIdx].text;
+    powerCount.textContent = "Moment " + (pIdx + 1) + " of 6";
+    powerDots.forEach(function(d, i){
+      d.classList.toggle("is-done", i < pIdx);
+      d.classList.toggle("is-active", i === pIdx);
+    });
+  }
+  powerBtns.forEach(function(btn){
+    btn.addEventListener("click", function(){
+      if (powerLocked) return;
+      var pick = btn.getAttribute("data-power");
+      var s = scenarios[pIdx];
+      if (pick === s.answer) {
+        powerFeedback.setAttribute("data-tone", "success");
+        powerFeedback.textContent = s.right;
+        powerFeedback.classList.add("is-shown");
+        if (s.answer === "avoiding") {
+          crewBadge.textContent = "Coordinator · back on the radio";
+          crewBadge.setAttribute("data-tone", "success");
+          IS311.pulseOnce(crewBadge);
+        }
+        IS311.announce("Correct: " + pick + " power.");
+        if (pIdx < scenarios.length - 1) {
+          powerLocked = true;
+          window.setTimeout(function(){
+            pIdx++;
+            renderPower();
+            powerFeedback.classList.remove("is-shown");
+            powerLocked = false;
+          }, 2600);
+        } else {
+          powerDots.forEach(function(d){ d.classList.add("is-done"); d.classList.remove("is-active"); });
+          powerCount.textContent = "All six matched";
+          powerNote.classList.add("is-shown");
+          IS311.pulseOnce(powerNote);
+        }
+      } else {
+        powerFeedback.setAttribute("data-tone", "danger");
+        powerFeedback.textContent = s.why[pick];
+        powerFeedback.classList.add("is-shown");
+        IS311.announce("Not that one — try again.");
+      }
+    });
+  });
+  renderPower();
+
+  /* ---------------- skills self-check ---------------- */
+  var skills = [
+    { name: "Leadership", s: "On festival day you're the calm voice on channel one — people copy the energy of the person with the clipboard.", g: "Pick one call per day that's yours alone to make, and make it out loud." },
+    { name: "Communication", s: "You're the one who makes sure the left fielder speaks the same language as the shortstop.", g: "Before every handoff, ask: who's the third person I haven't told yet?" },
+    { name: "Motivation", s: "You'll notice which volunteer is dragging by noon — and know whether they need water, thanks, or a new task.", g: "Practice asking 'what would make this worth it for you?' before assigning the boring jobs." },
+    { name: "Prioritization", s: "When fourteen radios squawk at once, you answer the one that blocks gates-open.", g: "Write the day's top three on the laminate. If everything is a top priority, nothing is." },
+    { name: "Problem solving", s: "Missing stagehand? You've split the build into pieces and reassigned it before the coffee's cold.", g: "Next snag, resist the first fix for five minutes — break the problem smaller first." },
+    { name: "Adaptability", s: "Wrong trusses don't rattle you; you're already sketching plan B on the back of the site map.", g: "Rehearse one 'what if it rains' branch for every plan you make this week." },
+    { name: "Meeting management", s: "Your Thursday meeting ends early, with decisions — crews fight to be on your projects.", g: "Code your next study-group agenda A/B/C/D and watch what changes." },
+    { name: "Critical thinking", s: "You caught the generator assumption nobody else questioned.", g: "Once a day, ask 'what am I assuming here?' — then check it." },
+    { name: "Sense of humor", s: "When the porta-potty truck blocks the load-in ramp, your one-liner keeps the crew loose.", g: "Know how funny you are or aren't — try lightening one tense moment this week and read the room." }
+  ];
+  var checkGrid = document.getElementById("checkGrid");
+  var reflectPanel = document.getElementById("reflectPanel");
+  var states = {};
+
+  function countState(state){
+    return Object.keys(states).filter(function(k){ return states[k] === state; }).length;
+  }
+  function renderReflect(){
+    reflectPanel.innerHTML = "";
+    skills.forEach(function(sk){
+      var st = states[sk.name];
+      if (!st) return;
+      var card = document.createElement("div");
+      card.className = "card";
+      var b = document.createElement("b");
+      b.textContent = sk.name + (st === "strength" ? " — strength" : " — needs work");
+      var p = document.createElement("span");
+      p.textContent = st === "strength" ? sk.s : sk.g;
+      card.appendChild(b);
+      card.appendChild(p);
+      reflectPanel.appendChild(card);
+    });
+  }
+  skills.forEach(function(sk){
+    var chip = document.createElement("button");
+    chip.className = "fest-check-chip";
+    chip.innerHTML = sk.name + '<span class="tag"></span>';
+    chip.addEventListener("click", function(){
+      var current = states[sk.name] || null;
+      var next = current === null ? "strength" : current === "strength" ? "growth" : null;
+      if (next && countState(next) >= 2) {
+        IS311.announce("You already picked two " + (next === "strength" ? "strengths" : "growth areas") + " — clear one first.");
+        return;
+      }
+      if (next) { states[sk.name] = next; } else { delete states[sk.name]; }
+      chip.setAttribute("data-state", next || "");
+      chip.querySelector(".tag").textContent = next === "strength" ? "strength" : next === "growth" ? "needs work" : "";
+      renderReflect();
+      IS311.announce(sk.name + (next === "strength" ? " marked as a strength." : next === "growth" ? " marked as needs work." : " cleared."));
+    });
+    checkGrid.appendChild(chip);
+  });
+
+  /* ---------------- Recall: the video in one breath ---------------- */
+  IS311.recall(document.getElementById("recallList"));
+})();
+</script>
+<!-- IS311_TUTOR_START -->
+<style>
+  .ist311-fab{position:fixed;right:24px;bottom:24px;z-index:2147482000;display:inline-flex;align-items:center;gap:10px;
+    padding:12px 18px 12px 15px;border:0;cursor:pointer;border-radius:var(--radius-full,999px);
+    font-family:var(--font-display,system-ui);font-weight:700;font-size:15px;color:hsl(var(--ink,240 6% 10%));
+    background:linear-gradient(135deg,hsl(var(--gold,48 100% 51%)),hsl(var(--gold-deep,44 100% 44%)));
+    box-shadow:var(--shadow-lg,0 16px 40px -12px rgba(20,20,24,.22));
+    transition:transform var(--dur-fast,200ms) var(--ease-out,ease),box-shadow var(--dur-fast,200ms) var(--ease-out,ease)}
+  .ist311-fab:hover{transform:translateY(-2px);box-shadow:var(--shadow-lg),var(--shadow-gold,0 8px 24px -8px rgba(196,158,0,.45))}
+  .ist311-fab:focus-visible{outline:3px solid var(--ring,rgba(196,158,0,.55));outline-offset:3px}
+  .ist311-fab svg{width:22px;height:22px;display:block}
+  .ist311-fab .ist311-dot{width:9px;height:9px;border-radius:50%;background:hsl(var(--ink,240 6% 10%));animation:ist311pulse 2.6s infinite}
+  @keyframes ist311pulse{0%{box-shadow:0 0 0 0 hsl(var(--ink,240 6% 10%) / .45)}70%{box-shadow:0 0 0 10px transparent}100%{box-shadow:0 0 0 0 transparent}}
+  .ist311-scrim{position:fixed;inset:0;z-index:2147482050;background:hsl(var(--ink,240 6% 10%) / .34);
+    -webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity var(--dur-base,320ms)}
+  .ist311-panel{position:fixed;right:0;top:0;height:100dvh;height:100vh;width:min(440px,100vw);z-index:2147482100;
+    display:flex;flex-direction:column;transform:translateX(104%);transition:transform var(--dur-slow,520ms) var(--ease-out,ease);
+    background:hsl(var(--bone,42 45% 97%) / .88);-webkit-backdrop-filter:blur(22px) saturate(1.4);backdrop-filter:blur(22px) saturate(1.4);
+    border-left:1px solid var(--border,rgba(20,20,24,.12));box-shadow:-24px 0 60px hsl(var(--ink,240 6% 10%) / .28)}
+  .ist311-panel[hidden],.ist311-scrim[hidden]{display:none}
+  .ist311-open .ist311-panel{transform:translateX(0)}
+  .ist311-open .ist311-scrim{opacity:1;pointer-events:auto}
+  .ist311-head{display:flex;align-items:center;gap:12px;padding:15px 15px 13px;border-bottom:1px solid var(--border,rgba(20,20,24,.12));
+    font-family:var(--font-display,system-ui)}
+  .ist311-ring{width:34px;height:34px;flex:0 0 auto;border-radius:50%;border:3px solid hsl(var(--gold,48 100% 51%));display:grid;place-items:center;
+    font-weight:800;font-size:11px;color:hsl(var(--ink,240 6% 10%));background:var(--surface-2,rgba(255,255,255,.86))}
+  .ist311-title{font-weight:800;font-size:15px;color:hsl(var(--ink,240 6% 10%));line-height:1.15}
+  .ist311-sub{font-size:11.5px;color:var(--muted-foreground,#5A5A62);font-family:var(--font-mono,monospace);letter-spacing:.01em;margin-top:1px}
+  .ist311-x{margin-left:auto;width:34px;height:34px;border:0;border-radius:var(--radius-sm,8px);cursor:pointer;background:hsl(var(--ink,240 6% 10%) / .06);
+    color:hsl(var(--ink,240 6% 10%));font-size:21px;line-height:1;display:grid;place-items:center;transition:background var(--dur-instant,120ms)}
+  .ist311-x:hover{background:hsl(var(--ink,240 6% 10%) / .13)}
+  .ist311-x:focus-visible{outline:3px solid var(--ring,rgba(196,158,0,.55));outline-offset:2px}
+  .ist311-body{flex:1;min-height:0;position:relative;background:#fff}
+  .ist311-body iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+  .ist311-load{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;
+    color:var(--muted-foreground,#5A5A62);font-family:var(--font-mono,monospace);font-size:13px}
+  @media (prefers-reduced-motion:reduce){.ist311-fab,.ist311-panel,.ist311-scrim{transition:none}.ist311-fab .ist311-dot{animation:none}}
+</style>
+<button class="ist311-fab" type="button" id="ist311-fab" aria-haspopup="dialog" aria-expanded="false" aria-controls="ist311-panel">
+  <span class="ist311-dot" aria-hidden="true"></span>
+  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4.2 5.6A2.4 2.4 0 0 1 6.6 3.2h10.8A2.4 2.4 0 0 1 19.8 5.6v6.6a2.4 2.4 0 0 1-2.4 2.4H10l-4.1 3.3a.55.55 0 0 1-.9-.43V14.6a2.4 2.4 0 0 1-.6-1.6z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="9" cy="9" r="1" fill="currentColor"/><circle cx="12.4" cy="9" r="1" fill="currentColor"/><circle cx="15.8" cy="9" r="1" fill="currentColor"/></svg>
+  Ask the AI Tutor
+</button>
+<div class="ist311-scrim" id="ist311-scrim" hidden></div>
+<aside class="ist311-panel" id="ist311-panel" role="dialog" aria-modal="true" aria-label="IS 311 AI Tutor" hidden>
+  <div class="ist311-head">
+    <span class="ist311-ring" aria-hidden="true">311</span>
+    <div>
+      <div class="ist311-title">IS 311 AI Tutor</div>
+      <div class="ist311-sub">Module 8 &middot; ask about this lesson</div>
+    </div>
+    <button class="ist311-x" type="button" id="ist311-close" aria-label="Close AI Tutor">&times;</button>
+  </div>
+  <div class="ist311-body">
+    <div class="ist311-load" id="ist311-load">Loading the tutor&hellip;</div>
+    <iframe id="ist311-frame" title="IS 311 AI Tutor" data-src="https://www.playlab.ai/embedded/cmt33u8fa1jz7m50x1e9ayc7e" allow="clipboard-write" loading="lazy"></iframe>
+  </div>
+</aside>
+<script>
+(function(){
+  // b-roll capture guard: the capture fitter loads pages with ?cap=N and only
+  // hides sections inside <main>; a fixed pill would land in every frame.
+  if (new URLSearchParams(location.search).has('cap')) {
+    ['ist311-fab','ist311-panel','ist311-scrim'].forEach(function(id){
+      var n=document.getElementById(id); if(n&&n.parentNode){n.parentNode.removeChild(n);}
+    });
+    return;
+  }
+  var root=document.documentElement,
+      fab=document.getElementById('ist311-fab'),
+      panel=document.getElementById('ist311-panel'),
+      scrim=document.getElementById('ist311-scrim'),
+      closeBtn=document.getElementById('ist311-close'),
+      frame=document.getElementById('ist311-frame'),
+      load=document.getElementById('ist311-load'),
+      lastFocus=null, loaded=false;
+  function openPanel(){
+    if(!loaded){ loaded=true; frame.src=frame.getAttribute('data-src');
+      frame.addEventListener('load',function(){ load.style.display='none'; }); }
+    lastFocus=document.activeElement;
+    panel.hidden=false; scrim.hidden=false;
+    requestAnimationFrame(function(){ root.classList.add('ist311-open'); });
+    fab.setAttribute('aria-expanded','true');
+    closeBtn.focus();
+    document.addEventListener('keydown',onKey);
+  }
+  function closePanel(){
+    root.classList.remove('ist311-open');
+    fab.setAttribute('aria-expanded','false');
+    document.removeEventListener('keydown',onKey);
+    setTimeout(function(){ panel.hidden=true; scrim.hidden=true; },400);
+    if(lastFocus&&lastFocus.focus){lastFocus.focus();}else{fab.focus();}
+  }
+  function onKey(e){ if(e.key==='Escape'||e.key==='Esc'){ closePanel(); } }
+  fab.addEventListener('click',openPanel);
+  closeBtn.addEventListener('click',closePanel);
+  scrim.addEventListener('click',closePanel);
+})();
+</script>
+<!-- IS311_TUTOR_END -->
+</body>
+</html>
